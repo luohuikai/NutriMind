@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FlavorFit | 冰箱状态</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+<link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+<script src="/static/js/tailwind-config.js"></script>
+<style>
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+body { font-family: 'Inter', sans-serif; }
+h1, h2, h3, h4 { font-family: 'Manrope', sans-serif; }
+.shop-item.done label { text-decoration: line-through; opacity: 0.5; }
+.editorial-grid { display: grid; grid-template-columns: 1fr 300px; gap: 2rem; }
+@media (max-width: 1024px) { .editorial-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="bg-surface font-body text-on-surface">
+
+<!-- 顶部导航 -->
+<header class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl shadow-sm flex justify-between items-center px-6 h-16 font-['Manrope'] tracking-tight">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+      <span class="material-symbols-outlined text-white text-lg" style="font-variation-settings:'FILL' 1;">nutrition</span>
+    </div>
+    <span class="text-xl font-bold text-sky-900">FlavorFit 养老营养</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <div class="relative hidden sm:block">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+      <input class="pl-10 pr-4 py-1.5 rounded-full bg-surface-container-highest border-none text-sm focus:ring-2 focus:ring-primary/40 w-44 lg:w-56" placeholder="搜索食材..." type="text"/>
+    </div>
+    <button class="p-2 text-slate-500 hover:bg-slate-100 rounded-full">
+      <span class="material-symbols-outlined">notifications</span>
+    </button>
+    <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm">王</div>
+  </div>
+</header>
+
+<!-- 侧边导航 -->
+<aside class="hidden lg:flex flex-col py-6 pr-4 h-screen w-60 fixed left-0 top-0 bg-slate-50 text-sm z-40 mt-16 border-r border-slate-100">
+  <div class="px-6 mb-6">
+    <div class="text-base font-black text-sky-900 mb-0.5">家庭健康中心</div>
+    <div class="text-xs text-slate-500">智能养老版</div>
+  </div>
+  <nav class="flex-1 space-y-0.5">
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="agent-home.html">
+      <span class="material-symbols-outlined">home</span> 主页
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="health_plan.html">
+      <span class="material-symbols-outlined">monitoring</span> 健康方案
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 bg-white text-sky-700 shadow-sm rounded-r-full font-semibold" href="shopping.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">kitchen</span> 冰箱状态
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="community.html">
+      <span class="material-symbols-outlined">group</span> 社区食谱
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 bg-orange-50 text-orange-700 rounded-r-full font-semibold border-l-2 border-orange-400" href="analysis.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">smart_toy</span> AI 分析
+    </a>
+  </nav>
+  <div class="px-4 mt-auto">
+    <a href="analysis.html" class="w-full bg-primary text-on-primary py-2.5 rounded-xl font-semibold text-sm text-center block hover:brightness-105">开始 AI 分析</a>
+  </div>
+</aside>
+
+<!-- 主内容 -->
+<main class="pt-24 pb-20 px-6 lg:px-8 min-h-screen">
+  <div class="max-w-6xl mx-auto">
+
+    <!-- 页面标题 -->
+    <header class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div class="max-w-2xl">
+        <h1 class="text-4xl lg:text-5xl font-extrabold tracking-tight text-on-surface mb-3 leading-none">冰箱 <span class="text-primary italic">状态</span></h1>
+        <p class="text-on-surface-variant text-lg">实时监控冰箱状态，智能管理食材存储</p>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="exportList()" class="px-5 py-2.5 bg-surface-container-high text-primary rounded-xl font-semibold hover:brightness-105 transition-all text-sm">
+          导出清单
+        </button>
+        <button onclick="addItem()" class="px-5 py-2.5 bg-primary text-on-primary rounded-xl font-semibold shadow-sm hover:brightness-105 transition-all text-sm">
+          添加食材
+        </button>
+      </div>
+    </header>
+
+    <!-- 顶部网格：库存概览 + 冰箱状态 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
+
+      <!-- 数字温室卡 -->
+      <div class="lg:col-span-8 bg-surface-container-lowest rounded-xl p-7 relative overflow-hidden flex flex-col justify-between min-h-64">
+        <div class="relative z-10">
+          <span class="text-xs font-semibold tracking-widest text-secondary uppercase mb-2 block">整体状态</span>
+          <h2 class="text-2xl font-bold mb-5">厨房食材概览</h2>
+          <div class="flex items-end gap-10">
+            <div>
+              <div class="text-5xl font-black text-on-surface" id="provisionPct">84<span class="text-xl text-on-surface-variant font-light">%</span></div>
+              <p class="text-on-surface-variant font-medium mt-1">整体备货充足</p>
+            </div>
+            <div class="flex-1 max-w-xs mb-2">
+              <div class="h-2 w-full bg-surface-container rounded-full overflow-hidden">
+                <div class="h-full bg-secondary" id="provisionBar" style="width:84%"></div>
+              </div>
+              <div class="flex justify-between mt-2 text-xs font-semibold text-on-surface-variant">
+                <span>已达最优状态</span>
+                <span>16% 缺口</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-6 mt-6 border-t border-outline-variant/10 pt-6 relative z-10">
+          <div>
+            <span class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter">新鲜蔬果</span>
+            <div class="text-xl font-bold text-secondary" id="producePct">92%</div>
+          </div>
+          <div>
+            <span class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter">干货粮食</span>
+            <div class="text-xl font-bold text-primary" id="dryGoodsPct">76%</div>
+          </div>
+          <div>
+            <span class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter">蛋白质食材</span>
+            <div class="text-xl font-bold text-tertiary" id="proteinPct">64%</div>
+          </div>
+        </div>
+        <div class="absolute right-0 top-0 bottom-0 w-1/4 opacity-5 pointer-events-none">
+          <span class="material-symbols-outlined text-secondary" style="font-size:200px; font-variation-settings:'FILL' 1;">eco</span>
+        </div>
+      </div>
+
+      <!-- 冰箱状态 -->
+      <div class="lg:col-span-4 bg-surface-container-low rounded-xl p-7 flex flex-col">
+        <div class="flex justify-between items-start mb-6">
+          <div>
+            <h3 class="text-xl font-bold">冰箱状态</h3>
+            <p class="text-sm text-on-surface-variant">实时监控</p>
+          </div>
+          <span class="material-symbols-outlined text-secondary" style="font-variation-settings:'FILL' 1;">sensors</span>
+        </div>
+        <div class="flex-1 flex flex-col justify-center items-center gap-6">
+          <div class="relative w-36 h-36 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full border-4 border-surface-container shadow-lg"></div>
+            <svg class="absolute inset-0 w-full h-full -rotate-90">
+              <circle id="liveTempArc" class="text-secondary" cx="72" cy="72" fill="transparent" r="68" stroke="currentColor" stroke-dasharray="427" stroke-dashoffset="100" stroke-width="4" style="transition:stroke-dashoffset 0.8s ease"></circle>
+            </svg>
+            <div class="text-center">
+              <span id="liveTempVal" class="text-4xl font-bold block" style="transition:color 0.4s">3.4°</span>
+              <span class="text-xs font-semibold text-on-surface-variant uppercase tracking-widest">摄氏度</span>
+            </div>
+          </div>
+          <div class="w-full grid grid-cols-2 gap-3">
+            <div class="bg-surface-container-lowest p-3.5 rounded-xl text-center">
+              <span class="material-symbols-outlined text-primary text-2xl mb-1">humidity_low</span>
+              <span id="liveHumidityVal" class="block text-lg font-bold" style="transition:color 0.4s">42%</span>
+              <span class="text-[10px] text-on-surface-variant uppercase font-bold">湿度</span>
+            </div>
+            <div class="bg-surface-container-lowest p-3.5 rounded-xl text-center cursor-pointer hover:bg-surface-container transition-colors"
+                 onclick="cycleFridgeMode()" title="点击切换运行模式">
+              <span id="liveModeIcon" class="material-symbols-outlined text-secondary text-2xl mb-1">nest_eco_leaf</span>
+              <span id="liveModeVal" class="block text-lg font-bold text-secondary">智能</span>
+              <span class="text-[10px] text-on-surface-variant uppercase font-bold">模式 ▸</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 购物清单 + 侧边栏 -->
+    <div class="editorial-grid">
+
+      <!-- 购物清单主体 -->
+      <section class="space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl font-bold">本周采购清单</h2>
+          <div id="itemCountBadge" class="px-3 py-1 bg-secondary-container text-on-secondary-container text-xs font-bold rounded-full">加载中</div>
+        </div>
+
+        <!-- 未分析状态 -->
+        <div id="noShopState" class="text-center py-16 bg-surface-container-lowest rounded-xl border border-outline-variant/10">
+          <span class="material-symbols-outlined text-5xl text-slate-200 mb-4 block">shopping_cart</span>
+          <p class="text-slate-400 mb-5 text-sm">AI 分析完成后，购物助手将为您生成本周采购清单</p>
+          <a href="analysis.html" class="inline-flex items-center gap-2 bg-primary text-on-primary px-6 py-3 rounded-xl font-bold hover:brightness-105 text-sm">
+            <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">play_circle</span> 开始分析
+          </a>
+        </div>
+
+        <!-- AI购物清单（分析后显示） -->
+        <div id="shopContent" class="hidden space-y-5">
+          <!-- 动态填充分类清单 -->
+        </div>
+
+        <!-- 手动添加区 -->
+        <div id="customSection" class="bg-surface-container-lowest rounded-xl overflow-hidden">
+          <div class="px-5 py-4 bg-surface-container-low flex justify-between items-center cursor-pointer hover:bg-surface-container transition-colors"
+               onclick="addItem()">
+            <span class="font-bold text-sm flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-lg">add_circle</span> 自定义添加
+            </span>
+            <span class="material-symbols-outlined text-on-surface-variant text-sm transition-transform" id="customAddArrow">expand_more</span>
+          </div>
+          <div class="px-5 py-4 flex gap-3 flex-wrap" id="customAddArea" style="display:none">
+            <input type="text" id="customItemInput" class="flex-1 min-w-[120px] px-4 py-2.5 rounded-xl bg-surface-container-highest border-none text-sm focus:ring-2 focus:ring-primary/40" placeholder="输入食材名称..."/>
+            <select id="customItemCat" class="px-3 py-2.5 rounded-xl bg-surface-container-highest border-none text-sm text-on-surface-variant">
+              <option value="蔬菜">蔬菜</option><option value="水果">水果</option>
+              <option value="肉类">肉类</option><option value="海鲜">海鲜</option>
+              <option value="蛋类">蛋类</option><option value="乳制品">乳制品</option>
+              <option value="主食">主食</option><option value="调味品">调味品</option>
+              <option value="豆制品">豆制品</option><option value="坚果">坚果</option>
+            </select>
+            <button onclick="confirmAddItem()" id="customAddBtn" class="px-5 py-2.5 bg-primary text-on-primary rounded-xl font-semibold text-sm hover:brightness-105">添加</button>
+          </div>
+          <div id="customAddMsg" class="px-5 text-xs hidden"></div>
+          <div id="customList" class="divide-y divide-outline-variant/10">
+            <!-- 用户自定义项 -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 侧边栏 -->
+      <aside class="space-y-5">
+
+        <!-- 节约顾问建议 -->
+        <div class="bg-primary text-on-primary rounded-xl p-6 relative overflow-hidden">
+          <div class="relative z-10">
+            <h3 class="text-lg font-bold mb-1 flex items-center gap-2">
+              <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">recycling</span> 节约顾问建议
+            </h3>
+            <p class="text-xs opacity-70 mb-4">食材最大化利用方案</p>
+            <div id="frugalAdvice" class="text-sm opacity-90 leading-relaxed">
+              <span class="inline-flex items-center gap-1.5 opacity-80">
+                <span class="material-symbols-outlined text-base">info</span>
+                请先在「AI 分析」页面运行多智能体分析，节约顾问的建议将在分析完成后显示。
+              </span>
+            </div>
+          </div>
+          <div class="absolute -right-8 -bottom-8 w-36 h-36 bg-primary-container/20 rounded-full blur-2xl"></div>
+        </div>
+
+        <!-- 库存洞察 -->
+        <div class="bg-surface-container-lowest rounded-xl p-5">
+          <h3 class="font-bold text-sm uppercase tracking-widest text-on-surface-variant mb-4">库存洞察</h3>
+          <div class="space-y-5">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-lg bg-error-container/50 flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined text-error">warning</span>
+              </div>
+              <div>
+                <p class="text-sm font-bold mb-0.5">库存不足提醒</p>
+                <p class="text-xs text-on-surface-variant leading-relaxed" id="stockAlertText">正在检查库存状态...</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-lg bg-secondary-container/50 flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined text-secondary">inventory_2</span>
+              </div>
+              <div>
+                <p class="text-sm font-bold mb-0.5">剩余食材建议</p>
+                <p class="text-xs text-on-surface-variant leading-relaxed" id="leftoverAdviceText">正在分析现有库存...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 专家提示 -->
+        <div class="bg-tertiary-fixed rounded-xl p-5 relative">
+          <span class="text-[10px] font-black uppercase tracking-tighter mb-2 block opacity-70">营养师提示</span>
+          <p id="nutritionistTip" class="text-sm font-medium italic leading-relaxed opacity-80">
+            <span class="not-italic">📋 暂无提示。请先在「AI 分析」页面完成多智能体分析，营养师建议将在此处显示。</span>
+          </p>
+          <div id="nutritionistTipMore" class="mt-4 flex items-center gap-2 hidden">
+            <div class="w-5 h-5 rounded-full bg-tertiary/20 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[12px]">auto_stories</span>
+            </div>
+            <span class="text-xs font-bold">阅读完整建议</span>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- AI 购物清单完整原文 -->
+    <div id="fullShopTextArea" class="hidden mt-8 bg-surface-container-low p-6 rounded-xl">
+      <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-rose-600" style="font-variation-settings:'FILL' 1;">robot_2</span>
+        购物助手完整方案
+        <span class="text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-semibold">AI 原文</span>
+      </h3>
+      <div id="fullShopText" class="text-sm text-slate-700 leading-relaxed bg-white p-4 rounded-lg max-h-80 overflow-y-auto border border-slate-100 prose prose-sm max-w-none"></div>
+    </div>
+
+  </div>
+</main>
+
+<!-- 移动底部导航 -->
+<nav class="md:hidden fixed bottom-0 w-full bg-white/90 backdrop-blur-xl border-t border-slate-100 flex justify-around items-center h-16 z-50">
+  <a class="flex flex-col items-center text-slate-400 gap-0.5" href="agent-home.html"><span class="material-symbols-outlined">home</span><span class="text-[10px] font-bold">主页</span></a>
+  <a class="flex flex-col items-center text-slate-400 gap-0.5" href="flavorfit.html"><span class="material-symbols-outlined">restaurant_menu</span><span class="text-[10px] font-bold">食谱</span></a>
+  <a class="flex flex-col items-center text-slate-400 gap-0.5" href="analysis.html"><span class="material-symbols-outlined">smart_toy</span><span class="text-[10px] font-bold">AI分析</span></a>
+  <a class="flex flex-col items-center text-primary gap-0.5" href="shopping.html"><span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">shopping_cart</span><span class="text-[10px] font-bold">清单</span></a>
+  <a class="flex flex-col items-center text-slate-400 gap-0.5" href="health_plan.html"><span class="material-symbols-outlined">analytics</span><span class="text-[10px] font-bold">健康</span></a>
+</nav>
+
+<script>
+const API_BASE = '';
+let customItems = []; // [{name, category, zone, id}]
+
+function addItem() {
+  const area = document.getElementById('customAddArea');
+  const arrow = document.getElementById('customAddArrow');
+  const isHidden = area.style.display === 'none';
+  area.style.display = isHidden ? 'flex' : 'none';
+  if (arrow) arrow.style.transform = isHidden ? 'rotate(180deg)' : '';
+  if (isHidden) document.getElementById('customItemInput').focus();
+}
+
+function _showAddMsg(text, isError) {
+  const el = document.getElementById('customAddMsg');
+  el.textContent = text;
+  el.className = 'px-5 pb-2 text-xs ' + (isError ? 'text-red-500' : 'text-primary');
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+async function confirmAddItem() {
+  const input = document.getElementById('customItemInput');
+  const catEl = document.getElementById('customItemCat');
+  const btn = document.getElementById('customAddBtn');
+  const name = input.value.trim();
+  if (!name) return;
+
+  btn.disabled = true; btn.textContent = '...';
+  try {
+    // 1. 写入后端数据库（冰箱食材库）
+    const res = await fetch(`${API_BASE}/api/vision/add`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, category: catEl.value })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const item = data.item || { name, category: catEl.value, zone: 'fridge' };
+      customItems.push({ name: item.name, category: item.category, zone: item.zone, id: item.id });
+      input.value = '';
+      renderCustomItems();
+      _showAddMsg(`已添加「${name}」到冰箱${_zoneName(item.zone)}`, false);
+      // 2. 同步刷新厨房食材概览
+      if (typeof loadKitchenOverview === 'function') loadKitchenOverview();
+      // 3. 通知其他页面（agent-home等）
+      localStorage.setItem('ff_fridge_changed', Date.now().toString());
+    } else {
+      _showAddMsg('添加失败: ' + (data.error || '未知错误'), true);
+    }
+  } catch(e) {
+    _showAddMsg('网络错误', true);
+  }
+  btn.disabled = false; btn.textContent = '添加';
+}
+
+const _ZONE_LABELS = { fridge:'冷藏室', veggie:'蔬果层', freezer:'冷冻室', door:'门架', zero:'冰温层' };
+function _zoneName(z) { return _ZONE_LABELS[z] || z || '冷藏室'; }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('customItemInput') === document.activeElement) confirmAddItem();
+});
+
+function renderCustomItems() {
+  const container = document.getElementById('customList');
+  container.innerHTML = customItems.map((item, i) => `
+    <div class="px-5 py-3 flex items-center justify-between group shop-item" id="custom-${i}">
+      <div class="flex items-center gap-4">
+        <div class="w-5 h-5 border-2 border-outline-variant rounded-full flex items-center justify-center cursor-pointer hover:border-primary transition-colors"
+          onclick="toggleCustomItem(${i}, this)"></div>
+        <div>
+          <label class="font-bold text-on-surface text-sm cursor-pointer">${escapeHtml(item.name)}</label>
+          <span class="text-[10px] text-on-surface-variant ml-2">${escapeHtml(item.category)} · ${_zoneName(item.zone)}</span>
+        </div>
+      </div>
+      <button onclick="removeCustomItem(${i})" class="text-slate-300 hover:text-error transition-colors" title="从冰箱移除">
+        <span class="material-symbols-outlined text-lg">close</span>
+      </button>
+    </div>`).join('');
+}
+
+function toggleCustomItem(i, el) {
+  const row = document.getElementById(`custom-${i}`);
+  row.classList.toggle('done');
+  el.innerHTML = row.classList.contains('done')
+    ? '<span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:\'FILL\' 1;">check_circle</span>'
+    : '';
+}
+
+async function removeCustomItem(i) {
+  const item = customItems[i];
+  if (!item) return;
+  // 从后端数据库删除
+  try {
+    await fetch(`${API_BASE}/api/vision/items/${encodeURIComponent(item.name)}`, { method: 'DELETE' });
+  } catch(e) {}
+  customItems.splice(i, 1);
+  renderCustomItems();
+  _showAddMsg(`已从冰箱移除「${item.name}」`, false);
+  if (typeof loadKitchenOverview === 'function') loadKitchenOverview();
+  localStorage.setItem('ff_fridge_changed', Date.now().toString());
+}
+
+// 页面加载时从数据库读取已有食材（显示为可管理列表）
+async function loadCustomItems() {
+  try {
+    const r = await fetch(`${API_BASE}/api/vision/items`);
+    if (!r.ok) return;
+    const d = await r.json();
+    customItems = (d.items || []).map(it => ({
+      name: it.name, category: it.category || '未分类',
+      zone: it.zone || 'fridge', id: it.id
+    }));
+    renderCustomItems();
+  } catch(e) {}
+}
+loadCustomItems();
+
+function _stripMarkdown(s) {
+  return String(s || '')
+    .replace(/```[\s\S]*?```/g, '')          // 代码块
+    .replace(/`([^`]+)`/g, '$1')             // 行内代码
+    .replace(/\*\*([^*]+)\*\*/g, '$1')       // 粗体
+    .replace(/__([^_]+)__/g, '$1')           // 粗体
+    .replace(/\*([^*]+)\*/g, '$1')           // 斜体
+    .replace(/_([^_]+)_/g, '$1')             // 斜体
+    .replace(/^#{1,6}\s+/gm, '')             // 标题
+    .replace(/^>\s?/gm, '')                  // 引用
+    .replace(/^[-*+]\s+/gm, '')              // 无序列表
+    .replace(/^\d+\.\s+/gm, '')              // 有序列表
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, '')    // 图片
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // 链接
+    .trim();
+}
+
+function exportList() {
+  const items = document.querySelectorAll('.shop-text');
+  let text = 'FlavorFit 本周采购清单\n\n';
+  items.forEach(el => { text += `• ${_stripMarkdown(el.textContent)}\n`; });
+  customItems.forEach(item => { text += `• ${_stripMarkdown(item)}（自定义）\n`; });
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '采购清单.txt';
+  a.click();
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function parseShoppingList(content) {
+  const categories = [];
+  let current = null;
+  // 过滤掉 LLM 偶尔幻觉出的"系统提示"行
+  const lines = (content || '').split('\n').filter(line => {
+    const t = line.trim();
+    if (!t) return true;  // 保留空行
+    if (/^[【\[]?\s*系统提示/.test(t)) return false;
+    if (/黑板内容/.test(t) && /完整呈现|已完整/.test(t)) return false;
+    return true;
+  });
+
+  lines.forEach(line => {
+    const stripped = line.trim();
+    // 1) 全角括号分类标题（agent 实际输出的格式）：【蔬菜类】 / 【肉蛋水产类】
+    const fullBracket = stripped.match(/^[【\[](.+?)[】\]]\s*[:：]?\s*$/);
+    if (fullBracket) {
+      const title = fullBracket[1].trim();
+      // 跳过非分类的注释类标题
+      if (title && !/系统|提示|说明|备注/.test(title)) {
+        current = { title, items: [] };
+        categories.push(current);
+        return;
+      }
+    }
+    // 2) markdown 标题：# 蔬菜类
+    const hMatch = stripped.match(/^#{1,3}\s+(.+)/);
+    if (hMatch) {
+      current = { title: hMatch[1].trim(), items: [] };
+      categories.push(current);
+      return;
+    }
+    // 3) **加粗分类** 也支持
+    const boldHead = stripped.match(/^\*\*(.+?)\*\*\s*[:：]?\s*$/);
+    if (boldHead && /类$/.test(boldHead[1].trim())) {
+      current = { title: boldHead[1].trim(), items: [] };
+      categories.push(current);
+      return;
+    }
+    // 4) 无序列表项
+    const iMatch = stripped.match(/^[-•*]\s+(.+)/);
+    if (iMatch) {
+      if (!current) { current = { title: '采购清单', items: [] }; categories.push(current); }
+      current.items.push(iMatch[1].trim());
+      return;
+    }
+    // 5) 有序列表项
+    const nMatch = stripped.match(/^\d+[.、)]\s+(.+)/);
+    if (nMatch) {
+      if (!current) { current = { title: '采购清单', items: [] }; categories.push(current); }
+      current.items.push(nMatch[1].trim());
+      return;
+    }
+  });
+  // 去掉空分类
+  return categories.filter(c => c.items.length > 0);
+}
+
+function renderShoppingCategories(categories) {
+  const container = document.getElementById('shopContent');
+  if (categories.length === 0) {
+    container.innerHTML = '<p class="text-sm text-slate-400">无法解析分类，请查看下方完整原文</p>';
+    return;
+  }
+  container.innerHTML = categories.map((cat, ci) => `
+    <div class="bg-surface-container-lowest rounded-xl overflow-hidden">
+      <div class="px-5 py-4 bg-surface-container-low flex justify-between items-center">
+        <span class="font-bold text-sm flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary text-lg">spa</span>
+          ${escapeHtml(cat.title)}
+        </span>
+        <span class="text-xs text-on-surface-variant font-medium">${cat.items.length} 件</span>
+      </div>
+      <div class="divide-y divide-outline-variant/10">
+        ${cat.items.map((item, ii) => `
+          <div class="px-5 py-4 flex items-center justify-between group shop-item" id="shop-${ci}-${ii}">
+            <div class="flex items-center gap-4">
+              <div class="w-5 h-5 border-2 border-outline-variant rounded-full flex items-center justify-center cursor-pointer hover:border-primary transition-colors"
+                onclick="toggleShopItem('${ci}-${ii}', this)"></div>
+              <label class="font-bold text-on-surface text-sm shop-text cursor-pointer">${escapeHtml(item)}</label>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function toggleShopItem(id, el) {
+  const row = document.getElementById(`shop-${id}`);
+  row.classList.toggle('done');
+  el.innerHTML = row.classList.contains('done')
+    ? '<span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:\'FILL\' 1;">check_circle</span>'
+    : '';
+}
+
+// ── 通用数据获取：先 API，失败则 fallback localStorage ──
+async function _fetchOrCache(endpoint) {
+  try {
+    const res = await fetch(`${API_BASE}/api/${endpoint}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && (data.content || (data.entries && data.entries.length > 0))) return data;
+    }
+  } catch(e) {}
+  try {
+    const cached = sessionStorage.getItem(`ff_result_${endpoint}`);
+    if (cached) return JSON.parse(cached);
+  } catch(e) {}
+  return null;
+}
+
+/* 清洗 LLM 偶尔幻觉出的"系统提示"行；只用于显示，不污染原文存储 */
+function _sanitizeShoppingContent(content) {
+  if (!content) return '';
+  return content.split('\n').filter(line => {
+    const t = line.trim();
+    if (/^[【\[]?\s*系统提示/.test(t)) return false;
+    if (/黑板内容/.test(t) && /完整呈现|已完整/.test(t)) return false;
+    return true;
+  }).join('\n').trim();
+}
+
+async function loadShopping() {
+  const data = await _fetchOrCache('shopping');
+  if (data && data.content) {
+    const content = _sanitizeShoppingContent(data.content);
+    document.getElementById('noShopState').classList.add('hidden');
+    document.getElementById('shopContent').classList.remove('hidden');
+    document.getElementById('fullShopTextArea').classList.remove('hidden');
+    if (typeof marked !== 'undefined') {
+      marked.setOptions({ breaks: true, gfm: true });
+      document.getElementById('fullShopText').innerHTML = marked.parse(content);
+    } else {
+      document.getElementById('fullShopText').textContent = content;
+    }
+
+    const categories = parseShoppingList(content);
+    renderShoppingCategories(categories);
+
+    const totalItems = categories.reduce((s, c) => s + c.items.length, 0);
+    document.getElementById('itemCountBadge').textContent = `${totalItems} 件待购`;
+  }
+
+  // 加载节约顾问建议 + 营养师提示
+  const debateData = await _fetchOrCache('debate');
+  if (debateData && debateData.entries) {
+    const frugalEntry = debateData.entries.find(e => e.agent === 'frugal');
+    if (frugalEntry) {
+      document.getElementById('frugalAdvice').textContent =
+        frugalEntry.content.substring(0, 150) + (frugalEntry.content.length > 150 ? '...' : '');
+    }
+    const healthEntry = debateData.entries.find(e => e.agent === 'health');
+    if (healthEntry) {
+      const tipEl = document.getElementById('nutritionistTip');
+      const tipMoreEl = document.getElementById('nutritionistTipMore');
+      const txt = healthEntry.content.substring(0, 140) + (healthEntry.content.length > 140 ? '...' : '');
+      tipEl.innerHTML = `"${escapeHtml(txt)}"`;
+      tipEl.classList.remove('opacity-80');
+      if (tipMoreEl) tipMoreEl.classList.remove('hidden');
+    }
+  }
+}
+
+loadShopping();
+
+/* ══════════════════════════════════════
+   库存洞察 —— 库存不足提醒 + 剩余食材建议
+   两段都通过后端 LLM/规则生成纯文字
+══════════════════════════════════════ */
+async function loadStockInsights() {
+  // 1) 库存不足提醒
+  try {
+    const uid = parseInt(localStorage.getItem('food_ai_user_db_id') || '0', 10) || 0;
+    const r = await fetch(`${API_BASE}/api/fridge/stock_alert?user_id=${uid}`);
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.alert) document.getElementById('stockAlertText').textContent = d.alert;
+    }
+  } catch(e) {
+    document.getElementById('stockAlertText').textContent = '无法获取库存数据，请检查后端服务';
+  }
+  // 2) 剩余食材建议（LLM 生成）
+  try {
+    const r = await fetch(`${API_BASE}/api/fridge/leftover_advice`);
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.advice) document.getElementById('leftoverAdviceText').textContent = d.advice;
+    }
+  } catch(e) {
+    document.getElementById('leftoverAdviceText').textContent = '无法获取剩余食材建议';
+  }
+}
+loadStockInsights();
+
+/* ══════════════════════════════════════
+   厨房食材概览 —— 根据冰箱实际库存动态计算占比
+══════════════════════════════════════ */
+async function loadKitchenOverview() {
+  let items = [];
+  try {
+    const r = await fetch(`${API_BASE}/api/vision/items`);
+    if (r.ok) {
+      const d = await r.json();
+      items = d.items || [];
+    }
+  } catch(e) {}
+
+  // 分类规则（与 detect_fridge_ingredients 保持一致）
+  const PRODUCE_CATS = ['水果', '蔬菜', '根茎类'];
+  const DRY_CATS     = ['主食', '坚果豆类', '调味品', '饮品'];
+  const PROTEIN_CATS = ['肉类', '海鲜', '乳制品', '蛋类'];
+
+  const total = items.length;
+  let produce = 0, dry = 0, protein = 0;
+  items.forEach(it => {
+    const c = (it.category || '').trim();
+    if (PRODUCE_CATS.includes(c)) produce++;
+    else if (DRY_CATS.includes(c)) dry++;
+    else if (PROTEIN_CATS.includes(c)) protein++;
+  });
+
+  // 整体备货率：以"最少需 12 种食材为充足"为基线（可调）
+  const FULL_STOCK = 12;
+  const overallPct = total === 0 ? 0 : Math.min(100, Math.round(total / FULL_STOCK * 100));
+  const producePct = total === 0 ? 0 : Math.round(produce / total * 100);
+  const dryPct     = total === 0 ? 0 : Math.round(dry     / total * 100);
+  const proteinPct = total === 0 ? 0 : Math.round(protein / total * 100);
+
+  document.getElementById('provisionPct').innerHTML =
+    `${overallPct}<span class="text-xl text-on-surface-variant font-light">%</span>`;
+  document.getElementById('provisionBar').style.width = overallPct + '%';
+  document.getElementById('producePct').textContent  = producePct + '%';
+  document.getElementById('dryGoodsPct').textContent = dryPct + '%';
+  document.getElementById('proteinPct').textContent  = proteinPct + '%';
+
+  // 副标题文字
+  const note = total === 0 ? '暂无库存，请先在冰箱管理页录入食材'
+              : overallPct >= 80 ? '整体备货充足'
+              : overallPct >= 50 ? '备货中等，可适当补充'
+              : '备货偏少，建议尽快补货';
+  const overallSubtitle = document.querySelector('#provisionPct + p');
+  if (overallSubtitle) overallSubtitle.textContent = note;
+
+  // 缺口百分比
+  const gapEl = document.querySelector('#provisionBar')?.parentElement?.nextElementSibling?.querySelectorAll('span')?.[1];
+  if (gapEl) gapEl.textContent = (100 - overallPct) + '% 缺口';
+  const stateEl = document.querySelector('#provisionBar')?.parentElement?.nextElementSibling?.querySelectorAll('span')?.[0];
+  if (stateEl) stateEl.textContent = total === 0 ? '尚无数据' : (overallPct >= 80 ? '已达最优状态' : '建议补充');
+}
+loadKitchenOverview();
+
+/* ══════════════════════════════════════
+   冰箱实时温度/湿度 — 从环境模拟引擎 API 读取
+══════════════════════════════════════ */
+(function startFridgeLiveMonitor() {
+  const TEMP_MIN = 2.5, TEMP_MAX = 5.0;
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function updateUI(temp, humidity, modeName) {
+    const tEl = document.getElementById('liveTempVal');
+    const hEl = document.getElementById('liveHumidityVal');
+    const arc = document.getElementById('liveTempArc');
+    if (tEl) tEl.textContent = temp.toFixed(1) + '°';
+    if (hEl) hEl.textContent = Math.round(humidity) + '%';
+    if (arc) {
+      const ratio = (temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN);
+      const offset = 427 * (1 - clamp(ratio, 0, 1));
+      arc.setAttribute('stroke-dashoffset', offset.toFixed(0));
+    }
+    // 更新模式显示
+    if (modeName) {
+      const modeEl = document.querySelector('#liveHumidityVal')?.closest('.grid')?.querySelectorAll('.text-lg.font-bold')[1];
+      if (modeEl) modeEl.textContent = modeName.replace('模式', '');
+    }
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/api/fridge/environment');
+      if (!r.ok) return;
+      const env = await r.json();
+      const fridge = env.zones?.fridge;
+      if (fridge) {
+        updateUI(fridge.temp, fridge.humidity, env.mode?.name || '');
+      }
+    } catch(e) {}
+  }
+
+  const MODE_CONFIG = {
+    smart:   { icon: 'auto_mode',      label: '智能', color: 'text-secondary' },
+    eco:     { icon: 'nest_eco_leaf',   label: '节能', color: 'text-green-600' },
+    rapid:   { icon: 'ac_unit',         label: '速冷', color: 'text-blue-600' },
+    holiday: { icon: 'flight_takeoff',  label: '假日', color: 'text-amber-600' },
+  };
+  const MODE_ORDER = ['smart', 'eco', 'rapid', 'holiday'];
+  let _currentMode = 'smart';
+
+  function updateModeUI(modeKey) {
+    _currentMode = modeKey;
+    const cfg = MODE_CONFIG[modeKey] || MODE_CONFIG.smart;
+    const iconEl = document.getElementById('liveModeIcon');
+    const valEl = document.getElementById('liveModeVal');
+    if (iconEl) { iconEl.textContent = cfg.icon; iconEl.className = 'material-symbols-outlined text-2xl mb-1 ' + cfg.color; }
+    if (valEl) { valEl.textContent = cfg.label; valEl.className = 'block text-lg font-bold ' + cfg.color; }
+  }
+
+  function updateUI(temp, humidity, modeName, modeKey) {
+    const tEl = document.getElementById('liveTempVal');
+    const hEl = document.getElementById('liveHumidityVal');
+    const arc = document.getElementById('liveTempArc');
+    if (tEl) tEl.textContent = temp.toFixed(1) + '°';
+    if (hEl) hEl.textContent = Math.round(humidity) + '%';
+    if (arc) {
+      const ratio = (temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN);
+      const offset = 427 * (1 - clamp(ratio, 0, 1));
+      arc.setAttribute('stroke-dashoffset', offset.toFixed(0));
+    }
+    if (modeKey) updateModeUI(modeKey);
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/api/fridge/environment');
+      if (!r.ok) return;
+      const env = await r.json();
+      const fridge = env.zones?.fridge;
+      if (fridge) {
+        updateUI(fridge.temp, fridge.humidity, env.mode?.name, env.mode?.mode);
+      }
+    } catch(e) {}
+  }
+
+  // 循环切换模式
+  window.cycleFridgeMode = async function() {
+    const idx = MODE_ORDER.indexOf(_currentMode);
+    const next = MODE_ORDER[(idx + 1) % MODE_ORDER.length];
+    try {
+      const r = await fetch('/api/fridge/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: next })
+      });
+      if (r.ok) {
+        updateModeUI(next);
+        // 立即刷新温度（模式切换会影响温度）
+        setTimeout(refresh, 500);
+        // 通知其他页面
+        localStorage.setItem('ff_fridge_changed', Date.now().toString());
+      }
+    } catch(e) {}
+  };
+
+  refresh();
+  setInterval(refresh, 15000);
+})();
+
+let _lastAnalysisTs = localStorage.getItem('ff_analysis_ts') || '0';
+window.addEventListener('storage', e => {
+  if (e.key === 'ff_analysis_ts' && e.newValue !== _lastAnalysisTs) {
+    _lastAnalysisTs = e.newValue;
+    loadShopping();
+  }
+  // 跨页同步：其他页面的食材/模式变动
+  if (e.key === 'ff_fridge_changed') {
+    loadCustomItems();
+    loadKitchenOverview();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    const ts = localStorage.getItem('ff_analysis_ts') || '0';
+    if (ts !== _lastAnalysisTs) { _lastAnalysisTs = ts; loadShopping(); }
+  }
+});
+</script>
+<script src="../static/js/nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FlavorFit | 社区食谱</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+<link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+<script src="/static/js/tailwind-config.js"></script>
+<style>
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+body { font-family: 'Inter', sans-serif; }
+h1, h2, h3, h4 { font-family: 'Manrope', sans-serif; }
+
+/* Drawer */
+#recipeDrawer {
+  position: fixed; top: 0; right: 0; height: 100vh; width: 420px; max-width: 95vw;
+  background: #fff; z-index: 200; box-shadow: -8px 0 40px rgba(0,0,0,.13);
+  transform: translateX(100%); transition: transform .35s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto;
+}
+#recipeDrawer.open { transform: translateX(0); }
+#drawerOverlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 199;
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+#drawerOverlay.open { opacity: 1; pointer-events: auto; }
+
+/* Live modal */
+#liveModal {
+  position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+#liveModal.open { opacity: 1; pointer-events: auto; }
+#liveModal .modal-box {
+  background: #0f172a; border-radius: 1.25rem; width: 680px; max-width: 95vw; max-height: 90vh;
+  overflow: hidden; transform: scale(.95); transition: transform .25s;
+}
+#liveModal.open .modal-box { transform: scale(1); }
+
+/* Filter panel */
+#filterPanel {
+  position: absolute; top: calc(100% + 8px); right: 0; width: 320px;
+  background: #fff; border-radius: .75rem; box-shadow: 0 8px 32px rgba(0,0,0,.12);
+  border: 1px solid #e2e8f0; z-index: 100;
+  opacity: 0; transform: translateY(-8px); pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+#filterPanel.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+/* Toast */
+#communityToast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: #1c1b1b; color: #fff; padding: 10px 20px; border-radius: 999px;
+  font-size: .85rem; z-index: 400; opacity: 0; transition: all .3s; pointer-events: none; white-space: nowrap;
+}
+#communityToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Recipe card hide for filter */
+.recipe-card { transition: opacity .25s, transform .25s; }
+.recipe-card.hidden-card { opacity: 0; pointer-events: none; width: 0; padding: 0; margin: 0; overflow: hidden; }
+
+/* Favorite / follow states */
+.fav-btn.faved .fav-icon { color: #e11d48; font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+.follow-btn.followed { background: #006D40; color: #fff; border-color: #006D40; }
+.follow-btn.followed:hover { background: #b91c1c; border-color: #b91c1c; }
+.follow-btn.followed::after { content: '已关注'; }
+.follow-btn:not(.followed)::after { content: '关注'; }
+.follow-btn span { display: none; }
+
+/* Category active */
+.cat-card.active { outline: 2px solid #006D40; background: #dcfce7; }
+
+/* Danmaku */
+@keyframes danmaku { from { transform: translateX(680px); } to { transform: translateX(-100%); } }
+.danmaku-item { position: absolute; white-space: nowrap; animation: danmaku linear forwards; font-size: .8rem; }
+
+/* Nutrition bar */
+.nut-bar { height: 6px; border-radius: 3px; background: #e5e7eb; overflow: hidden; }
+.nut-bar-fill { height: 100%; border-radius: 3px; transition: width .6s .2s; }
+</style>
+</head>
+<body class="bg-surface text-on-surface">
+
+<!-- ===== DRAWER OVERLAY ===== -->
+<div id="drawerOverlay" onclick="closeDrawer()"></div>
+
+<!-- ===== RECIPE DRAWER ===== -->
+<div id="recipeDrawer">
+  <div class="sticky top-0 bg-white z-10 flex items-center justify-between px-6 py-4 border-b border-slate-100">
+    <h3 class="font-bold text-lg text-on-surface" id="drawerTitle">食谱详情</h3>
+    <button onclick="closeDrawer()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center">
+      <span class="material-symbols-outlined text-slate-500">close</span>
+    </button>
+  </div>
+  <!-- Recipe image area -->
+  <div id="drawerImgArea" class="h-48 flex items-center justify-center relative">
+    <span id="drawerIcon" class="material-symbols-outlined text-8xl opacity-20" style="font-variation-settings:'FILL' 1;">rice_bowl</span>
+  </div>
+  <div class="px-6 pb-8">
+    <!-- Tags + meta -->
+    <div class="flex flex-wrap gap-2 mb-3" id="drawerTags"></div>
+    <div class="flex gap-4 text-sm text-slate-500 mb-5" id="drawerMeta"></div>
+    <!-- AI Comment -->
+    <div class="bg-sky-50 border border-sky-100 rounded-xl p-4 mb-5">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+        <span class="text-xs font-bold text-primary uppercase tracking-wide">AI 营养点评</span>
+      </div>
+      <p id="drawerAiComment" class="text-sm text-slate-700 leading-relaxed"></p>
+    </div>
+    <!-- Nutrition -->
+    <h4 class="font-bold text-sm mb-3 text-on-surface">营养成分</h4>
+    <div id="drawerNutrition" class="grid grid-cols-3 gap-3 mb-5"></div>
+    <!-- Ingredients -->
+    <h4 class="font-bold text-sm mb-3 text-on-surface">食材清单</h4>
+    <ul id="drawerIngredients" class="space-y-1.5 mb-5"></ul>
+    <!-- Steps -->
+    <h4 class="font-bold text-sm mb-3 text-on-surface">烹饪步骤</h4>
+    <ol id="drawerSteps" class="space-y-3 mb-6"></ol>
+    <!-- Action buttons -->
+    <div class="flex gap-3">
+      <button id="drawerFavBtn" onclick="drawerToggleFav()" class="flex-1 py-3 rounded-xl border border-outline-variant text-sm font-bold flex items-center justify-center gap-2 hover:border-rose-300 hover:text-rose-500 transition-all active:scale-95">
+        <span class="material-symbols-outlined text-sm fav-icon">favorite</span> 收藏
+      </button>
+      <button id="drawerAddBtn" onclick="drawerAddToToday()" class="flex-1 py-3 rounded-xl bg-primary text-on-primary text-sm font-bold flex items-center justify-center gap-2 hover:brightness-105 transition-all active:scale-95">
+        <span class="material-symbols-outlined text-sm">add_circle</span> 加入今日计划
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LIVE MODAL ===== -->
+<div id="liveModal">
+  <div class="modal-box">
+    <!-- Header -->
+    <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+      <div class="flex items-center gap-3">
+        <span class="flex items-center gap-1.5 text-sm font-bold text-red-400">
+          <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span> 直播中
+        </span>
+        <span class="text-white font-bold">烹饪直播：老人养生粥</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-white/50 text-sm flex items-center gap-1"><span class="material-symbols-outlined text-sm">person</span><span id="liveViewers">247</span> 人在线</span>
+        <button onclick="closeLive()" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center">
+          <span class="material-symbols-outlined text-white/60">close</span>
+        </button>
+      </div>
+    </div>
+    <!-- Video area -->
+    <div class="relative bg-black" style="height:260px; overflow:hidden;">
+      <div class="absolute inset-0 bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center">
+        <div class="text-center">
+          <span class="material-symbols-outlined text-white/10" style="font-size:120px; font-variation-settings:'FILL' 1;">soup_kitchen</span>
+        </div>
+      </div>
+      <!-- Danmaku layer -->
+      <div id="danmakuLayer" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+      <!-- Step overlay -->
+      <div class="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur rounded-xl p-4">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-xs text-white/50">当前步骤</span>
+          <span id="liveStepNum" class="text-xs bg-primary text-white px-2 py-0.5 rounded-full font-bold">1/4</span>
+        </div>
+        <p id="liveStepText" class="text-white text-sm font-semibold"></p>
+      </div>
+    </div>
+    <!-- Controls + chat -->
+    <div class="grid grid-cols-3 gap-0">
+      <!-- Step controls -->
+      <div class="col-span-2 px-5 py-4 border-r border-white/10">
+        <div class="flex items-center gap-2 mb-3">
+          <button onclick="liveStep(-1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-white text-sm">chevron_left</span>
+          </button>
+          <div id="liveStepDots" class="flex gap-1.5 flex-1 justify-center"></div>
+          <button onclick="liveStep(1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-white text-sm">chevron_right</span>
+          </button>
+        </div>
+        <p class="text-xs text-white/40 text-center">点击步骤按钮切换教学内容</p>
+      </div>
+      <!-- Quick chat -->
+      <div class="col-span-1 px-4 py-4">
+        <p class="text-xs text-white/40 mb-2 font-bold">快捷互动</p>
+        <div class="flex flex-col gap-2">
+          <button onclick="sendDanmaku('👍 学到了！')" class="text-xs bg-white/10 text-white/70 rounded-full px-3 py-1 hover:bg-white/20 transition-colors text-left">👍 学到了！</button>
+          <button onclick="sendDanmaku('❤️ 太香了')" class="text-xs bg-white/10 text-white/70 rounded-full px-3 py-1 hover:bg-white/20 transition-colors text-left">❤️ 太香了</button>
+          <button onclick="sendDanmaku('🙋 再讲一遍')" class="text-xs bg-white/10 text-white/70 rounded-full px-3 py-1 hover:bg-white/20 transition-colors text-left">🙋 再讲一遍</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="communityToast"></div>
+
+<!-- 顶部导航 -->
+<header class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl shadow-sm flex justify-between items-center px-6 h-16 font-['Manrope'] tracking-tight">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+      <span class="material-symbols-outlined text-white text-lg" style="font-variation-settings:'FILL' 1;">nutrition</span>
+    </div>
+    <span class="text-xl font-bold text-sky-900">FlavorFit 养老营养</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <div class="relative hidden lg:block">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+      <input id="headerSearch" class="pl-10 pr-4 py-2 bg-slate-100 rounded-full border-none text-sm focus:ring-2 focus:ring-sky-700 w-56" placeholder="搜索社区食谱..." type="text" oninput="filterRecipes()"/>
+    </div>
+    <div class="relative">
+      <span class="material-symbols-outlined text-sky-700 cursor-pointer hover:bg-slate-100 p-1.5 rounded-full">notifications</span>
+    </div>
+    <span class="material-symbols-outlined text-sky-700 cursor-pointer hover:bg-slate-100 p-1.5 rounded-full">settings</span>
+    <div class="relative">
+      <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm _auto_surname">?</div>
+      <span id="favBadge" class="absolute -top-1 -right-1 w-4 h-4 bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center hidden">0</span>
+    </div>
+  </div>
+</header>
+
+<!-- 侧边导航 -->
+<aside class="hidden lg:flex flex-col py-6 pr-4 h-screen w-60 fixed left-0 top-0 bg-slate-50 text-sm z-40 mt-16 border-r border-slate-100">
+  <div class="px-6 mb-6">
+    <div class="text-base font-black text-sky-900 mb-0.5">家庭健康中心</div>
+    <div class="text-xs text-slate-500">智能养老版</div>
+  </div>
+  <nav class="flex-1 space-y-0.5">
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="agent-home.html">
+      <span class="material-symbols-outlined">home</span> 主页
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="health_plan.html">
+      <span class="material-symbols-outlined">monitoring</span> 健康方案
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="shopping.html">
+      <span class="material-symbols-outlined">kitchen</span> 冰箱状态
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 bg-white text-sky-700 shadow-sm rounded-r-full font-semibold" href="community.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">group</span> 社区食谱
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 bg-orange-50 text-orange-700 rounded-r-full font-semibold border-l-2 border-orange-400" href="analysis.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">smart_toy</span> AI 分析
+    </a>
+  </nav>
+  <div class="px-4 mt-auto">
+    <a href="analysis.html" class="w-full bg-primary text-on-primary py-2.5 rounded-xl font-semibold text-sm text-center block hover:brightness-105">开始 AI 分析</a>
+  </div>
+</aside>
+
+<!-- 主内容 -->
+<main class="pt-24 pb-20 px-6 md:px-10 lg:px-14 min-h-screen">
+
+  <!-- 页面标题 -->
+  <header class="mb-14">
+    <div class="max-w-4xl">
+      <span class="text-secondary font-semibold tracking-widest uppercase text-xs mb-3 block">精选推荐</span>
+      <h1 class="text-5xl md:text-6xl font-extrabold text-on-surface tracking-tighter leading-tight mb-7">
+        社区美食中心<span class="text-primary">.</span>
+      </h1>
+      <div class="flex flex-col md:flex-row gap-4 items-stretch md:items-center relative">
+        <div class="flex-1 bg-surface-container-highest rounded-xl flex items-center px-5 py-4 focus-within:ring-2 focus-within:ring-primary/40 transition-all">
+          <span class="material-symbols-outlined text-outline mr-3">search</span>
+          <input id="mainSearch" class="bg-transparent border-none focus:ring-0 w-full text-base placeholder:text-outline/60" placeholder="按食材、做法或饮食偏好搜索..." type="text" oninput="filterRecipes()"/>
+        </div>
+        <div class="relative">
+          <button id="filterToggleBtn" onclick="toggleFilter()" class="bg-primary text-on-primary px-7 py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:brightness-105 transition-all w-full">
+            <span class="material-symbols-outlined">filter_list</span> 高级筛选
+            <span id="filterCount" class="hidden ml-1 bg-white/30 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+          <!-- Filter Panel -->
+          <div id="filterPanel">
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-4">
+                <span class="font-bold text-sm text-on-surface">筛选条件</span>
+                <button onclick="clearFilters()" class="text-xs text-primary hover:underline">清除全部</button>
+              </div>
+              <!-- Time filter -->
+              <div class="mb-4">
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">烹饪时长</p>
+                <div class="flex flex-wrap gap-2">
+                  <button class="filter-chip" data-filter="time" data-val="15" onclick="toggleChip(this)">≤15分钟</button>
+                  <button class="filter-chip" data-filter="time" data-val="30" onclick="toggleChip(this)">≤30分钟</button>
+                  <button class="filter-chip" data-filter="time" data-val="60" onclick="toggleChip(this)">≤60分钟</button>
+                </div>
+              </div>
+              <!-- Calorie filter -->
+              <div class="mb-4">
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">热量区间</p>
+                <div class="flex flex-wrap gap-2">
+                  <button class="filter-chip" data-filter="cal" data-val="200" onclick="toggleChip(this)">≤200千卡</button>
+                  <button class="filter-chip" data-filter="cal" data-val="280" onclick="toggleChip(this)">≤280千卡</button>
+                  <button class="filter-chip" data-filter="cal" data-val="400" onclick="toggleChip(this)">全部</button>
+                </div>
+              </div>
+              <!-- Tag filter -->
+              <div>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">饮食标签</p>
+                <div class="flex flex-wrap gap-2">
+                  <button class="filter-chip" data-filter="tag" data-val="低钠" onclick="toggleChip(this)">低钠</button>
+                  <button class="filter-chip" data-filter="tag" data-val="高纤维" onclick="toggleChip(this)">高纤维</button>
+                  <button class="filter-chip" data-filter="tag" data-val="易消化" onclick="toggleChip(this)">易消化</button>
+                  <button class="filter-chip" data-filter="tag" data-val="高蛋白" onclick="toggleChip(this)">高蛋白</button>
+                  <button class="filter-chip" data-filter="tag" data-val="健骨" onclick="toggleChip(this)">健骨</button>
+                </div>
+              </div>
+              <button onclick="applyFilters(); toggleFilter();" class="mt-5 w-full bg-primary text-on-primary py-2.5 rounded-xl text-sm font-bold hover:brightness-105 transition-all">应用筛选</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Active filter tags display -->
+      <div id="activeFilterTags" class="flex flex-wrap gap-2 mt-3 hidden"></div>
+    </div>
+  </header>
+
+  <!-- Bento 网格：特色 + 分类 -->
+  <section class="mb-16 grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-5" style="min-height:500px;">
+
+    <!-- 热门推荐（大图） -->
+    <div onclick="openDrawer('r1')" class="md:col-span-2 md:row-span-2 bg-surface-container-lowest rounded-xl overflow-hidden relative group cursor-pointer border border-outline-variant/10 hover:shadow-lg transition-shadow" style="min-height:300px;">
+      <div class="absolute inset-0 bg-gradient-to-t from-on-surface/80 via-on-surface/20 to-transparent z-10"></div>
+      <img src="../image/recipe_bowl_hero.jpg" alt="养生时蔬谷物碗" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+      <div class="absolute bottom-0 left-0 p-7 z-20">
+        <span class="bg-tertiary text-on-tertiary text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-3 inline-block">热门之选</span>
+        <h2 class="text-2xl font-bold text-white mb-2">养生时蔬谷物碗</h2>
+        <p class="text-white/80 max-w-sm mb-5 text-sm">社区老年用户最爱，营养均衡，易于消化</p>
+        <div class="flex items-center gap-4">
+          <span class="flex items-center gap-1 text-white text-sm"><span class="material-symbols-outlined text-sm">schedule</span> 25 分钟</span>
+          <span class="flex items-center gap-1 text-white text-sm"><span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1;">favorite</span> 1.2k 收藏</span>
+        </div>
+      </div>
+      <div class="absolute top-4 right-4 z-20 bg-white/20 backdrop-blur rounded-full px-3 py-1 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">点击查看详情 →</div>
+    </div>
+
+    <!-- 分类：15分钟快手菜 -->
+    <div onclick="setCategoryFilter('fast')" class="cat-card md:col-span-1 bg-surface-container-low rounded-xl p-5 flex flex-col justify-between hover:bg-surface-container-high transition-colors cursor-pointer" data-cat="fast">
+      <div>
+        <span class="material-symbols-outlined text-primary text-3xl mb-3">timer</span>
+        <h3 class="text-lg font-bold text-on-surface">15分钟快手菜</h3>
+        <p class="text-sm text-on-surface-variant mt-1.5">繁忙时也能吃得好的高效食谱</p>
+      </div>
+      <span class="text-primary font-semibold text-sm flex items-center gap-1">探索 42 道食谱 <span class="material-symbols-outlined text-sm">arrow_forward</span></span>
+    </div>
+
+    <!-- 分类：素食 -->
+    <div onclick="setCategoryFilter('light')" class="cat-card md:col-span-1 bg-surface-container-lowest rounded-xl p-5 flex flex-col justify-between border border-outline-variant/10 hover:border-primary/20 transition-all cursor-pointer" data-cat="light">
+      <div>
+        <span class="material-symbols-outlined text-secondary text-3xl mb-3">eco</span>
+        <h3 class="text-lg font-bold text-on-surface">清淡素食</h3>
+        <p class="text-sm text-on-surface-variant mt-1.5">营养师精选，适合老年人的植物饮食</p>
+      </div>
+      <span class="text-secondary font-semibold text-sm flex items-center gap-1">探索 89 道食谱 <span class="material-symbols-outlined text-sm">arrow_forward</span></span>
+    </div>
+
+    <!-- 直播课堂 -->
+    <div class="md:col-span-2 rounded-xl overflow-hidden group relative" style="min-height:180px;">
+      <img src="../image/recipe_live_porridge.jpg" alt="烹饪直播" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+      <div class="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent"></div>
+      <div class="relative z-10 p-7 flex flex-col justify-center h-full">
+        <span class="flex items-center gap-2 text-white font-bold text-xs uppercase tracking-tighter mb-2">
+          <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span> 直播中
+        </span>
+        <h3 class="text-xl font-extrabold text-white">烹饪直播：老人养生粥</h3>
+        <p class="text-white/70 mb-4 text-sm">跟随王厨师和其他 <span id="liveCount">247</span> 位学员一起</p>
+        <button onclick="openLive()" class="bg-primary text-on-primary px-5 py-2 rounded-full text-sm font-bold active:scale-95 transition-transform hover:brightness-105 w-fit">进入直播</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 热门厨师/用户 -->
+  <section class="mb-16">
+    <div class="flex items-end justify-between mb-7">
+      <div>
+        <h2 class="text-2xl font-bold text-on-surface">热门分享者</h2>
+        <p class="text-on-surface-variant text-sm">本周社区贡献最多的美食达人</p>
+      </div>
+      <button onclick="showToast('查看更多分享者功能即将上线 🎉')" class="text-primary font-bold text-sm hover:underline">查看全部</button>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div class="bg-surface-container-lowest p-5 rounded-xl text-center border border-outline-variant/5 group" data-user="张阿姨">
+        <div class="relative w-16 h-16 mx-auto mb-3">
+          <div class="w-full h-full rounded-full bg-gradient-to-br from-primary/30 to-secondary/30 flex items-center justify-center text-2xl font-bold text-primary">张</div>
+          <span class="absolute bottom-0 right-0 w-5 h-5 bg-secondary text-white rounded-full flex items-center justify-center text-[9px] font-bold border-2 border-white">#1</span>
+        </div>
+        <h4 class="font-bold text-on-surface text-sm mb-0.5">张阿姨</h4>
+        <p class="text-xs text-on-surface-variant mb-4">老年营养专家</p>
+        <button class="follow-btn w-full py-2 border border-outline-variant text-on-surface text-xs font-bold rounded-lg hover:bg-primary hover:text-on-primary hover:border-primary transition-all active:scale-95" data-uid="u1" onclick="toggleFollow(this)"></button>
+      </div>
+      <div class="bg-surface-container-lowest p-5 rounded-xl text-center border border-outline-variant/5 group" data-user="李大厨">
+        <div class="relative w-16 h-16 mx-auto mb-3">
+          <div class="w-full h-full rounded-full bg-gradient-to-br from-secondary/30 to-primary/30 flex items-center justify-center text-2xl font-bold text-secondary">李</div>
+        </div>
+        <h4 class="font-bold text-on-surface text-sm mb-0.5">李大厨</h4>
+        <p class="text-xs text-on-surface-variant mb-4">素食料理达人</p>
+        <button class="follow-btn w-full py-2 border border-outline-variant text-on-surface text-xs font-bold rounded-lg hover:bg-primary hover:text-on-primary hover:border-primary transition-all active:scale-95" data-uid="u2" onclick="toggleFollow(this)"></button>
+      </div>
+      <div class="bg-surface-container-lowest p-5 rounded-xl text-center border border-outline-variant/5 group" data-user="王营养师">
+        <div class="relative w-16 h-16 mx-auto mb-3">
+          <div class="w-full h-full rounded-full bg-gradient-to-br from-tertiary/30 to-primary/30 flex items-center justify-center text-2xl font-bold text-tertiary">王</div>
+        </div>
+        <h4 class="font-bold text-on-surface text-sm mb-0.5">王营养师</h4>
+        <p class="text-xs text-on-surface-variant mb-4">低盐低糖专家</p>
+        <button class="follow-btn w-full py-2 border border-outline-variant text-on-surface text-xs font-bold rounded-lg hover:bg-primary hover:text-on-primary hover:border-primary transition-all active:scale-95" data-uid="u3" onclick="toggleFollow(this)"></button>
+      </div>
+      <div class="bg-surface-container-lowest p-5 rounded-xl text-center border border-outline-variant/5 group" data-user="赵奶奶">
+        <div class="relative w-16 h-16 mx-auto mb-3">
+          <div class="w-full h-full rounded-full bg-gradient-to-br from-primary/20 to-amber-300/30 flex items-center justify-center text-2xl font-bold text-amber-700">赵</div>
+        </div>
+        <h4 class="font-bold text-on-surface text-sm mb-0.5">赵奶奶</h4>
+        <p class="text-xs text-on-surface-variant mb-4">传统养生美食</p>
+        <button class="follow-btn w-full py-2 border border-outline-variant text-on-surface text-xs font-bold rounded-lg hover:bg-primary hover:text-on-primary hover:border-primary transition-all active:scale-95" data-uid="u4" onclick="toggleFollow(this)"></button>
+      </div>
+      <div class="bg-surface-container-lowest p-5 rounded-xl text-center border border-outline-variant/5 group" data-user="陈医生">
+        <div class="relative w-16 h-16 mx-auto mb-3">
+          <div class="w-full h-full rounded-full bg-gradient-to-br from-violet-300/30 to-primary/20 flex items-center justify-center text-2xl font-bold text-violet-700">陈</div>
+        </div>
+        <h4 class="font-bold text-on-surface text-sm mb-0.5">陈医生</h4>
+        <p class="text-xs text-on-surface-variant mb-4">慢病饮食管理</p>
+        <button class="follow-btn w-full py-2 border border-outline-variant text-on-surface text-xs font-bold rounded-lg hover:bg-primary hover:text-on-primary hover:border-primary transition-all active:scale-95" data-uid="u5" onclick="toggleFollow(this)"></button>
+      </div>
+      <div class="bg-surface-container-lowest p-5 rounded-xl text-center border border-outline-variant/5 group" data-user="孙厨师长">
+        <div class="relative w-16 h-16 mx-auto mb-3">
+          <div class="w-full h-full rounded-full bg-gradient-to-br from-secondary/20 to-tertiary/20 flex items-center justify-center text-2xl font-bold text-secondary">孙</div>
+        </div>
+        <h4 class="font-bold text-on-surface text-sm mb-0.5">孙厨师长</h4>
+        <p class="text-xs text-on-surface-variant mb-4">快手养生料理</p>
+        <button class="follow-btn w-full py-2 border border-outline-variant text-on-surface text-xs font-bold rounded-lg hover:bg-primary hover:text-on-primary hover:border-primary transition-all active:scale-95" data-uid="u6" onclick="toggleFollow(this)"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 社区智慧 + AI 验证 -->
+  <section class="mb-16 bg-on-surface rounded-2xl p-8 text-white relative overflow-hidden">
+    <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+      <div>
+        <span class="text-secondary text-xs font-bold uppercase tracking-widest mb-3 block">AI 验证</span>
+        <h2 class="text-3xl font-bold mb-4">每道社区食谱均经 AI 营养引擎审核</h2>
+        <div class="flex gap-6 mt-6">
+          <div>
+            <p class="text-2xl font-black text-secondary">100%</p>
+            <p class="text-sm text-white/60 mt-1">营养数据已验证</p>
+          </div>
+          <div>
+            <p class="text-2xl font-black text-primary-container">8.4k</p>
+            <p class="text-sm text-white/60 mt-1">智能标签食谱</p>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white/10 rounded-2xl p-5 backdrop-blur-sm">
+        <p class="text-xs font-bold text-white/50 uppercase tracking-widest mb-3">营养标签示例</p>
+        <div class="grid grid-cols-2 gap-2 text-sm">
+          <div class="bg-white/5 p-3 rounded-lg"><span class="text-white/50 text-xs">热量</span><p class="font-bold">320 千卡</p></div>
+          <div class="bg-white/5 p-3 rounded-lg"><span class="text-white/50 text-xs">蛋白质</span><p class="font-bold">24g</p></div>
+          <div class="bg-white/5 p-3 rounded-lg"><span class="text-white/50 text-xs">钠</span><p class="font-bold text-secondary">280mg</p></div>
+          <div class="bg-white/5 p-3 rounded-lg"><span class="text-white/50 text-xs">碳水</span><p class="font-bold">38g</p></div>
+        </div>
+        <p class="text-xs text-white/30 mt-3">✓ 已通过 FlavorFit 营养专家团队审核</p>
+      </div>
+    </div>
+    <div class="absolute -right-20 -top-20 w-72 h-72 bg-primary/10 rounded-full blur-3xl"></div>
+  </section>
+
+  <!-- 社区精选食谱 -->
+  <section class="mb-8">
+    <div class="flex items-end justify-between mb-7">
+      <div>
+        <h2 class="text-2xl font-bold text-on-surface">社区精选</h2>
+        <p class="text-on-surface-variant text-sm">本月最受老年用户喜爱的食谱</p>
+      </div>
+      <div class="flex gap-2 items-center">
+        <span id="noResultMsg" class="text-sm text-slate-400 hidden">无匹配食谱</span>
+        <button onclick="scrollRecipes(-1)" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center hover:bg-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-sm">chevron_left</span>
+        </button>
+        <button onclick="scrollRecipes(1)" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center hover:bg-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </button>
+      </div>
+    </div>
+    <div class="overflow-x-auto -mx-4 px-4" id="recipesCarousel">
+      <div class="flex gap-5 pb-4" id="recipesList" style="min-width:max-content;">
+        <!-- Cards rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 我的收藏 -->
+  <section id="myFavSection" class="mb-8 hidden">
+    <h2 class="text-2xl font-bold text-on-surface mb-5">我的收藏 <span id="myFavCount" class="text-base font-normal text-slate-400 ml-2">0 道</span></h2>
+    <div id="myFavList" class="flex flex-wrap gap-4"></div>
+  </section>
+
+</main>
+
+<!-- 移动底部导航 -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-xl border-t border-slate-100 flex justify-around items-center h-16 z-50">
+  <a class="flex flex-col items-center text-slate-400" href="agent-home.html"><span class="material-symbols-outlined">home</span><span class="text-[10px] mt-0.5 font-bold">主页</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="shopping.html"><span class="material-symbols-outlined">kitchen</span><span class="text-[10px] mt-0.5 font-bold">冰箱</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="analysis.html"><span class="material-symbols-outlined">smart_toy</span><span class="text-[10px] mt-0.5 font-bold">AI分析</span></a>
+  <a class="flex flex-col items-center text-primary" href="community.html"><span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">group</span><span class="text-[10px] mt-0.5 font-bold">社区</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="health_plan.html"><span class="material-symbols-outlined">monitoring</span><span class="text-[10px] mt-0.5 font-bold">健康</span></a>
+</nav>
+
+<style>
+.filter-chip {
+  font-size: .75rem; font-weight: 600; padding: 4px 12px; border-radius: 999px;
+  border: 1.5px solid #bfc8ce; color: #3f484d; cursor: pointer; transition: all .15s;
+}
+.filter-chip.selected { background: #006D40; color: #fff; border-color: #006D40; }
+.filter-chip:hover:not(.selected) { border-color: #006D40; color: #006D40; }
+</style>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const RECIPES = [
+  {
+    id: 'r1',
+    name: '养生时蔬谷物碗',
+    tag: '低钠', tagColor: 'secondary',
+    icon: 'rice_bowl', iconColor: 'primary',
+    image: '../image/recipe_bowl.jpg',
+    gradFrom: 'from-primary/10', gradTo: 'to-secondary/10',
+    time: 25, calories: 280, category: 'light',
+    ingredients: ['糙米80g', '胡萝卜半根', '西兰花100g', '玉米半根', '芝麻酱1勺', '低钠酱油少许'],
+    steps: [
+      '糙米提前浸泡1小时，煮熟备用',
+      '蔬菜切小块，上锅蒸10分钟至熟',
+      '芝麻酱加温水调成酱汁',
+      '将蔬菜摆在糙米上，淋上酱汁即可'
+    ],
+    nutrition: { energy: 280, protein: 12, carbs: 45, fat: 6, sodium: 180, fiber: 8 },
+    aiComment: '谷物碗营养全面，糙米提供充足膳食纤维，有助老年人肠道健康；低钠设计对心血管友好，推荐作为午餐主食。'
+  },
+  {
+    id: 'r2',
+    name: '冬瓜薏米排骨汤',
+    tag: '低钠', tagColor: 'secondary',
+    icon: 'rice_bowl', iconColor: 'primary',
+    image: '../image/recipe_soup.jpg',
+    gradFrom: 'from-primary/10', gradTo: 'to-secondary/10',
+    time: 45, calories: 280, category: 'soup',
+    ingredients: ['冬瓜200g', '薏米50g', '排骨300g', '生姜3片', '枸杞少许', '盐适量'],
+    steps: [
+      '排骨冷水下锅焯水3分钟，撇去浮沫',
+      '薏米提前浸泡1小时，沥水备用',
+      '冬瓜去皮切块，与排骨、薏米、姜片一起入锅',
+      '加足量清水，大火烧开后转小火炖45分钟，加盐调味'
+    ],
+    nutrition: { energy: 280, protein: 24, carbs: 18, fat: 10, sodium: 220, fiber: 3 },
+    aiComment: '冬瓜利水消肿，薏米健脾祛湿，适合老年人夏季养生。排骨提供优质蛋白质，整体低脂少油，适合血压偏高的老年人。'
+  },
+  {
+    id: 'r3',
+    name: '蒸蛋羹配时蔬',
+    tag: '高纤维', tagColor: 'primary',
+    icon: 'eco', iconColor: 'secondary',
+    image: '../image/recipe_egg.jpg',
+    gradFrom: 'from-secondary/10', gradTo: 'to-tertiary/10',
+    time: 15, calories: 180, category: 'fast',
+    ingredients: ['鸡蛋2个', '温水200ml', '嫩豌豆50g', '胡萝卜丁少许', '香油几滴', '生抽少许'],
+    steps: [
+      '鸡蛋打散，加1.5倍温水搅匀，过筛去泡',
+      '盖保鲜膜或盖子，上锅中小火蒸12分钟',
+      '取出后摆上豌豆、胡萝卜丁',
+      '淋少量香油和生抽即可上桌'
+    ],
+    nutrition: { energy: 180, protein: 14, carbs: 8, fat: 10, sodium: 160, fiber: 4 },
+    aiComment: '蒸蛋羹口感细腻，易咀嚼消化，特别适合牙口不好的老年人。搭配时蔬增加维生素摄入，是一道简单高营养的全能菜。'
+  },
+  {
+    id: 'r4',
+    name: '小米南瓜粥',
+    tag: '易消化', tagColor: 'tertiary',
+    icon: 'soup_kitchen', iconColor: 'tertiary',
+    image: '../image/recipe_porridge.jpg',
+    gradFrom: 'from-tertiary/10', gradTo: 'to-primary/10',
+    time: 30, calories: 240, category: 'light',
+    ingredients: ['小米100g', '南瓜150g', '红枣4颗', '枸杞10粒', '冰糖少许'],
+    steps: [
+      '南瓜去皮切小丁，红枣去核切片',
+      '小米洗净，与南瓜丁一起入锅',
+      '加1000ml清水，大火烧开后转小火',
+      '熬煮25分钟至粥稠，加红枣枸杞再煮5分钟'
+    ],
+    nutrition: { energy: 240, protein: 7, carbs: 50, fat: 2, sodium: 15, fiber: 5 },
+    aiComment: '小米南瓜粥是养胃佳品，南瓜富含β-胡萝卜素，有护眼功效。粥类食物消化负担小，非常适合作为老年人早餐。'
+  },
+  {
+    id: 'r5',
+    name: '清蒸豆腐鱼',
+    tag: '高蛋白', tagColor: 'secondary',
+    icon: 'ramen_dining', iconColor: 'primary',
+    image: '../image/recipe_fish.jpg',
+    gradFrom: 'from-primary/15', gradTo: 'to-secondary/15',
+    time: 20, calories: 260, category: 'fast',
+    ingredients: ['鲈鱼1条约400g', '嫩豆腐200g', '葱姜适量', '蒸鱼豉油2勺', '香油少许', '红椒丝少许'],
+    steps: [
+      '鱼处理干净，两面划刀，抹少量盐腌10分钟',
+      '豆腐切块垫底，鱼放上面，姜片塞鱼腹',
+      '上锅大火蒸10-12分钟，关火焖2分钟',
+      '倒掉多余水分，淋蒸鱼豉油，热油浇顶'
+    ],
+    nutrition: { energy: 260, protein: 32, carbs: 5, fat: 12, sodium: 310, fiber: 1 },
+    aiComment: '鲈鱼高蛋白低脂肪，豆腐补充植物蛋白和钙质，这道菜是老年人优质蛋白的绝佳来源，清蒸保留营养不油腻。'
+  },
+  {
+    id: 'r6',
+    name: '芝麻核桃糊',
+    tag: '健骨', tagColor: 'amber',
+    icon: 'local_dining', iconColor: 'amber',
+    image: '../image/recipe_dessert.jpg',
+    gradFrom: 'from-amber-100', gradTo: 'to-primary/10',
+    time: 10, calories: 220, category: 'fast',
+    ingredients: ['黑芝麻30g', '核桃仁30g', '糯米粉20g', '牛奶200ml', '蜂蜜1勺'],
+    steps: [
+      '黑芝麻与核桃仁小火干炒3分钟至香',
+      '放入料理机，加少量温水打成细糊',
+      '牛奶加热至60°C，与芝麻核桃糊混合',
+      '加糯米粉搅匀，小火煮至浓稠，加蜂蜜调味'
+    ],
+    nutrition: { energy: 220, protein: 8, carbs: 22, fat: 14, sodium: 30, fiber: 3 },
+    aiComment: '黑芝麻含丰富钙和铁，核桃含Ω-3脂肪酸有益大脑，这款糊状食物营养密度高，对预防老年骨质疏松和认知退化有积极作用。'
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let favorites = JSON.parse(localStorage.getItem('community_favorites') || '[]');
+let followed  = JSON.parse(localStorage.getItem('community_followed') || '[]');
+// 今日计划不再保存到 localStorage —— 由后端 daily_plan 表统一存储
+// 历史 localStorage 残留也清掉，避免和后端不一致
+try { localStorage.removeItem('today_plan'); } catch (_) {}
+let activeFilters = { time: null, cal: null, tags: [] };
+let activeCategoryFilter = null;
+let currentDrawerRecipe = null;
+let liveStepIndex = 0;
+const liveSteps = [
+  '将小米淘洗干净，用清水浸泡30分钟',
+  '南瓜去皮切丁，大枣洗净去核',
+  '锅中加水烧开，加入小米和南瓜丁',
+  '转小火慢熬20分钟，加入大枣和枸杞即可'
+];
+
+// ============================================================
+// RENDER RECIPE CARDS
+// ============================================================
+function renderRecipes(list) {
+  const container = document.getElementById('recipesList');
+  const colorMap = { secondary: '#006d40', primary: '#006D40', tertiary: '#87512a', amber: '#92400e' };
+  const bgMap = { secondary: '#dcfce7', primary: '#dcfce7', tertiary: '#fef3c7', amber: '#fef3c7' };
+
+  container.innerHTML = list.map(r => {
+    const isFaved = favorites.includes(r.id);
+    const iconColor = colorMap[r.iconColor] || '#006D40';
+    return `
+    <div class="recipe-card w-56 flex-shrink-0 group cursor-pointer" data-id="${r.id}" data-time="${r.time}" data-cal="${r.calories}" data-tag="${r.tag}" data-cat="${r.category}">
+      <div class="relative h-40 rounded-2xl mb-3 overflow-hidden" onclick="openDrawer('${r.id}')">
+        ${r.image
+          ? `<img src="${r.image}" alt="${r.name}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy">`
+          : `<div class="w-full h-full bg-gradient-to-br ${r.gradFrom} ${r.gradTo} flex items-center justify-center"><span class="material-symbols-outlined text-6xl opacity-30" style="color:${iconColor}; font-variation-settings:'FILL' 1;">${r.icon}</span></div>`
+        }
+        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors rounded-2xl"></div>
+        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 backdrop-blur rounded-full px-2 py-0.5 text-xs font-bold text-slate-700">查看</div>
+        <!-- Fav button -->
+        <button onclick="event.stopPropagation(); toggleFav('${r.id}', this)" class="fav-btn absolute bottom-2 right-2 w-7 h-7 bg-white/80 backdrop-blur rounded-full flex items-center justify-center hover:scale-110 transition-transform ${isFaved ? 'faved' : ''}">
+          <span class="material-symbols-outlined text-sm fav-icon" style="${isFaved ? "color:#e11d48;font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;" : ''}">favorite</span>
+        </button>
+      </div>
+      <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:${bgMap[r.tagColor]||'#dcfce7'};color:${colorMap[r.tagColor]||'#006D40'}">${r.tag}</span>
+      <h3 class="font-bold text-on-surface mt-2 group-hover:text-primary transition-colors text-sm cursor-pointer" onclick="openDrawer('${r.id}')">${r.name}</h3>
+      <div class="flex gap-3 mt-1.5 text-xs text-slate-500">
+        <span>🕒 ${r.time}分</span><span>🔥 ${r.calories}千卡</span>
+      </div>
+      <button onclick="addToTodayPlan('${r.id}')" class="mt-2 w-full py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-slate-600 hover:bg-primary hover:text-on-primary hover:border-primary transition-all active:scale-95 flex items-center justify-center gap-1">
+        <span class="material-symbols-outlined text-xs">add_circle</span> 加入今日计划
+      </button>
+    </div>`;
+  }).join('');
+
+  const noMsg = document.getElementById('noResultMsg');
+  noMsg.classList.toggle('hidden', list.length > 0);
+}
+
+// ============================================================
+// DRAWER (方案A)
+// ============================================================
+function openDrawer(id) {
+  const r = RECIPES.find(x => x.id === id);
+  if (!r) return;
+  currentDrawerRecipe = r;
+
+  document.getElementById('drawerTitle').textContent = r.name;
+
+  // Image area
+  const colorMap = { secondary: '#006d40', primary: '#006D40', tertiary: '#87512a', amber: '#92400e' };
+  const bgMap = { secondary: '#dcfce7', primary: '#dcfce7', tertiary: '#fef3c7', amber: '#fef3c7' };
+  const area = document.getElementById('drawerImgArea');
+  const ic = document.getElementById('drawerIcon');
+  if (r.image) {
+    area.className = 'h-48 relative overflow-hidden';
+    area.style.background = '';
+    ic.style.display = 'none';
+    let img = area.querySelector('img.drawer-real-img');
+    if (!img) { img = document.createElement('img'); img.className = 'drawer-real-img w-full h-full object-cover'; area.insertBefore(img, area.firstChild); }
+    img.src = r.image; img.alt = r.name;
+  } else {
+    area.className = `h-48 flex items-center justify-center relative bg-gradient-to-br ${r.gradFrom} ${r.gradTo}`;
+    ic.style.display = '';
+    ic.textContent = r.icon;
+    ic.style.color = colorMap[r.iconColor] || '#006D40';
+    const oldImg = area.querySelector('img.drawer-real-img'); if (oldImg) oldImg.remove();
+  }
+
+  // Tags
+  document.getElementById('drawerTags').innerHTML = `<span class="text-xs px-3 py-1 rounded-full font-semibold" style="background:${bgMap[r.tagColor]||'#dcfce7'};color:${colorMap[r.tagColor]||'#006D40'}">${r.tag}</span>`;
+  document.getElementById('drawerMeta').innerHTML = `<span>🕒 ${r.time} 分钟</span><span>🔥 ${r.calories} 千卡</span>`;
+
+  // AI comment
+  document.getElementById('drawerAiComment').textContent = r.aiComment;
+
+  // Nutrition
+  const nutMap = [
+    { label: '蛋白质', val: r.nutrition.protein + 'g', color: '#3b82f6', pct: Math.min(100, r.nutrition.protein / 30 * 100) },
+    { label: '碳水化合物', val: r.nutrition.carbs + 'g', color: '#f59e0b', pct: Math.min(100, r.nutrition.carbs / 60 * 100) },
+    { label: '脂肪', val: r.nutrition.fat + 'g', color: '#ef4444', pct: Math.min(100, r.nutrition.fat / 20 * 100) },
+    { label: '钠', val: r.nutrition.sodium + 'mg', color: '#8b5cf6', pct: Math.min(100, r.nutrition.sodium / 500 * 100) },
+    { label: '膳食纤维', val: r.nutrition.fiber + 'g', color: '#10b981', pct: Math.min(100, r.nutrition.fiber / 10 * 100) },
+    { label: '热量', val: r.nutrition.energy + '千卡', color: '#006D40', pct: Math.min(100, r.nutrition.energy / 400 * 100) },
+  ];
+  document.getElementById('drawerNutrition').innerHTML = nutMap.map(n => `
+    <div class="bg-slate-50 rounded-xl p-3">
+      <div class="text-[10px] text-slate-400 mb-1">${n.label}</div>
+      <div class="font-bold text-sm text-slate-800 mb-2">${n.val}</div>
+      <div class="nut-bar"><div class="nut-bar-fill" style="width:0%;background:${n.color}" data-pct="${n.pct}"></div></div>
+    </div>`).join('');
+
+  // Ingredients
+  document.getElementById('drawerIngredients').innerHTML = r.ingredients.map(ing =>
+    `<li class="flex items-center gap-2 text-sm text-slate-700"><span class="w-1.5 h-1.5 bg-primary rounded-full flex-shrink-0"></span>${ing}</li>`
+  ).join('');
+
+  // Steps
+  document.getElementById('drawerSteps').innerHTML = r.steps.map((s, i) =>
+    `<li class="flex gap-3"><span class="w-6 h-6 bg-primary/10 text-primary rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">${i+1}</span><p class="text-sm text-slate-700 leading-relaxed">${s}</p></li>`
+  ).join('');
+
+  // Fav button state
+  const isFaved = favorites.includes(r.id);
+  const favBtn = document.getElementById('drawerFavBtn');
+  const favIcon = favBtn.querySelector('.fav-icon');
+  if (isFaved) {
+    favIcon.style.color = '#e11d48';
+    favIcon.style.fontVariationSettings = "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24";
+    favBtn.innerHTML = `<span class="material-symbols-outlined text-sm fav-icon" style="color:#e11d48;font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;">favorite</span> 已收藏`;
+  } else {
+    favBtn.innerHTML = `<span class="material-symbols-outlined text-sm fav-icon">favorite</span> 收藏`;
+  }
+
+  document.getElementById('recipeDrawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  // Animate nutrition bars
+  setTimeout(() => {
+    document.querySelectorAll('.nut-bar-fill').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+  }, 100);
+}
+
+function closeDrawer() {
+  document.getElementById('recipeDrawer').classList.remove('open');
+  document.getElementById('drawerOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  currentDrawerRecipe = null;
+}
+
+function drawerToggleFav() {
+  if (currentDrawerRecipe) toggleFav(currentDrawerRecipe.id, null);
+}
+
+function drawerAddToToday() {
+  if (currentDrawerRecipe) addToTodayPlan(currentDrawerRecipe.id);
+}
+
+// ============================================================
+// SEARCH + FILTER (方案B)
+// ============================================================
+function filterRecipes() {
+  const term = (document.getElementById('mainSearch').value || document.getElementById('headerSearch').value || '').trim().toLowerCase();
+  let filtered = RECIPES.filter(r => {
+    if (term && !r.name.includes(term) && !r.tag.toLowerCase().includes(term)) return false;
+    if (activeCategoryFilter && r.category !== activeCategoryFilter) return false;
+    if (activeFilters.time && r.time > activeFilters.time) return false;
+    if (activeFilters.cal && r.calories > activeFilters.cal) return false;
+    if (activeFilters.tags.length > 0 && !activeFilters.tags.includes(r.tag)) return false;
+    return true;
+  });
+  renderRecipes(filtered);
+}
+
+function toggleFilter() {
+  document.getElementById('filterPanel').classList.toggle('open');
+}
+
+function toggleChip(btn) {
+  const group = btn.dataset.filter;
+  // For time/cal: single select within group
+  if (group !== 'tag') {
+    document.querySelectorAll(`.filter-chip[data-filter="${group}"]`).forEach(b => b.classList.remove('selected'));
+  }
+  btn.classList.toggle('selected');
+}
+
+function applyFilters() {
+  const timeBtn = document.querySelector('.filter-chip[data-filter="time"].selected');
+  const calBtn  = document.querySelector('.filter-chip[data-filter="cal"].selected');
+  const tagBtns = document.querySelectorAll('.filter-chip[data-filter="tag"].selected');
+
+  activeFilters.time = timeBtn ? parseInt(timeBtn.dataset.val) : null;
+  activeFilters.cal  = calBtn  ? parseInt(calBtn.dataset.val)  : null;
+  activeFilters.tags = Array.from(tagBtns).map(b => b.dataset.val);
+
+  const count = (activeFilters.time ? 1 : 0) + (activeFilters.cal ? 1 : 0) + activeFilters.tags.length;
+  const countEl = document.getElementById('filterCount');
+  countEl.textContent = count;
+  countEl.classList.toggle('hidden', count === 0);
+
+  // Show active tags
+  renderActiveFilterTags();
+  filterRecipes();
+}
+
+function renderActiveFilterTags() {
+  const container = document.getElementById('activeFilterTags');
+  const tags = [];
+  if (activeFilters.time) tags.push({ label: `≤${activeFilters.time}分钟`, key: 'time' });
+  if (activeFilters.cal)  tags.push({ label: `≤${activeFilters.cal}千卡`, key: 'cal' });
+  activeFilters.tags.forEach(t => tags.push({ label: t, key: 'tag:' + t }));
+  if (activeCategoryFilter) tags.push({ label: activeCategoryFilter === 'fast' ? '快手菜' : '清淡素食', key: 'cat' });
+
+  container.innerHTML = tags.map(t =>
+    `<span class="flex items-center gap-1 bg-primary/10 text-primary text-xs font-semibold px-3 py-1 rounded-full cursor-pointer hover:bg-primary/20" onclick="removeFilterTag('${t.key}')">
+      ${t.label} <span class="material-symbols-outlined text-xs">close</span>
+    </span>`
+  ).join('');
+  container.classList.toggle('hidden', tags.length === 0);
+}
+
+function removeFilterTag(key) {
+  if (key === 'time') { activeFilters.time = null; document.querySelectorAll('.filter-chip[data-filter="time"]').forEach(b => b.classList.remove('selected')); }
+  else if (key === 'cat') { activeCategoryFilter = null; document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active')); }
+  else if (key === 'cal') { activeFilters.cal = null; document.querySelectorAll('.filter-chip[data-filter="cal"]').forEach(b => b.classList.remove('selected')); }
+  else if (key.startsWith('tag:')) {
+    const t = key.slice(4);
+    activeFilters.tags = activeFilters.tags.filter(x => x !== t);
+    document.querySelectorAll('.filter-chip[data-filter="tag"]').forEach(b => { if (b.dataset.val === t) b.classList.remove('selected'); });
+  }
+  renderActiveFilterTags();
+  filterRecipes();
+}
+
+function clearFilters() {
+  activeFilters = { time: null, cal: null, tags: [] };
+  activeCategoryFilter = null;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('filterCount').classList.add('hidden');
+  document.getElementById('activeFilterTags').classList.add('hidden');
+  filterRecipes();
+}
+
+function setCategoryFilter(cat) {
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+  if (activeCategoryFilter === cat) {
+    activeCategoryFilter = null;
+  } else {
+    activeCategoryFilter = cat;
+    document.querySelector(`.cat-card[data-cat="${cat}"]`).classList.add('active');
+  }
+  document.getElementById('recipesCarousel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  renderActiveFilterTags();
+  filterRecipes();
+}
+
+// ============================================================
+// FAVORITES (方案C)
+// ============================================================
+function toggleFav(id, btn) {
+  const idx = favorites.indexOf(id);
+  if (idx === -1) {
+    favorites.push(id);
+    showToast('已收藏 ❤️');
+  } else {
+    favorites.splice(idx, 1);
+    showToast('已取消收藏');
+  }
+  localStorage.setItem('community_favorites', JSON.stringify(favorites));
+  updateFavBadge();
+  renderFavSection();
+  // Update drawer button if open
+  if (currentDrawerRecipe && currentDrawerRecipe.id === id) {
+    const fb = document.getElementById('drawerFavBtn');
+    const isFaved = favorites.includes(id);
+    fb.innerHTML = isFaved
+      ? `<span class="material-symbols-outlined text-sm fav-icon" style="color:#e11d48;font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;">favorite</span> 已收藏`
+      : `<span class="material-symbols-outlined text-sm fav-icon">favorite</span> 收藏`;
+  }
+  // Update card button if visible
+  const card = document.querySelector(`.recipe-card[data-id="${id}"] .fav-btn`);
+  if (card) {
+    const isFaved = favorites.includes(id);
+    const icon = card.querySelector('.fav-icon');
+    card.classList.toggle('faved', isFaved);
+    if (isFaved) {
+      icon.style.color = '#e11d48';
+      icon.style.fontVariationSettings = "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24";
+    } else {
+      icon.style.color = '';
+      icon.style.fontVariationSettings = '';
+    }
+  }
+}
+
+function updateFavBadge() {
+  const badge = document.getElementById('favBadge');
+  badge.textContent = favorites.length;
+  badge.classList.toggle('hidden', favorites.length === 0);
+}
+
+function renderFavSection() {
+  const section = document.getElementById('myFavSection');
+  const list = document.getElementById('myFavList');
+  const count = document.getElementById('myFavCount');
+  if (favorites.length === 0) { section.classList.add('hidden'); return; }
+  section.classList.remove('hidden');
+  count.textContent = `${favorites.length} 道`;
+  const favRecipes = RECIPES.filter(r => favorites.includes(r.id));
+  const colorMap = { secondary: '#006d40', primary: '#006D40', tertiary: '#87512a', amber: '#92400e' };
+  const bgMap = { secondary: '#dcfce7', primary: '#dcfce7', tertiary: '#fef3c7', amber: '#fef3c7' };
+  list.innerHTML = favRecipes.map(r => `
+    <div class="flex items-center gap-3 bg-white border border-outline-variant/10 rounded-xl px-4 py-3 cursor-pointer hover:shadow-sm transition-shadow" onclick="openDrawer('${r.id}')">
+      <span class="material-symbols-outlined text-2xl opacity-40" style="color:${colorMap[r.iconColor]||'#006D40'};font-variation-settings:'FILL' 1;">${r.icon}</span>
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold text-sm text-on-surface truncate">${r.name}</p>
+        <p class="text-xs text-slate-400">🕒 ${r.time}分 · 🔥 ${r.calories}千卡</p>
+      </div>
+      <button onclick="event.stopPropagation(); toggleFav('${r.id}', null)" class="text-rose-400 hover:text-rose-600 transition-colors">
+        <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;">favorite</span>
+      </button>
+    </div>`).join('');
+}
+
+// ============================================================
+// FOLLOW (方案C)
+// ============================================================
+function toggleFollow(btn) {
+  const uid = btn.dataset.uid;
+  const name = btn.closest('[data-user]').dataset.user;
+  if (followed.includes(uid)) {
+    followed = followed.filter(x => x !== uid);
+    btn.classList.remove('followed');
+    showToast(`已取消关注 ${name}`);
+  } else {
+    followed.push(uid);
+    btn.classList.add('followed');
+    showToast(`已关注 ${name} ✓`);
+  }
+  localStorage.setItem('community_followed', JSON.stringify(followed));
+}
+
+// ============================================================
+// LIVE MODAL (方案D)
+// ============================================================
+let liveTimer = null;
+let danmakuTimer = null;
+
+function openLive() {
+  liveStepIndex = 0;
+  updateLiveStep();
+  document.getElementById('liveModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  startDanmaku();
+  // Animate viewer count
+  liveTimer = setInterval(() => {
+    const el = document.getElementById('liveViewers');
+    const curr = parseInt(el.textContent);
+    el.textContent = curr + Math.floor(Math.random() * 3 - 1);
+    document.getElementById('liveCount').textContent = el.textContent;
+  }, 3000);
+}
+
+function closeLive() {
+  document.getElementById('liveModal').classList.remove('open');
+  document.body.style.overflow = '';
+  clearInterval(liveTimer);
+  clearInterval(danmakuTimer);
+  document.getElementById('danmakuLayer').innerHTML = '';
+}
+
+function updateLiveStep() {
+  document.getElementById('liveStepText').textContent = liveSteps[liveStepIndex];
+  document.getElementById('liveStepNum').textContent = `${liveStepIndex + 1}/${liveSteps.length}`;
+  const dots = document.getElementById('liveStepDots');
+  dots.innerHTML = liveSteps.map((_, i) =>
+    `<div class="w-2 h-2 rounded-full transition-all ${i === liveStepIndex ? 'bg-primary w-5' : 'bg-white/20'}"></div>`
+  ).join('');
+}
+
+function liveStep(dir) {
+  liveStepIndex = Math.max(0, Math.min(liveSteps.length - 1, liveStepIndex + dir));
+  updateLiveStep();
+}
+
+const danmakuMessages = [
+  '学到了！', '太香了～', '王厨师讲得真好', '第一次学做粥', '已经在做了！',
+  '奶奶最爱这个', '营养又好吃', '低糖好评', '跟着做了两遍', '明天试试看'
+];
+
+function sendDanmaku(text) {
+  spawnDanmaku(text, true);
+}
+
+function startDanmaku() {
+  danmakuTimer = setInterval(() => {
+    const msg = danmakuMessages[Math.floor(Math.random() * danmakuMessages.length)];
+    spawnDanmaku(msg, false);
+  }, 2500);
+}
+
+function spawnDanmaku(text, highlight) {
+  const layer = document.getElementById('danmakuLayer');
+  const el = document.createElement('div');
+  el.className = 'danmaku-item';
+  el.textContent = text;
+  el.style.top = (10 + Math.random() * 70) + '%';
+  el.style.color = highlight ? '#86f9b5' : 'rgba(255,255,255,0.7)';
+  el.style.fontWeight = highlight ? 'bold' : '400';
+  const dur = 5 + Math.random() * 3;
+  el.style.animationDuration = dur + 's';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), dur * 1000);
+}
+
+// ============================================================
+// ADD TO TODAY PLAN (方案E)
+// ============================================================
+async function addToTodayPlan(id) {
+  const r = RECIPES.find(x => x.id === id);
+  if (!r) return;
+
+  // 直接调用后端 daily_plan/add；后端按 (user_id, date, food_name) 唯一去重
+  // 不再在前端 localStorage 维护任何今日计划副本
+  try {
+    const uid = parseInt(localStorage.getItem('food_ai_user_db_id') || '0', 10) || 0;
+    const res = await fetch('/api/daily_plan/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: uid,
+        food_name: r.name,
+        source: 'community',
+        kcal: r.calories || 0,
+      })
+    });
+    const d = res.ok ? await res.json() : null;
+    if (d && d.duplicate) {
+      showToast(`《${r.name}》已在今日计划中`);
+    } else if (d && d.ok) {
+      showToast(`《${r.name}》已加入今日计划 ✓`);
+    } else {
+      showToast(`加入失败，请稍后重试`);
+      return;
+    }
+  } catch (e) {
+    console.warn('daily_plan/add fail', e);
+    showToast(`加入失败：后端未启动`);
+    return;
+  }
+  if (currentDrawerRecipe && currentDrawerRecipe.id === id) {
+    const addBtn = document.getElementById('drawerAddBtn');
+    addBtn.innerHTML = `<span class="material-symbols-outlined text-sm">check_circle</span> 已加入`;
+    addBtn.classList.add('opacity-75');
+    setTimeout(() => {
+      addBtn.innerHTML = `<span class="material-symbols-outlined text-sm">add_circle</span> 加入今日计划`;
+      addBtn.classList.remove('opacity-75');
+    }, 2000);
+  }
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function scrollRecipes(dir) {
+  const c = document.getElementById('recipesCarousel');
+  c.scrollBy({ left: dir * 260, behavior: 'smooth' });
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('communityToast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Close filter on outside click
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('filterPanel');
+  const btn = document.getElementById('filterToggleBtn');
+  if (!panel.contains(e.target) && !btn.contains(e.target)) {
+    panel.classList.remove('open');
+  }
+});
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  renderRecipes(RECIPES);
+  updateFavBadge();
+  renderFavSection();
+
+  // Restore follow states
+  document.querySelectorAll('.follow-btn').forEach(btn => {
+    if (followed.includes(btn.dataset.uid)) btn.classList.add('followed');
+  });
+}
+
+init();
+</script>
+<script src="../static/js/nav.js"></script>
+</body>
+</html>

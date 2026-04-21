@@ -1,0 +1,11 @@
+__pycache__
+*.pyc
+.git
+venv
+env
+.venv
+test_image
+temp_image.jpg
+reports
+realfood.gov2
+*.md

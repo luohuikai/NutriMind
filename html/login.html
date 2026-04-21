@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 智能冰箱健康饮食管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+  <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+  <link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+  <script src="/static/js/tailwind-config.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #F5FAF6; min-height: 100vh; }
+    h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .login-card { box-shadow: 0 20px 60px -15px rgba(0,109,64,0.12); }
+    .tab-active { color: #006D40; border-bottom: 3px solid #006D40; font-weight: 800; }
+    .tab-inactive { color: #6F796F; border-bottom: 3px solid transparent; }
+    .tab-active, .tab-inactive { transform: skew(-12deg); transition: all 0.3s; }
+    .tab-active span, .tab-inactive span { display: inline-block; transform: skew(12deg); }
+    /* Uiverse.io 浮动标签输入框 */
+    .inputGroup {
+      position: relative;
+      margin: 0;
+      width: 100%;
+    }
+    .inputGroup input, .inputGroup select {
+      font-size: 14px;
+      padding: 0.8em;
+      outline: none;
+      border: 2px solid rgba(0,109,64,0.2);
+      background-color: transparent;
+      border-radius: 20px;
+      width: 100%;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.3s ease;
+    }
+    .inputGroup label {
+      font-size: 13px;
+      position: absolute;
+      left: 0;
+      padding: 0.8em;
+      margin-left: 0.5em;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      color: rgb(100, 100, 100);
+    }
+    .inputGroup :is(input:focus, input:valid, select:focus, select:valid) ~ label {
+      transform: translateY(-50%) scale(.9);
+      margin: 0;
+      margin-left: 1.3em;
+      padding: 0.4em;
+      background-color: #fff;
+      color: #006D40;
+      font-weight: 600;
+    }
+    .inputGroup :is(input:focus, select:focus) {
+      border-color: #006D40;
+      box-shadow: 0 0 0 3px rgba(0,109,64,0.08);
+    }
+    .inputGroup select { appearance: auto; cursor: pointer; }
+
+    /* Uiverse.io 斜切按钮 — 适配项目主色 */
+    .skew-btn {
+      position: relative;
+      background: #006D40;
+      border: none;
+      padding: 12px 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      cursor: pointer;
+      transform: skew(-21deg);
+      border-radius: 4px;
+      letter-spacing: 1px;
+      overflow: hidden;
+      transition: color 0.4s;
+      z-index: 1;
+    }
+    .skew-btn span { display: inline-block; transform: skew(21deg); }
+    .skew-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; right: 100%; left: 0;
+      background: #1a1a1a;
+      opacity: 0;
+      z-index: -1;
+      transition: all 0.5s;
+    }
+    .skew-btn:hover { color: #83F6B2; }
+    .skew-btn:hover::before { left: 0; right: 0; opacity: 1; }
+    .skew-btn:active { transform: skew(-21deg) scale(0.97); }
+    /* 小按钮变体（语音/上传） */
+    .skew-btn-icon {
+      position: relative;
+      background: rgba(0,109,64,0.08);
+      border: 2px solid rgba(0,109,64,0.25);
+      padding: 0;
+      width: 52px; height: 52px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      transform: skew(-21deg);
+      border-radius: 4px;
+      overflow: hidden;
+      transition: all 0.4s;
+      z-index: 1;
+    }
+    .skew-btn-icon span { transform: skew(21deg); color: #006D40; }
+    .skew-btn-icon::before {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; right: 100%; left: 0;
+      background: #006D40;
+      opacity: 0;
+      z-index: -1;
+      transition: all 0.5s;
+    }
+    .skew-btn-icon:hover span { color: #fff; }
+    .skew-btn-icon:hover::before { left: 0; right: 0; opacity: 1; }
+
+    /* Uiverse.io 设置按钮（忘记密码） */
+    .setting-btn {
+      width: 40px; height: 40px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      background-color: #006D40;
+      border-radius: 10px; cursor: pointer; border: none;
+      box-shadow: 0 0 0 2px #83F6B2;
+      transition: all 0.3s;
+    }
+    .setting-btn:hover { background-color: #1a1a1a; box-shadow: 0 0 0 2px #555; }
+    .setting-btn .bar {
+      width: 50%; height: 2px;
+      background-color: rgba(255,255,255,0.7);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; border-radius: 2px;
+    }
+    .setting-btn .bar::before {
+      content: ""; width: 2px; height: 2px;
+      background-color: #006D40;
+      position: absolute; border-radius: 50%;
+      border: 2px solid white;
+      transition: all 0.3s;
+      box-shadow: 0 0 5px white;
+    }
+    .setting-btn .bar1::before { transform: translateX(-4px); }
+    .setting-btn .bar2::before { transform: translateX(4px); }
+    .setting-btn:hover .bar1::before { transform: translateX(4px); }
+    .setting-btn:hover .bar2::before { transform: translateX(-4px); }
+
+    .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.3; pointer-events: none; }
+    .orb-1 { width: 300px; height: 300px; background: #2DD375; top: 10%; left: -5%; animation: float1 8s ease-in-out infinite; }
+    .orb-2 { width: 200px; height: 200px; background: #006D40; bottom: 10%; left: 20%; animation: float2 10s ease-in-out infinite; }
+    .orb-3 { width: 150px; height: 150px; background: #83F6B2; top: 50%; left: 30%; animation: float3 12s ease-in-out infinite; }
+    @keyframes float1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(30px,20px); } }
+    @keyframes float2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-20px,-15px); } }
+    @keyframes float3 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(15px,-25px); } }
+    /* 忘记密码弹窗 */
+    .modal-overlay { background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen flex">
+    <!-- 左侧：膳食指南展示（自动滚动+循环） -->
+    <div class="hidden lg:block lg:w-1/2 relative overflow-hidden" style="background:#0a1628;">
+      <iframe id="leftFrame" src="/realfood.gov2/index.html" class="w-full h-full border-0" style="min-height:100vh;" loading="lazy"></iframe>
+      <!-- 顶部/底部渐变遮罩，让循环衔接更自然 -->
+      <div style="position:absolute;top:0;left:0;right:0;height:60px;background:linear-gradient(to bottom,#0a1628,transparent);pointer-events:none;z-index:2;"></div>
+      <div style="position:absolute;bottom:0;left:0;right:0;height:60px;background:linear-gradient(to top,#0a1628,transparent);pointer-events:none;z-index:2;"></div>
+    </div>
+    <script>
+    // 左栏 iframe 自动滚动 + 到底后无缝循环
+    (function() {
+      var frame = document.getElementById('leftFrame');
+      if (!frame) return;
+      var speed = 0.6;         // 像素/帧（越小越慢）
+      var pauseAtTop = 2000;   // 回到顶部后暂停毫秒
+      var raf = null;
+      var paused = false;
+
+      frame.addEventListener('load', function() {
+        try {
+          var doc = frame.contentDocument || frame.contentWindow.document;
+          var win = frame.contentWindow;
+          // 禁止iframe内滚动条显示（纯展示用）
+          doc.documentElement.style.overflow = 'hidden';
+          doc.body.style.overflow = 'hidden';
+
+          function tick() {
+            if (paused) { raf = requestAnimationFrame(tick); return; }
+            var maxScroll = doc.documentElement.scrollHeight - win.innerHeight;
+            if (maxScroll <= 0) { raf = requestAnimationFrame(tick); return; }
+            var cur = win.scrollY || doc.documentElement.scrollTop;
+            if (cur >= maxScroll - 2) {
+              // 到底了，暂停后回到顶部
+              paused = true;
+              setTimeout(function() {
+                win.scrollTo({ top: 0, behavior: 'auto' });
+                setTimeout(function() { paused = false; }, pauseAtTop);
+              }, 1000);
+            } else {
+              win.scrollBy(0, speed);
+            }
+            raf = requestAnimationFrame(tick);
+          }
+          // 延迟启动，等页面动画加载完
+          setTimeout(function() { raf = requestAnimationFrame(tick); }, 3000);
+        } catch(e) {
+          // 跨域时无法控制iframe滚动，静默忽略
+        }
+      });
+    })();
+    </script>
+
+    <!-- 右侧：品牌 + 表单 -->
+    <div class="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 lg:p-10 relative overflow-hidden">
+      <!-- 背景装饰 -->
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+
+      <div class="w-full max-w-md relative z-10">
+        <!-- 品牌标题区 -->
+        <div class="mb-6 text-center lg:text-left">
+          <div class="flex items-center gap-3 mb-4 justify-center lg:justify-start">
+            <div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-white text-xl" style="font-variation-settings:'FILL' 1;">nutrition</span>
+            </div>
+            <span class="font-bold text-lg text-primary" style="font-family:'Manrope',sans-serif;">智能冰箱饮食管理</span>
+          </div>
+          <h1 class="text-3xl lg:text-4xl font-extrabold tracking-tighter leading-tight text-gray-800 mb-2">
+            健康饮食，<span class="text-primary">从冰箱开始。</span>
+          </h1>
+          <p class="text-sm text-gray-500 leading-relaxed">基于多模态感知，利用 AI 为您提供个性化饮食方案</p>
+          <div class="flex flex-wrap gap-2 mt-3 justify-center lg:justify-start">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/5 text-xs font-medium text-gray-600">
+              <span class="material-symbols-outlined text-primary" style="font-size:14px;font-variation-settings:'FILL' 1;">verified</span>AI 精准识别
+            </span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/5 text-xs font-medium text-gray-600">
+              <span class="material-symbols-outlined text-primary" style="font-size:14px;font-variation-settings:'FILL' 1;">science</span>营养数据库
+            </span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/5 text-xs font-medium text-gray-600">
+              <span class="material-symbols-outlined text-primary" style="font-size:14px;font-variation-settings:'FILL' 1;">smart_toy</span>多智能体协作
+            </span>
+          </div>
+        </div>
+
+        <div class="login-card bg-white rounded-2xl p-8 lg:p-10 border border-outline-variant/10">
+          <!-- Tab 切换 -->
+          <div class="flex mb-8 border-b border-gray-100">
+            <button id="tabLogin" onclick="switchTab('login')" class="flex-1 pb-3 text-center text-sm tracking-wide tab-active cursor-pointer"><span>登录</span></button>
+            <button id="tabRegister" onclick="switchTab('register')" class="flex-1 pb-3 text-center text-sm tracking-wide tab-inactive cursor-pointer"><span>注册</span></button>
+          </div>
+
+          <!-- 登录表单 -->
+          <div id="formLogin">
+            <div class="space-y-5">
+              <div class="inputGroup">
+                <input id="loginName" type="text" required autocomplete="off">
+                <label>姓名</label>
+              </div>
+              <div class="inputGroup">
+                <input id="loginPassword" type="password" required autocomplete="off"
+                       onkeydown="if(event.key==='Enter')doLogin()">
+                <label>密码</label>
+              </div>
+            </div>
+            <div class="flex items-center justify-center mt-8 gap-4">
+              <button onclick="doLogin()" class="skew-btn" style="width:100%;">
+                <span>登录</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-center mt-5 gap-3">
+              <span class="text-xs text-gray-400">忘记密码？</span>
+              <button class="setting-btn" onclick="openResetModal()" title="重置密码">
+                <span class="bar bar1"></span>
+                <span class="bar bar2"></span>
+                <span class="bar bar1"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 注册表单 -->
+          <div id="formRegister" class="hidden">
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-4">
+                <div class="inputGroup">
+                  <input id="regName" type="text" required autocomplete="off">
+                  <label>姓名 *</label>
+                </div>
+                <div class="inputGroup">
+                  <input id="regEmail" type="email" required autocomplete="off">
+                  <label>邮箱 *</label>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="inputGroup">
+                  <input id="regPassword" type="password" required autocomplete="off">
+                  <label>密码 *</label>
+                </div>
+                <div class="inputGroup">
+                  <input id="regPassword2" type="password" required autocomplete="off">
+                  <label>确认密码 *</label>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-4">
+                <div class="inputGroup">
+                  <input id="regAge" type="number" required autocomplete="off">
+                  <label>年龄</label>
+                </div>
+                <div class="inputGroup">
+                  <input id="regHeight" type="number" required autocomplete="off">
+                  <label>身高(cm)</label>
+                </div>
+                <div class="inputGroup">
+                  <input id="regWeight" type="number" required autocomplete="off">
+                  <label>体重(kg)</label>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="inputGroup">
+                  <select id="regGender" required>
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                    <option value="其他">其他</option>
+                  </select>
+                  <label>性别</label>
+                </div>
+                <div class="inputGroup">
+                  <input id="regNeeds" type="text" autocomplete="off">
+                  <label>健康需求</label>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 mt-6">
+              <button onclick="doRegister()" class="skew-btn" style="flex:1;">
+                <span>注册</span>
+              </button>
+              <button id="voiceRegBtn" onclick="startVoiceRegister()" title="语音辅助建档" class="skew-btn-icon">
+                <span class="material-symbols-outlined text-2xl" style="font-variation-settings:'FILL' 1;">mic</span>
+              </button>
+              <label title="上传证件/病历自动填写" class="skew-btn-icon cursor-pointer">
+                <span class="material-symbols-outlined text-2xl">document_scanner</span>
+                <input type="file" accept="image/*,.pdf" class="hidden" onchange="handleDocUpload(this)">
+              </label>
+            </div>
+            <!-- 文档识别状态 -->
+            <div id="docPanel" class="hidden mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <div class="flex items-center gap-3">
+                <div id="docSpinner" class="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                <span id="docStatus" class="text-sm text-gray-700">正在识别文档信息...</span>
+              </div>
+              <div id="docPreview" class="mt-3 hidden">
+                <img id="docImg" class="max-h-32 rounded-lg border border-gray-200" alt="uploaded">
+              </div>
+            </div>
+            <!-- 语音助手状态面板 -->
+            <div id="voicePanel" class="hidden mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <div class="flex items-center gap-3 mb-2">
+                <div id="voicePulse" class="w-3 h-3 rounded-full bg-primary animate-pulse"></div>
+                <span id="voiceStatus" class="text-sm font-medium text-primary">语音助手就绪</span>
+                <button onclick="stopVoiceRegister()" class="ml-auto text-xs text-gray-500 hover:text-red-500 px-2 py-1 rounded hover:bg-red-50">停止</button>
+              </div>
+              <div id="voicePrompt" class="text-sm text-gray-600 mb-1"></div>
+              <div id="voiceResult" class="text-sm text-gray-500 min-h-[20px]"></div>
+              <div id="voiceCollected" class="mt-2 text-xs text-gray-400 border-t border-primary/10 pt-2 hidden"></div>
+            </div>
+          </div>
+
+          <!-- 消息提示 -->
+          <div id="authMsg" class="mt-4 text-center text-sm hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 忘记密码弹窗 -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-overlay">
+    <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 login-card relative">
+      <button onclick="closeResetModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      <h3 class="text-xl font-bold text-gray-800 mb-6">重置密码</h3>
+
+      <!-- 方式选择 -->
+      <div id="resetChoice" class="space-y-3">
+        <button onclick="showResetForm('email')" class="w-full flex items-center gap-4 p-4 rounded-xl border border-gray-200 hover:border-primary hover:bg-primary/5 transition-all text-left">
+          <span class="material-symbols-outlined text-primary text-2xl">mail</span>
+          <div>
+            <p class="font-bold text-sm text-gray-800">通过邮箱重置</p>
+            <p class="text-xs text-gray-500 mt-0.5">向注册邮箱发送验证码</p>
+          </div>
+        </button>
+        <button onclick="showResetForm('identity')" class="w-full flex items-center gap-4 p-4 rounded-xl border border-gray-200 hover:border-primary hover:bg-primary/5 transition-all text-left">
+          <span class="material-symbols-outlined text-primary text-2xl">badge</span>
+          <div>
+            <p class="font-bold text-sm text-gray-800">通过身份验证重置</p>
+            <p class="text-xs text-gray-500 mt-0.5">验证姓名、邮箱、年龄、身高</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- 邮箱验证码表单 -->
+      <div id="resetEmail" class="hidden space-y-4">
+        <div class="flex gap-2 items-end">
+          <div class="inputGroup" style="flex:1;">
+            <input id="resetEmailAddr" type="email" required autocomplete="off">
+            <label>注册邮箱</label>
+          </div>
+          <button id="sendCodeBtn" onclick="sendResetCode()" class="skew-btn" style="width:auto;padding:10px 16px;font-size:12px;flex-shrink:0;">
+            <span>发送验证码</span>
+          </button>
+        </div>
+        <div class="inputGroup">
+          <input id="resetCode" type="text" required autocomplete="off" maxlength="6" style="text-align:center;letter-spacing:0.3em;font-size:18px;">
+          <label>验证码</label>
+        </div>
+        <div class="inputGroup">
+          <input id="resetNewPw1" type="password" required autocomplete="off">
+          <label>新密码</label>
+        </div>
+        <button onclick="doResetByCode()" class="skew-btn" style="width:100%;"><span>重置密码</span></button>
+      </div>
+
+      <!-- 身份验证表单 -->
+      <div id="resetIdentity" class="hidden space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="inputGroup">
+            <input id="idName" type="text" required autocomplete="off">
+            <label>姓名</label>
+          </div>
+          <div class="inputGroup">
+            <input id="idEmail" type="email" required autocomplete="off">
+            <label>邮箱</label>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="inputGroup">
+            <input id="idAge" type="number" required autocomplete="off">
+            <label>年龄</label>
+          </div>
+          <div class="inputGroup">
+            <input id="idHeight" type="number" required autocomplete="off">
+            <label>身高(cm)</label>
+          </div>
+        </div>
+        <div class="inputGroup">
+          <input id="resetNewPw2" type="password" required autocomplete="off">
+          <label>新密码</label>
+        </div>
+        <button onclick="doResetByIdentity()" class="skew-btn" style="width:100%;"><span>重置密码</span></button>
+      </div>
+
+      <div id="resetMsg" class="mt-4 text-center text-sm hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    // 如果已登录，直接跳转
+    if (localStorage.getItem('auth_token')) {
+      fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('auth_token') } })
+        .then(r => r.json()).then(d => { if (d.ok) location.href = 'home.html'; });
+    }
+
+    function switchTab(tab) {
+      document.getElementById('formLogin').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('formRegister').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('tabLogin').className = 'flex-1 pb-3 text-center font-bold text-sm tracking-wide cursor-pointer ' + (tab === 'login' ? 'tab-active' : 'tab-inactive');
+      document.getElementById('tabRegister').className = 'flex-1 pb-3 text-center font-bold text-sm tracking-wide cursor-pointer ' + (tab === 'register' ? 'tab-active' : 'tab-inactive');
+      hideMsg('authMsg');
+    }
+
+    function showMsg(elId, text, isError) {
+      const el = document.getElementById(elId);
+      el.textContent = text;
+      el.className = 'mt-4 text-center text-sm ' + (isError ? 'text-red-500' : 'text-primary');
+      el.classList.remove('hidden');
+    }
+    function hideMsg(elId) { document.getElementById(elId).classList.add('hidden'); }
+
+    async function doLogin() {
+      const name = document.getElementById('loginName').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      if (!name || !password) return showMsg('authMsg', '请输入姓名和密码', true);
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, password })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          // 清除旧用户残留
+          sessionStorage.clear();
+          localStorage.setItem('auth_token', data.token);
+          localStorage.setItem('food_ai_user_db_id', data.user.id);
+          localStorage.setItem('food_ai_user_info', JSON.stringify(data.user));
+          location.href = 'home.html';
+        } else {
+          showMsg('authMsg', data.error || '登录失败', true);
+        }
+      } catch (e) { showMsg('authMsg', '网络错误', true); }
+    }
+
+    async function doRegister() {
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pw = document.getElementById('regPassword').value;
+      const pw2 = document.getElementById('regPassword2').value;
+      if (!name) return showMsg('authMsg', '请填写姓名', true);
+      if (!pw) return showMsg('authMsg', '请设置密码', true);
+      if (pw.length < 4) return showMsg('authMsg', '密码至少4位', true);
+      if (pw !== pw2) return showMsg('authMsg', '两次密码不一致', true);
+      if (!email) return showMsg('authMsg', '请填写邮箱（用于找回密码）', true);
+      const age = parseInt(document.getElementById('regAge').value);
+      const height = parseFloat(document.getElementById('regHeight').value);
+      const weight = parseFloat(document.getElementById('regWeight').value);
+      if (!age || age <= 0 || age > 150) return showMsg('authMsg', '请填写有效的年龄(1-150)', true);
+      if (!height || height < 50 || height > 250) return showMsg('authMsg', '请填写有效的身高(50-250cm)', true);
+      if (!weight || weight < 10 || weight > 300) return showMsg('authMsg', '请填写有效的体重(10-300kg)', true);
+      const needs = document.getElementById('regNeeds').value.trim().split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name, password: pw, email, age, gender: document.getElementById('regGender').value,
+            height, weight, personalized_needs: needs
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          sessionStorage.clear();
+          localStorage.setItem('auth_token', data.token);
+          localStorage.setItem('food_ai_user_db_id', data.user.id);
+          localStorage.setItem('food_ai_user_info', JSON.stringify(data.user));
+          location.href = 'home.html';
+        } else {
+          showMsg('authMsg', data.error || '注册失败', true);
+        }
+      } catch (e) { showMsg('authMsg', '网络错误', true); }
+    }
+
+    // ── 忘记密码弹窗 ──
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+      document.getElementById('resetModal').classList.add('flex');
+      document.getElementById('resetChoice').classList.remove('hidden');
+      document.getElementById('resetEmail').classList.add('hidden');
+      document.getElementById('resetIdentity').classList.add('hidden');
+      hideMsg('resetMsg');
+    }
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+      document.getElementById('resetModal').classList.remove('flex');
+    }
+    function showResetForm(type) {
+      document.getElementById('resetChoice').classList.add('hidden');
+      document.getElementById('resetEmail').classList.toggle('hidden', type !== 'email');
+      document.getElementById('resetIdentity').classList.toggle('hidden', type !== 'identity');
+    }
+
+    let _codeCooldown = 0;
+    async function sendResetCode() {
+      if (_codeCooldown > 0) return;
+      const email = document.getElementById('resetEmailAddr').value.trim();
+      if (!email) return showMsg('resetMsg', '请输入邮箱', true);
+      const btn = document.getElementById('sendCodeBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/reset/send-code', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showMsg('resetMsg', '验证码已发送，请查收邮箱', false);
+          _codeCooldown = 60;
+          const iv = setInterval(() => {
+            _codeCooldown--;
+            btn.textContent = _codeCooldown > 0 ? `${_codeCooldown}s` : '发送验证码';
+            if (_codeCooldown <= 0) { clearInterval(iv); btn.disabled = false; }
+          }, 1000);
+        } else {
+          showMsg('resetMsg', data.error, true);
+          btn.disabled = false;
+        }
+      } catch (e) { showMsg('resetMsg', '网络错误', true); btn.disabled = false; }
+    }
+
+    async function doResetByCode() {
+      const email = document.getElementById('resetEmailAddr').value.trim();
+      const code = document.getElementById('resetCode').value.trim();
+      const pw = document.getElementById('resetNewPw1').value;
+      if (!email || !code || !pw) return showMsg('resetMsg', '请填写完整', true);
+      try {
+        const res = await fetch('/api/auth/reset/by-code', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code, new_password: pw })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showMsg('resetMsg', '密码已重置，请登录', false);
+          setTimeout(() => { closeResetModal(); switchTab('login'); }, 1500);
+        } else { showMsg('resetMsg', data.error, true); }
+      } catch (e) { showMsg('resetMsg', '网络错误', true); }
+    }
+
+    async function doResetByIdentity() {
+      const name = document.getElementById('idName').value.trim();
+      const email = document.getElementById('idEmail').value.trim();
+      const age = parseInt(document.getElementById('idAge').value) || 0;
+      const height = parseFloat(document.getElementById('idHeight').value) || 0;
+      const pw = document.getElementById('resetNewPw2').value;
+      if (!name || !pw) return showMsg('resetMsg', '请填写完整', true);
+      try {
+        const res = await fetch('/api/auth/reset/by-identity', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, age, height, new_password: pw })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showMsg('resetMsg', '密码已重置，请登录', false);
+          setTimeout(() => { closeResetModal(); switchTab('login'); }, 1500);
+        } else { showMsg('resetMsg', data.error, true); }
+      } catch (e) { showMsg('resetMsg', '网络错误', true); }
+    }
+
+    // ── 文档/病历图片识别建档 ────────────────────────────────
+    async function handleDocUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      // 确保在注册 tab
+      switchTab('register');
+      const panel = document.getElementById('docPanel');
+      const status = document.getElementById('docStatus');
+      const spinner = document.getElementById('docSpinner');
+      const preview = document.getElementById('docPreview');
+      const img = document.getElementById('docImg');
+
+      panel.classList.remove('hidden');
+      spinner.classList.remove('hidden');
+      status.textContent = '正在识别文档信息，请稍候...';
+
+      // 图片预览
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => { img.src = e.target.result; preview.classList.remove('hidden'); };
+        reader.readAsDataURL(file);
+      }
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/auth/extract-profile', { method: 'POST', body: formData });
+        const data = await res.json();
+        spinner.classList.add('hidden');
+
+        if (data.ok && data.profile) {
+          const p = data.profile;
+          const filled = [];
+          // 填入表单（复用语音助手的字段映射逻辑）
+          if (p.name) { document.getElementById('regName').value = p.name; filled.push('姓名:' + p.name); }
+          if (p.age && parseInt(p.age) > 0) { document.getElementById('regAge').value = parseInt(p.age); filled.push('年龄:' + p.age); }
+          if (p.gender && (p.gender === '男' || p.gender === '女')) { document.getElementById('regGender').value = p.gender; filled.push('性别:' + p.gender); }
+          if (p.height && parseFloat(p.height) > 0) { document.getElementById('regHeight').value = parseFloat(p.height); filled.push('身高:' + p.height + 'cm'); }
+          if (p.weight && parseFloat(p.weight) > 0) { document.getElementById('regWeight').value = parseFloat(p.weight); filled.push('体重:' + p.weight + 'kg'); }
+          if (p.email) { document.getElementById('regEmail').value = p.email; filled.push('邮箱:' + p.email); }
+          if (p.needs) { document.getElementById('regNeeds').value = p.needs; filled.push('健康需求:' + p.needs); }
+
+          // 高亮所有填入的字段
+          ['regName','regAge','regGender','regHeight','regWeight','regEmail','regNeeds'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.value) {
+              el.style.transition = 'background 0.3s';
+              el.style.background = '#dcfce7';
+              setTimeout(() => { el.style.background = ''; }, 3000);
+            }
+          });
+
+          if (filled.length > 0) {
+            status.innerHTML = '<span class="text-primary font-medium">识别成功！</span> 已填入：' + filled.join('、') + '<br><span class="text-gray-500">请检查信息是否正确，设置密码后点击注册。</span>';
+          } else {
+            status.textContent = '未能从文档中提取到有效信息，请手动填写。';
+          }
+        } else {
+          status.textContent = '识别失败：' + (data.error || '无法解析');
+        }
+      } catch (e) {
+        spinner.classList.add('hidden');
+        status.textContent = '网络错误，请重试';
+      }
+      // 重置 input 以便再次上传
+      input.value = '';
+    }
+
+    // ── 智能语音建档（自然对话式） ──────────────────────────
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let _vr = null, _vActive = false;
+    // 已收集的信息
+    let _collected = { name: '', age: '', gender: '', height: '', weight: '', email: '', needs: '' };
+    const _fieldMap = {
+      name:   { el: 'regName',   label: '姓名' },
+      age:    { el: 'regAge',    label: '年龄' },
+      gender: { el: 'regGender', label: '性别' },
+      height: { el: 'regHeight', label: '身高' },
+      weight: { el: 'regWeight', label: '体重' },
+      email:  { el: 'regEmail',  label: '邮箱' },
+      needs:  { el: 'regNeeds',  label: '健康需求' },
+    };
+    const CURRENT_YEAR = 2026;
+
+    // ── 中文数字 → 阿拉伯数字 ──
+    function cn2num(s) {
+      const m = s.match(/\d+\.?\d*/);
+      if (m) return parseFloat(m[0]);
+      const map = {'零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'百':100,'千':1000};
+      let result = 0, temp = 0;
+      for (const ch of s) {
+        const v = map[ch];
+        if (v === undefined) continue;
+        if (v >= 10) { if (temp === 0) temp = 1; temp *= v; if (v >= 100 || (v === 10 && result === 0)) { result += temp; temp = 0; } }
+        else { temp = v; }
+      }
+      return result + temp;
+    }
+
+    // ── 从一段话中提取所有可识别的信息 ──
+    // 所有字段的关键词边界（用于截断姓名等开放字段的贪婪匹配）
+    // 长词在前，避免"高血压"只匹配到"血压"导致多截一个字
+    const _FIELD_BOUNDARY = '高血压|低血压|高血脂|高血糖|糖尿病|骨质疏松|冠心病|乳糖不耐|心脏病|成长发育|今年|年龄|岁|身高|体重|性别|男的|女的|男性|女性|公斤|千克|斤|厘米|公分|米|出生|生于|邮箱|需求|血压|糖尿|血脂|痛风|冠心|肾病|胃炎|贫血|过敏|控糖|控盐|减脂|减肥|补钙|补锌|肥胖';
+    const _BOUNDARY_RE = new RegExp('(' + _FIELD_BOUNDARY + ')');
+
+    function extractInfo(text) {
+      const info = {};
+
+      // ── 1. 姓名 ──
+      // "我叫张三" / "叫做李秀英" / "名字是王建国" / "姓名张三"
+      // 关键：在后续字段关键词前截断
+      const namePatterns = [
+        /(?:我叫|叫做|名字(?:是|叫)?|姓名(?:是)?)\s*(.+)/,
+        /(?:我(?:是|叫))\s*(.+)/,
+      ];
+      for (const pat of namePatterns) {
+        const m = text.match(pat);
+        if (m) {
+          let raw = m[1];
+          // 在字段边界关键词处截断
+          const bIdx = raw.search(_BOUNDARY_RE);
+          if (bIdx > 0) raw = raw.substring(0, bIdx);
+          // 在阿拉伯数字处截断（中文名可能含"一二三"等字，不截）
+          const dIdx = raw.search(/\d/);
+          if (dIdx > 0) raw = raw.substring(0, dIdx);
+          // 清理标点和空格
+          raw = raw.replace(/[，。！？、；：""''（）\s,]/g, '').trim();
+          // 去除性别词尾
+          raw = raw.replace(/[男女](?:的|性)?$/, '').trim();
+          // 中文姓名通常2-5个字
+          if (raw.length >= 2 && raw.length <= 5) {
+            info.name = raw;
+          }
+          break;
+        }
+      }
+
+      // ── 2. 年龄 ──
+      // "今年68岁" / "年龄68" / "68岁" / "六十八岁" / "今年六十八"
+      let ageMatch = text.match(/(?:今年|年龄(?:是|有)?)\s*(\S{1,6}?)(?:岁|了|周岁)?(?:\s|[，。]|$|[a-zA-Z\u4e00-\u9fa5])/);
+      if (!ageMatch) ageMatch = text.match(/([\d一二三四五六七八九十百零]+)\s*(?:岁|周岁)/);
+      if (ageMatch) {
+        const age = cn2num(ageMatch[1]);
+        if (age > 0 && age < 150) info.age = age;
+      }
+
+      // 出生年份 → 自动转年龄
+      let birthMatch = text.match(/([\d一二三四五六七八九十百千零]{2,8}?)年(?:出生|生的|生人|生(?:\s|[，。]|$))/);
+      if (!birthMatch) birthMatch = text.match(/生于\s*([\d一二三四五六七八九十百千零]{2,8}?)年/);
+      if (birthMatch) {
+        const year = cn2num(birthMatch[1]);
+        if (year >= 1900 && year <= CURRENT_YEAR) info.age = CURRENT_YEAR - year;
+      }
+
+      // ── 3. 性别 ──
+      // 只在明确上下文中匹配，避免姓名中的"男/女"字误判
+      const genderPatterns = [
+        /性别(?:是)?\s*(男|女)/, /我是(男|女)(?:的|性|生)?/, /[，。\s](男|女)(?:的|性|生)?[，。\s]/,
+        /^(男|女)(?:的|性|生)?[，。\s]/, /[，。\s](男|女)(?:的|性|生)?$/,
+      ];
+      for (const gp of genderPatterns) {
+        const gm = text.match(gp);
+        if (gm) { info.gender = gm[1]; break; }
+      }
+      // 兜底：整句只有男/女作为独立词
+      if (!info.gender) {
+        if (/(?:^|\s|[，。])男(?:的|性)?(?:$|\s|[，。])/.test(text) && !/女/.test(text)) info.gender = '男';
+        else if (/(?:^|\s|[，。])女(?:的|性)?(?:$|\s|[，。])/.test(text) && !/男/.test(text)) info.gender = '女';
+      }
+
+      // ── 4. 身高 ──
+      // "一米七二" / "1米72" 格式优先
+      let meterMatch = text.match(/([\d一二三四五六七八九])米([\d一二三四五六七八九零]{1,2})/);
+      if (meterMatch) {
+        const m = cn2num(meterMatch[1]);
+        const cm = cn2num(meterMatch[2]);
+        const h = m * 100 + (cm < 10 && meterMatch[2].length <= 1 ? cm * 10 : cm);
+        if (h > 50 && h < 250) info.height = h;
+      }
+      if (!info.height) {
+        // "身高172" / "身高是一百七十二" / "172厘米" / "172cm"
+        let hm = text.match(/身高\s*(?:是|有)?\s*([\d一二三四五六七八九十百千零.]+)\s*(?:厘米|公分|cm)?/i);
+        if (!hm) hm = text.match(/([\d一二三四五六七八九十百千零.]+)\s*(?:厘米|公分|cm)/i);
+        if (hm) {
+          const h = cn2num(hm[1]);
+          if (h > 50 && h < 250) info.height = h;
+          else if (h > 0 && h < 3) info.height = Math.round(h * 100);
+        }
+      }
+
+      // ── 5. 体重 ──
+      // "150斤" → 75公斤（优先匹配斤）
+      let jinMatch = text.match(/([\d一二三四五六七八九十百千零.]+)\s*斤/);
+      if (jinMatch && !text.match(/公斤/)) {
+        const jin = cn2num(jinMatch[1]);
+        if (jin > 30 && jin < 400) info.weight = Math.round(jin / 2);
+      }
+      if (!info.weight) {
+        let wm = text.match(/体重\s*(?:是|有)?\s*([\d一二三四五六七八九十百千零.]+)\s*(?:公斤|千克|kg)?/i);
+        if (!wm) wm = text.match(/([\d一二三四五六七八九十百千零.]+)\s*(?:公斤|千克|kg)/i);
+        if (wm) {
+          const w = cn2num(wm[1]);
+          if (w > 20 && w < 200) info.weight = w;
+        }
+      }
+
+      // ── 6. 邮箱 ──
+      const emailMatch = text.match(/[\w.-]+@[\w.-]+\.\w+/);
+      if (emailMatch) info.email = emailMatch[0];
+
+      // ── 7. 健康需求（关键词匹配） ──
+      const needsKw = ['高血压','低血压','糖尿病','高血脂','高血糖','痛风','骨质疏松','冠心病','肾病',
+                        '胃炎','贫血','肥胖','减肥','减脂','控糖','控盐','补钙','补锌','补铁',
+                        '成长发育','过敏','乳糖不耐','素食','低脂','低盐','心脏病'];
+      const found = needsKw.filter(k => text.includes(k));
+      if (found.length > 0) info.needs = found.join(', ');
+      if (/(?:没有|没啥|无|不需要)(?:什么)?(?:需求|病|问题|毛病|健康)/.test(text)) info.needs = '__none__';
+
+      return info;
+    }
+
+    // ── 将提取的信息填入表单 ──
+    function applyInfo(info) {
+      let changed = [];
+      for (const [key, val] of Object.entries(info)) {
+        if (val === '' || val === undefined || val === null) continue;
+        if (key === 'needs' && val === '__none__') { _collected.needs = '__none__'; continue; }
+        _collected[key] = String(val);
+        const fm = _fieldMap[key];
+        if (!fm) continue;
+        const el = document.getElementById(fm.el);
+        if (!el) continue;
+        el.value = val;
+        // 高亮
+        el.style.transition = 'background 0.3s';
+        el.style.background = '#dcfce7';
+        setTimeout(() => { el.style.background = ''; }, 2000);
+        changed.push(fm.label + '：' + val);
+      }
+      updateCollectedDisplay();
+      return changed;
+    }
+
+    // ── 更新已收集信息显示 ──
+    function updateCollectedDisplay() {
+      const el = document.getElementById('voiceCollected');
+      const parts = [];
+      for (const [k, fm] of Object.entries(_fieldMap)) {
+        const v = _collected[k];
+        if (v && v !== '__none__') parts.push(fm.label + ':' + v);
+        else if (v === '__none__') parts.push(fm.label + ':无');
+      }
+      if (parts.length > 0) {
+        el.textContent = '已收集: ' + parts.join(' | ');
+        el.classList.remove('hidden');
+      }
+    }
+
+    // ── 获取还缺少的必填信息 ──
+    function getMissing() {
+      const required = ['name', 'age', 'gender', 'height', 'weight'];
+      return required.filter(k => !_collected[k]);
+    }
+
+    function getMissingPrompt() {
+      const missing = getMissing();
+      if (missing.length === 0) return null;
+      const labels = missing.map(k => _fieldMap[k].label);
+      if (missing.length >= 3) {
+        return '还需要您的' + labels.join('、') + '。您可以一起说，比如"我叫张三，今年68岁，男，身高一米七二，体重75公斤"';
+      }
+      return '还需要您的' + labels.join('和') + '，请告诉我';
+    }
+
+    // ── TTS ──
+    let _zhVoice = null;
+    function _pickVoice() {
+      if (_zhVoice) return _zhVoice;
+      const voices = speechSynthesis.getVoices();
+      _zhVoice = voices.find(v => /zh[-_]CN/i.test(v.lang)) || voices.find(v => v.lang.startsWith('zh')) || null;
+      return _zhVoice;
+    }
+
+    function speak(text, onEnd) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN'; u.rate = 0.9; u.pitch = 1.0;
+      const v = _pickVoice(); if (v) u.voice = v;
+      let done = false;
+      const timeout = setTimeout(() => { if (!done) { done = true; if (onEnd) onEnd(); } }, Math.max(3000, text.length * 200 + 2000));
+      u.onend = () => { if (!done) { done = true; clearTimeout(timeout); if (onEnd) onEnd(); } };
+      u.onerror = () => { if (!done) { done = true; clearTimeout(timeout); if (onEnd) onEnd(); } };
+      setTimeout(() => { speechSynthesis.speak(u); }, 50);
+    }
+
+    // ── STT ──
+    function listenOnce(callback) {
+      if (!SpeechRecognition) { callback(''); return; }
+      if (_vr) { try { _vr.abort(); } catch(e){} _vr = null; }
+      let called = false;
+      const cb = (t) => { if (!called) { called = true; callback(t); } };
+      _vr = new SpeechRecognition();
+      _vr.lang = 'zh-CN'; _vr.continuous = false; _vr.interimResults = false; _vr.maxAlternatives = 1;
+      _vr.onresult = (e) => cb(e.results[0][0].transcript.trim());
+      _vr.onerror = (e) => {
+        if ((e.error === 'no-speech') && _vActive) {
+          document.getElementById('voiceResult').textContent = '没有听到，请说话...';
+          setTimeout(() => { if (_vActive) listenOnce(callback); }, 800);
+        } else if (e.error === 'not-allowed') {
+          document.getElementById('voiceResult').textContent = '请允许麦克风权限'; cb('');
+        } else { cb(''); }
+      };
+      _vr.onend = () => { if (!called && _vActive) { setTimeout(() => { if (_vActive) listenOnce(callback); }, 800); } };
+      try {
+        _vr.start();
+        document.getElementById('voiceStatus').textContent = '正在聆听...';
+        document.getElementById('voicePulse').style.background = '#ef4444';
+      } catch(e) { cb(''); }
+    }
+
+    // ── 主对话循环 ──
+    let _vRetryCount = 0;  // 连续未提取到信息的次数
+    const MAX_RETRY = 5;   // 最多连续重试次数
+
+    function voiceLoop() {
+      if (!_vActive) return;
+      document.getElementById('voicePulse').style.background = '#006D40';
+
+      const missing = getMissing();
+      const missingPrompt = getMissingPrompt();
+
+      if (missing.length === 0) {
+        // 所有必填信息已收集且有效，追问可选项
+        if (!_collected.needs) {
+          document.getElementById('voicePrompt').textContent = '必填信息已完成，还有健康需求要补充吗？';
+          speak('基本信息已收集完。如果有健康需求，比如高血压、糖尿病，请告诉我。或者说"没有"跳过。', () => {
+            if (!_vActive) return;
+            listenOnce((raw) => {
+              if (!_vActive) return;
+              if (raw) {
+                document.getElementById('voiceResult').textContent = '听到：' + raw;
+                const info = extractInfo(raw);
+                if (info.needs) applyInfo(info);
+                else if (/没有|没啥|不需要|无|跳过/.test(raw)) _collected.needs = '__none__';
+              }
+              finishVoice();
+            });
+          });
+          return;
+        }
+        finishVoice();
+        return;
+      }
+
+      // 还有缺失的必填信息
+      document.getElementById('voicePrompt').textContent = missingPrompt;
+      document.getElementById('voiceResult').textContent = '';
+      speak(missingPrompt, () => {
+        if (!_vActive) return;
+        listenOnce((raw) => {
+          if (!_vActive) return;
+          if (!raw) {
+            _vRetryCount++;
+            if (_vRetryCount >= MAX_RETRY) {
+              // 连续多次听不到，暂停语音，提示手动填写
+              document.getElementById('voiceStatus').textContent = '语音识别困难';
+              document.getElementById('voicePulse').style.background = '#f59e0b';
+              const stillMissing = getMissing().map(k => _fieldMap[k].label).join('、');
+              document.getElementById('voicePrompt').textContent = '还缺少：' + stillMissing + '，请手动填写后点击注册';
+              speak('语音识别遇到困难。请您手动填写剩余信息，然后点击注册按钮。', () => {});
+              return;
+            }
+            voiceLoop();
+            return;
+          }
+          document.getElementById('voiceResult').textContent = '听到：' + raw;
+          const info = extractInfo(raw);
+          const changed = applyInfo(info);
+          if (changed.length > 0) {
+            _vRetryCount = 0;  // 成功提取，重置重试计数
+            const confirmText = '好的，' + changed.join('，');
+            speak(confirmText, () => { if (_vActive) voiceLoop(); });
+          } else {
+            _vRetryCount++;
+            if (_vRetryCount >= MAX_RETRY) {
+              const stillMissing = getMissing().map(k => _fieldMap[k].label).join('、');
+              document.getElementById('voiceStatus').textContent = '语音识别困难';
+              document.getElementById('voicePulse').style.background = '#f59e0b';
+              document.getElementById('voicePrompt').textContent = '还缺少：' + stillMissing + '，请手动填写后点击注册';
+              speak('抱歉，我没能理解您说的内容。请您手动填写剩余信息。', () => {});
+              return;
+            }
+            speak('抱歉没有听清，请再说一次', () => { if (_vActive) voiceLoop(); });
+          }
+        });
+      });
+    }
+
+    function finishVoice() {
+      // 最终校验：确认表单中必填字段确实有值
+      const regName = document.getElementById('regName').value.trim();
+      const regAge = parseInt(document.getElementById('regAge').value);
+      const regHeight = parseFloat(document.getElementById('regHeight').value);
+      const regWeight = parseFloat(document.getElementById('regWeight').value);
+
+      const problems = [];
+      if (!regName) problems.push('姓名');
+      if (!regAge || regAge <= 0 || regAge > 150) problems.push('年龄');
+      if (!regHeight || regHeight < 50 || regHeight > 250) problems.push('身高');
+      if (!regWeight || regWeight < 10 || regWeight > 300) problems.push('体重');
+
+      if (problems.length > 0) {
+        // 信息不完整，不说"建档完成"，回到追问
+        document.getElementById('voiceStatus').textContent = '信息不完整';
+        document.getElementById('voicePulse').style.background = '#f59e0b';
+        // 清除 _collected 中无效的字段，重新追问
+        if (!regName) _collected.name = '';
+        if (!regAge || regAge <= 0) _collected.age = '';
+        if (!regHeight || regHeight < 50) _collected.height = '';
+        if (!regWeight || regWeight < 10) _collected.weight = '';
+        const hint = problems.join('、') + '还未正确填写';
+        document.getElementById('voicePrompt').textContent = hint;
+        speak(hint + '，请补充', () => { if (_vActive) voiceLoop(); });
+        return;
+      }
+
+      // 真正完成
+      document.getElementById('voiceStatus').textContent = '信息收集完成！';
+      document.getElementById('voicePrompt').textContent = '请设置密码后点击注册';
+      document.getElementById('voicePulse').style.background = '#22c55e';
+      speak('信息已全部填好。请您设置一个密码，然后点击注册按钮。', () => {
+        document.getElementById('regPassword').focus();
+      });
+    }
+
+    // ── 启动 / 停止 ──
+    function startVoiceRegister() {
+      if (!SpeechRecognition) { showMsg('authMsg', '您的浏览器不支持语音识别，请使用 Chrome 或 Edge', true); return; }
+      if (_vActive) { stopVoiceRegister(); return; }
+      switchTab('register');
+      _vActive = true;
+      _collected = { name: '', age: '', gender: '', height: '', weight: '', email: '', needs: '' };
+      document.getElementById('voicePanel').classList.remove('hidden');
+      document.getElementById('voiceCollected').classList.add('hidden');
+      document.getElementById('voiceStatus').textContent = '语音助手启动中...';
+      document.getElementById('voicePrompt').textContent = '';
+      document.getElementById('voiceResult').textContent = '';
+      document.getElementById('voicePulse').style.background = '#006D40';
+
+      function doStart() {
+        _pickVoice();
+        speak('您好，我是语音助手。', () => {
+          if (!_vActive) return;
+          speak('请告诉我您的基本信息，比如姓名、年龄、性别、身高、体重。您可以一次说完，也可以分几次说。', () => {
+            if (_vActive) voiceLoop();
+          });
+        });
+      }
+      const voices = speechSynthesis.getVoices();
+      if (voices.length > 0) doStart();
+      else { speechSynthesis.onvoiceschanged = () => { speechSynthesis.onvoiceschanged = null; doStart(); }; setTimeout(() => { if (_vActive && !_zhVoice) doStart(); }, 1000); }
+    }
+
+    function stopVoiceRegister() {
+      _vActive = false;
+      if (_vr) { try { _vr.abort(); } catch(e){} _vr = null; }
+      speechSynthesis.cancel();
+      document.getElementById('voicePanel').classList.add('hidden');
+      document.getElementById('voiceStatus').textContent = '语音助手就绪';
+      document.getElementById('voicePrompt').textContent = '';
+      document.getElementById('voiceResult').textContent = '';
+    }
+  </script>
+</body>
+</html>

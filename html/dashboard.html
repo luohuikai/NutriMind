@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FlavorFit | 结果仪表盘</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+<link href="/static/fonts/inter/inter.css" rel="stylesheet">
+<link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+<script src="/static/js/tailwind-config.js"></script>
+<style>
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+body { font-family: 'Inter', sans-serif; }
+h1, h2, h3, h4 { font-family: 'Manrope', sans-serif; }
+</style>
+</head>
+<body class="bg-surface text-on-surface">
+
+<!-- 顶部导航由 nav.js 统一注入 -->
+
+<!-- 主内容区（无侧边栏，全宽布局） -->
+<main class="mt-16 p-6 lg:p-8 min-h-screen">
+
+  <!-- 页面标题 -->
+  <section class="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-3xl lg:text-4xl font-extrabold tracking-tight text-on-surface mb-1">结果仪表盘</h1>
+      <p class="text-sm text-slate-500">分析会话 #<span id="analysisIdLabel">--</span> | <span id="analysisDateLabel">--</span></p>
+    </div>
+    <div class="flex gap-3">
+      <button onclick="exportAllCharts()" class="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-xl text-sm font-semibold hover:brightness-105 active:scale-95 transition-all">
+        <span class="material-symbols-outlined text-sm">download</span> 导出图片
+      </button>
+      <a id="backBtn" href="agent-home.html" class="flex items-center gap-2 px-4 py-2 bg-surface-container-high text-on-surface rounded-xl text-sm font-semibold hover:bg-surface-container-highest transition-all">
+        <span class="material-symbols-outlined text-sm">arrow_back</span> 返回
+      </a>
+    </div>
+  </section>
+
+  <!-- 加载状态 -->
+  <div id="loadingState" class="flex flex-col items-center justify-center py-20">
+    <div class="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-4"></div>
+    <p class="text-slate-500 text-sm">正在加载仪表盘数据...</p>
+  </div>
+
+  <!-- 错误状态 -->
+  <div id="errorState" class="hidden flex flex-col items-center justify-center py-20">
+    <span class="material-symbols-outlined text-5xl text-slate-300 mb-4">error_outline</span>
+    <p class="text-slate-500 text-sm" id="errorMsg">未找到该分析记录</p>
+  </div>
+
+  <!-- 图表内容区 -->
+  <div id="chartsContainer" class="hidden space-y-6">
+
+    <!-- ====== PDRI 架构总览 Banner ====== -->
+    <div class="bg-gradient-to-r from-primary/10 via-secondary/5 to-tertiary/10 rounded-2xl border border-primary/20 p-6" data-testid="arch-overview">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="material-symbols-outlined text-primary text-2xl" style="font-variation-settings:'FILL' 1;">hub</span>
+        <h2 class="text-xl font-bold">PDRI 四层认知闭环架构</h2>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">基于黑板模式（Blackboard Pattern）的分布式认知架构 | 八智能体异构协同 | 有界多轮博弈 | 可溯源推理</p>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5" id="archCards">
+        <div class="bg-white/80 rounded-xl p-4 text-center border border-primary/10">
+          <div class="text-[10px] text-primary font-bold mb-1 tracking-wider">P PERCEPTION</div>
+          <div class="text-3xl font-black text-primary" id="archAgents">--</div>
+          <div class="text-xs text-slate-600 mt-1 font-semibold">异构 Agent 协同</div>
+          <div class="text-[10px] text-slate-400">差异化引擎 + 独立温度</div>
+        </div>
+        <div class="bg-white/80 rounded-xl p-4 text-center border border-secondary/10">
+          <div class="text-[10px] text-secondary font-bold mb-1 tracking-wider">D DECISION</div>
+          <div class="text-3xl font-black text-secondary" id="archPhases">--</div>
+          <div class="text-xs text-slate-600 mt-1 font-semibold">认知阶段完成</div>
+          <div class="text-[10px] text-slate-400">七阶段工作流</div>
+        </div>
+        <div class="bg-white/80 rounded-xl p-4 text-center border border-tertiary/10">
+          <div class="text-[10px] text-tertiary font-bold mb-1 tracking-wider">R REFLECTION</div>
+          <div class="text-3xl font-black text-tertiary" id="archRounds">--</div>
+          <div class="text-xs text-slate-600 mt-1 font-semibold">辩论轮次</div>
+          <div class="text-[10px] text-slate-400" id="archSafetyHint">双通道安全网就绪</div>
+        </div>
+        <div class="bg-white/80 rounded-xl p-4 text-center border border-outline-variant/20">
+          <div class="text-[10px] text-on-surface font-bold mb-1 tracking-wider">I INTERACTION</div>
+          <div class="text-3xl font-black text-on-surface" id="archWords">--</div>
+          <div class="text-xs text-slate-600 mt-1 font-semibold">总推理字数</div>
+          <div class="text-[10px] text-slate-400" id="archToolHint">-- 次工具调用</div>
+        </div>
+      </div>
+      <!-- PDRI 闭环 + 双通道 -->
+      <div class="flex flex-wrap gap-2 text-xs items-center">
+        <span class="px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold border border-primary/20">P 感知层</span>
+        <span class="text-primary/40">&#10230;</span>
+        <span class="px-3 py-1.5 rounded-full bg-secondary/10 text-secondary font-bold border border-secondary/20">D 决策层</span>
+        <span class="text-secondary/40">&#10230;</span>
+        <span class="px-3 py-1.5 rounded-full bg-tertiary/10 text-tertiary font-bold border border-tertiary/20">R 反思层</span>
+        <span class="text-tertiary/40">&#10230;</span>
+        <span class="px-3 py-1.5 rounded-full bg-on-surface/10 text-on-surface font-bold border border-outline-variant/30">I 交互层</span>
+        <span class="text-slate-300 mx-1">|</span>
+        <span class="px-3 py-1.5 rounded-full bg-error/5 text-error font-bold border border-error/15">ConstraintChecker</span>
+        <span class="px-2 py-1.5 rounded-full bg-secondary/5 text-secondary font-bold border border-secondary/15">Critic Agent</span>
+        <span class="text-slate-400 text-[10px] ml-1">并联安全网</span>
+      </div>
+    </div>
+
+    <!-- ====== 异构 Agent 群全景 ====== -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="agents-section">
+      <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">groups</span>
+        异构 Agent 群 <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold ml-2">领域解耦 · 引擎差异化</span>
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">8 个职责正交的专业 Agent，差异化选用国产大模型，独立温度参数与工具集——非同一模型的角色扮演</p>
+      <div id="agentGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </div>
+
+    <!-- ====== 七阶段认知工作流 ====== -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="timeline-section">
+      <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-secondary" style="font-variation-settings:'FILL' 1;">timeline</span>
+        七阶段认知工作流
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">有界多轮博弈协议 | 六项共识驱动退出 | 结构化语义蒸馏（20x 压缩比）| 症状感知动态权重</p>
+      <div id="timelinePlaceholder" class="hidden py-8 text-center text-slate-400 text-sm">该分析未产生此维度数据</div>
+      <div id="timelineContent" class="hidden">
+        <div id="timelineBar" class="flex gap-1 mb-4 overflow-x-auto pb-2"></div>
+        <div id="timelineDetails" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+
+    <!-- ====== 共识收敛 + 安全网 并排 ====== -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- 六项共识条目评估 -->
+      <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="checklist-section">
+        <h2 class="text-lg font-bold mb-1 flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">check_circle</span>
+          六项共识条目评估 <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold ml-1">博弈退出协议</span>
+        </h2>
+        <p class="text-xs text-slate-500 mb-3">三种退出条件：自然收敛 | 僵局强制仲裁 | 双方 PASS 同步</p>
+        <div id="checklistPlaceholder" class="hidden py-8 text-center text-slate-400 text-sm">该分析未产生此维度数据</div>
+        <div id="checklistChart" class="h-[240px]" data-testid="checklist-chart"></div>
+        <div id="checklistItems" class="mt-3 grid grid-cols-2 gap-1.5 text-xs"></div>
+      </div>
+      <!-- 双通道安全网 -->
+      <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="safety-section">
+        <h2 class="text-lg font-bold mb-1 flex items-center gap-2">
+          <span class="material-symbols-outlined text-error" style="font-variation-settings:'FILL' 1;">shield</span>
+          程序—语义双通道安全网 <span class="text-xs bg-error/10 text-error px-2 py-0.5 rounded-full font-semibold ml-1">R 反思层</span>
+        </h2>
+        <p class="text-xs text-slate-500 mb-3">不依赖模型自我纠错，而是依赖独立的架构级审查</p>
+        <div id="safetyPlaceholder" class="hidden py-8 text-center text-slate-400 text-sm">该分析未产生此维度数据</div>
+        <div id="safetyContent" class="hidden space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- ====== 五维量化决策矩阵 ====== -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="radar-section">
+      <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">radar</span>
+        五维量化决策矩阵 <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold ml-2">D 决策层</span>
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">四位专家独立打分 × 症状感知动态权重调度 — 从语言辩论到数值裁决</p>
+      <div id="radarPlaceholder" class="hidden py-12 text-center text-slate-400 text-sm">该分析未产生此维度数据</div>
+      <div id="radarContent" class="hidden">
+        <div class="flex flex-col lg:flex-row gap-6">
+          <div id="radarChart" class="w-full lg:w-3/5 h-[420px]" data-testid="radar-chart"></div>
+          <div id="proposalCards" class="w-full lg:w-2/5 space-y-3" data-testid="radar-cards"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== Agent 立场对比 ====== -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="stance-section">
+      <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-secondary" style="font-variation-settings:'FILL' 1;">equalizer</span>
+        Agent 立场对比 <span class="text-xs bg-secondary/10 text-secondary px-2 py-0.5 rounded-full font-semibold ml-2">D 决策层 · 有界博弈</span>
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">基于内容语义检测每个 Agent 的真实立场分布 — 非固定调度顺序的涌现行为</p>
+      <div id="stancePlaceholder" class="hidden py-12 text-center text-slate-400 text-sm">该分析未产生此维度数据</div>
+      <div id="stanceChart" class="h-[360px]" data-testid="stance-chart"></div>
+    </div>
+
+    <!-- ====== Agent 交互关系 ====== -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="bubble-section">
+      <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-tertiary" style="font-variation-settings:'FILL' 1;">bubble_chart</span>
+        Agent 交互拓扑 <span class="text-xs bg-tertiary/10 text-tertiary px-2 py-0.5 rounded-full font-semibold ml-2">异构 Agent 群</span>
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">黑板驱动松耦合通信（O(n) 复杂度）| 节点 = 发言量 | 颜色 = 主导立场 | 连线 = 内容互引</p>
+      <div id="bubblePlaceholder" class="hidden py-12 text-center text-slate-400 text-sm">该分析未产生此维度数据</div>
+      <div id="bubbleChart" class="h-[480px]" data-testid="bubble-chart"></div>
+    </div>
+
+    <!-- ====== 辩论态度流转 ====== -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="sankey-section">
+      <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">account_tree</span>
+        辩论态度流转 <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold ml-2">博弈退出协议</span>
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">跟踪每个 Agent 跨轮次的立场变化 — 避免"永不收敛"与"过早妥协"两类失效模式</p>
+      <div id="sankeyPlaceholder" class="hidden py-12 text-center text-slate-400 text-sm">该分析未产生此维度数据</div>
+      <div id="sankeyChart" class="h-[420px]" data-testid="sankey-chart"></div>
+    </div>
+
+    <!-- ====== 方案演化流 ====== -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="flow-section">
+      <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-secondary" style="font-variation-settings:'FILL' 1;">conversion_path</span>
+        方案演化流 <span class="text-xs bg-secondary/10 text-secondary px-2 py-0.5 rounded-full font-semibold ml-2">语义蒸馏 · 收敛</span>
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">菜品从多 Agent 独立提案经结构化语义蒸馏筛选至最终采纳的收敛路径</p>
+      <div id="flowPlaceholder" class="hidden py-12 text-center text-slate-400 text-sm">该分析未产生此维度数据</div>
+      <div id="flowChart" class="h-[450px]" data-testid="flow-chart"></div>
+    </div>
+
+    <!-- 图6：工具调用与知识检索 -->
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6" data-testid="tool-section">
+      <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">build</span>
+        可溯源推理协议 <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold ml-2">I 交互层</span>
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">pre_think 钩子注入真实世界数据 → LLM 阅读理解 → post_think 后置校验 | 每条建议可追溯至具体工具与出处</p>
+      <div id="toolPlaceholder" class="hidden py-12 text-center text-slate-400 text-sm">该分析未包含工具追踪数据（需要运行新分析后查看）</div>
+      <div id="toolContent" class="hidden">
+        <!-- 上方：工具调用次数柱状图 -->
+        <div id="toolBarChart" class="h-[300px] mb-6" data-testid="tool-bar-chart"></div>
+        <!-- 下方：详细调用列表 -->
+        <div id="toolDetails" class="space-y-3" data-testid="tool-details"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const API_BASE = location.origin;
+const STANCE_COLORS = {
+  propose: '#3b82f6', object: '#ef4444', support: '#22c55e',
+  refine: '#a855f7', commit: '#eab308', done: '#9ca3af',
+};
+
+let charts = {};  // 所有 ECharts 实例
+let currentData = null;
+
+// ── 初始化 ──
+(async function init() {
+  const params = new URLSearchParams(location.search);
+  const analysisId = params.get('id');
+  if (!analysisId) { showError('缺少分析 ID 参数（?id=...）'); return; }
+  document.getElementById('analysisIdLabel').textContent = analysisId;
+
+  try {
+    const token = localStorage.getItem('auth_token') || '';
+    if (!token) { showError('请先登录后再查看仪表盘'); return; }
+    const res = await fetch(`${API_BASE}/api/analysis/${analysisId}/dashboard`, {
+      headers: { 'Authorization': `Bearer ${token}` },
+    });
+    if (res.status === 401) { showError('登录已过期，请重新登录'); return; }
+    const json = await res.json();
+    if (!json.ok) {
+      showError(json.error === 'not_found' ? '未找到该分析记录，或无权访问' : (json.error || '加载失败'));
+      return;
+    }
+    currentData = json;
+    document.getElementById('analysisIdLabel').textContent = json.analysis_id || analysisId;
+    document.getElementById('analysisDateLabel').textContent = json.created_at || '';
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('chartsContainer').classList.remove('hidden');
+
+    renderArchOverview(json.arch_overview);
+    renderPhaseTimeline(json.phase_timeline);
+    renderChecklistConvergence(json.checklist_convergence);
+    renderSafetyNet(json.safety_net);
+    renderRadar(json.radar);
+    renderStanceBars(json.stance_bars);
+    renderBubble(json.bubble);
+    renderSankey(json.sankey);
+    renderProposalFlow(json.proposal_flow);
+    renderToolTrace(json.tool_trace);
+  } catch (e) {
+    console.error(e);
+    showError('网络错误：' + e.message);
+  }
+})();
+
+function showError(msg) {
+  document.getElementById('loadingState').classList.add('hidden');
+  document.getElementById('errorState').classList.remove('hidden');
+  document.getElementById('errorMsg').textContent = msg;
+}
+
+// ── PDRI 架构总览 ──
+function renderArchOverview(data) {
+  if (!data) return;
+  document.getElementById('archAgents').textContent = data.agents_active || '--';
+  document.getElementById('archPhases').textContent = data.phases_completed || '--';
+  document.getElementById('archRounds').textContent = data.debate_rounds || '--';
+  const w = data.total_words || 0;
+  document.getElementById('archWords').textContent = w > 10000 ? (w/10000).toFixed(1)+'万' : w > 1000 ? (w/1000).toFixed(1)+'千' : w;
+  document.getElementById('archToolHint').textContent = `${data.total_tool_calls||0} 次工具 · ${data.total_sources||0} 个来源`;
+  const cv = data.constraint_violations || 0;
+  document.getElementById('archSafetyHint').textContent = cv > 0 ? `${cv} 项违规已拦截` : '双通道安全网全通过';
+
+  // 异构 Agent 群全景
+  const grid = document.getElementById('agentGrid');
+  if (!grid || !data.agent_meta) return;
+  const PDRI_COLORS = { P: '#006D40', D: '#006688', R: '#87512A', I: '#6F796F' };
+  const PDRI_LABELS = { P: '感知层', D: '决策层', R: '反思层', I: '交互层' };
+  grid.innerHTML = data.agent_meta.map(a => {
+    const c = PDRI_COLORS[a.pdri] || '#9ca3af';
+    return `<div class="p-3 rounded-xl border border-outline-variant/10 bg-white hover:shadow-md transition-shadow">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="material-symbols-outlined text-lg" style="color:${c};font-variation-settings:'FILL' 1;">${a.icon}</span>
+        <div>
+          <div class="font-bold text-sm text-on-surface">${a.name}</div>
+          <div class="text-[10px] text-slate-400">${a.role}</div>
+        </div>
+        <span class="ml-auto text-[10px] px-2 py-0.5 rounded-full font-bold" style="background:${c}15;color:${c};border:1px solid ${c}30">${a.pdri} ${PDRI_LABELS[a.pdri]}</span>
+      </div>
+      <div class="space-y-1 text-[11px]">
+        <div class="flex items-center gap-1.5 text-slate-600">
+          <span class="material-symbols-outlined text-xs text-slate-400">memory</span>
+          <span class="font-mono font-semibold">${a.model}</span>
+          <span class="text-slate-300">|</span>
+          <span>T=${a.temp}</span>
+        </div>
+        ${a.tools.length ? `<div class="flex items-center gap-1.5 text-slate-600">
+          <span class="material-symbols-outlined text-xs text-slate-400">build</span>
+          ${a.tools.slice(0,2).map(t => `<span class="text-[10px] px-1.5 py-0.5 bg-primary/5 text-primary rounded">${t}</span>`).join('')}
+          ${a.tools.length > 2 ? `<span class="text-[10px] text-slate-400">+${a.tools.length-2}</span>` : ''}
+        </div>` : ''}
+        ${a.kb ? `<div class="flex items-center gap-1.5 text-slate-600">
+          <span class="material-symbols-outlined text-xs text-slate-400">menu_book</span>
+          <span class="text-[10px] text-secondary">${a.kb}</span>
+        </div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── 七阶段工作流时间线 ──
+function renderPhaseTimeline(data) {
+  if (!data || !data.length) {
+    document.getElementById('timelinePlaceholder').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('timelineContent').classList.remove('hidden');
+  const PHASE_COLORS = {
+    proposals:'#006D40', debate:'#ef4444', psychology:'#a855f7', scoring:'#eab308',
+    matrix:'#006688', letter:'#a855f7', recipes:'#87512A', reflection:'#ef4444', shopping:'#06b6d4',
+  };
+  const bar = document.getElementById('timelineBar');
+  const details = document.getElementById('timelineDetails');
+  bar.innerHTML = '';
+  details.innerHTML = '';
+
+  const maxDur = Math.max(...data.map(d => d.duration_sec), 1);
+  data.forEach((p, i) => {
+    const pct = Math.max(8, (p.duration_sec / maxDur) * 100);
+    const color = PHASE_COLORS[p.id] || '#9ca3af';
+    const barItem = document.createElement('div');
+    barItem.className = 'flex flex-col items-center';
+    barItem.style.flex = `${pct} 0 0`;
+    barItem.innerHTML = `
+      <div class="w-full h-8 rounded-lg cursor-pointer hover:brightness-110 transition-all relative group" style="background:${color}">
+        <span class="absolute inset-0 flex items-center justify-center text-white text-[10px] font-bold truncate px-1">${p.label.replace(/Step \d+ · /,'')}</span>
+      </div>
+      <div class="text-[10px] text-slate-400 mt-1">${p.duration_sec > 0 ? p.duration_sec.toFixed(0)+'s' : ''}</div>`;
+    bar.appendChild(barItem);
+
+    const PHASE_PDRI = {
+      proposals:'D', debate:'D', psychology:'D', scoring:'D',
+      matrix:'D', letter:'I', recipes:'D+R', reflection:'R', shopping:'I',
+    };
+    const pdriLabel = PHASE_PDRI[p.id] || 'D';
+    const card = document.createElement('div');
+    card.className = 'p-3 rounded-xl border border-outline-variant/10 bg-white';
+    const agentTags = (p.agents || []).map(a =>
+      `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${a.name}(${a.count})</span>`
+    ).join(' ');
+    card.innerHTML = `
+      <div class="flex items-center gap-2 mb-1">
+        <span class="material-symbols-outlined text-sm" style="color:${color};font-variation-settings:'FILL' 1;">${p.icon}</span>
+        <span class="font-bold text-sm text-on-surface">P${p.order} ${p.label.replace(/Step \d+ · /,'')}</span>
+        <span class="ml-auto text-[9px] px-1.5 py-0.5 rounded-full bg-slate-50 text-slate-500 font-mono font-bold">${pdriLabel}</span>
+      </div>
+      <div class="flex flex-wrap gap-1">${agentTags || '<span class="text-[10px] text-slate-400">--</span>'}</div>`;
+    details.appendChild(card);
+  });
+}
+
+// ── 共识收敛曲线 ──
+function renderChecklistConvergence(data) {
+  if (!data || !data.points?.length) {
+    document.getElementById('checklistPlaceholder').classList.remove('hidden');
+    document.getElementById('checklistChart').style.display = 'none';
+    return;
+  }
+
+  const finalSat = data.final_satisfied || 0;
+  const total = data.total_items || 6;
+  const items = data.items || [];
+  const points = data.points;
+
+  // 如果只有1个数据点，用仪表盘+清单替代折线图
+  if (points.length <= 1) {
+    document.getElementById('checklistChart').style.display = 'none';
+    const itemsEl = document.getElementById('checklistItems');
+    itemsEl.className = 'space-y-2';
+    // 进度环
+    const pct = Math.round((finalSat / total) * 100);
+    itemsEl.innerHTML = `
+      <div class="flex items-center gap-6 mb-3">
+        <div class="relative w-24 h-24 flex-shrink-0">
+          <svg viewBox="0 0 36 36" class="w-24 h-24 -rotate-90">
+            <path d="M18 2.0845a 15.9155 15.9155 0 0 1 0 31.831a 15.9155 15.9155 0 0 1 0 -31.831"
+                  fill="none" stroke="#E8EEE9" stroke-width="3"/>
+            <path d="M18 2.0845a 15.9155 15.9155 0 0 1 0 31.831a 15.9155 15.9155 0 0 1 0 -31.831"
+                  fill="none" stroke="#006D40" stroke-width="3"
+                  stroke-dasharray="${pct}, 100" stroke-linecap="round"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="text-2xl font-black text-primary">${finalSat}/${total}</span>
+            <span class="text-[10px] text-slate-400">共识项</span>
+          </div>
+        </div>
+        <div class="text-xs text-slate-600">
+          <p class="font-semibold text-on-surface mb-1">退出条件判定</p>
+          <p>${finalSat >= total ? '<span class="text-primary font-bold">自然收敛</span> — 全部共识条目满足，辩论正常终止'
+              : finalSat >= 4 ? '<span class="text-tertiary font-bold">僵局仲裁</span> — 主持人介入定向追问，打破僵持'
+              : '<span class="text-secondary font-bold">双方 PASS</span> — 核心 Agent 同时声明无新观点'}</p>
+        </div>
+      </div>
+      ${items.map((item, i) => {
+        const done = i < finalSat;
+        return `<div class="flex items-center gap-2 p-2 rounded-lg ${done ? 'bg-primary/5' : 'bg-slate-50'}">
+          <span class="material-symbols-outlined text-base ${done ? 'text-primary' : 'text-slate-300'}" style="font-variation-settings:'FILL' ${done?1:0};">
+            ${done ? 'check_circle' : 'radio_button_unchecked'}
+          </span>
+          <span class="${done ? 'text-on-surface font-semibold' : 'text-slate-400'} text-sm">${item}</span>
+        </div>`;
+      }).join('')}`;
+    return;
+  }
+
+  // 多轮数据：显示折线图
+  charts.checklist = echarts.init(document.getElementById('checklistChart'));
+  const xData = points.map((p,i) => `辩论轮 ${p.round || (i+1)}`);
+  const yData = points.map(p => p.satisfied);
+  charts.checklist.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { left: 50, right: 20, top: 20, bottom: 30 },
+    xAxis: { type: 'category', data: xData, axisLabel: { fontSize: 11 } },
+    yAxis: { type: 'value', min: 0, max: total, name: '满足项', minInterval: 1,
+             splitLine: { lineStyle: { color: '#E8EEE9' } } },
+    series: [{
+      type: 'line', data: yData, smooth: true, symbol: 'circle', symbolSize: 10,
+      lineStyle: { width: 3, color: '#006D40' }, itemStyle: { color: '#006D40' },
+      areaStyle: { color: { type: 'linear', x:0,y:0,x2:0,y2:1,
+        colorStops: [{offset:0,color:'rgba(0,109,64,0.3)'},{offset:1,color:'rgba(0,109,64,0.02)'}] } },
+      markLine: { data: [{ yAxis: total, label: { formatter: '全部满足', fontSize: 10 },
+                           lineStyle: { color: '#22c55e', type: 'dashed' } }], silent: true },
+    }],
+  });
+  const itemsEl = document.getElementById('checklistItems');
+  itemsEl.innerHTML = items.map((item, i) => {
+    const done = i < finalSat;
+    return `<div class="flex items-center gap-1.5 ${done ? 'text-primary' : 'text-slate-400'}">
+      <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' ${done?1:0};">${done ? 'check_circle' : 'radio_button_unchecked'}</span>
+      <span>${item}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── 双通道安全网 ──
+function renderSafetyNet(data) {
+  if (!data) {
+    document.getElementById('safetyPlaceholder').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('safetyContent').classList.remove('hidden');
+  const el = document.getElementById('safetyContent');
+
+  const prog = data.programmatic || {};
+  const sem = data.semantic || {};
+  const passCount = data.pass_count || 0;
+  const rounds = data.debate_rounds || 0;
+  const conflicts = data.conflict_examples || [];
+  const resolutions = data.resolution_examples || [];
+
+  // 通道一
+  let ch1Html = `
+    <div class="p-4 rounded-xl border ${prog.passed ? 'border-primary/20 bg-primary/5' : 'border-error/20 bg-error/5'}">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="material-symbols-outlined text-sm ${prog.passed ? 'text-primary' : 'text-error'}" style="font-variation-settings:'FILL' 1;">
+          ${prog.passed ? 'verified' : 'error'}
+        </span>
+        <span class="font-bold text-sm">通道一 · ConstraintChecker</span>
+        <span class="ml-auto text-xs ${prog.passed ? 'text-primary' : 'text-error'} font-bold">
+          ${prog.passed ? '全部通过' : prog.violations.length + ' 项违规'}
+          ${prog.rework_triggered ? ' → 已触发 rework' : ''}
+        </span>
+      </div>
+      <p class="text-xs text-slate-500 mb-2">正则匹配禁忌食材 + 营养阈值扫描</p>
+      ${prog.violations.length ? `
+        <div class="space-y-1 mb-2">${prog.violations.map(v =>
+          `<div class="text-xs text-error flex items-start gap-1"><span>&#10005;</span>${v}</div>`).join('')}
+        </div>
+        ${prog.rework_triggered ? '<div class="text-xs text-primary font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-sm">autorenew</span>已自动触发食谱 Agent 定向重写（rework_hint 驱动）</div>' : ''}
+      ` : '<div class="text-xs text-primary flex items-center gap-1"><span class="material-symbols-outlined text-sm">verified</span>钠限量/热量/禁忌食材扫描均通过</div>'}
+    </div>`;
+
+  // 通道二 + 冲突→解决链路
+  let conflictHtml = '';
+  if (conflicts.length || resolutions.length) {
+    const pairsHtml = [];
+    const maxPairs = Math.max(conflicts.length, resolutions.length);
+    for (let i = 0; i < maxPairs; i++) {
+      const c = conflicts[i];
+      const r = resolutions[i];
+      pairsHtml.push(`<div class="flex gap-2 items-start text-xs">
+        ${c ? `<div class="flex-1 p-2 rounded-lg bg-error/5 border border-error/10">
+          <div class="font-semibold text-error mb-0.5 flex items-center gap-1"><span class="material-symbols-outlined text-xs">warning</span>${c.agent}</div>
+          <p class="text-slate-600">${c.preview}</p>
+        </div>` : '<div class="flex-1"></div>'}
+        <span class="text-slate-300 mt-3 flex-shrink-0">&#10230;</span>
+        ${r ? `<div class="flex-1 p-2 rounded-lg bg-primary/5 border border-primary/10">
+          <div class="font-semibold text-primary mb-0.5 flex items-center gap-1"><span class="material-symbols-outlined text-xs">handshake</span>${r.agent}</div>
+          <p class="text-slate-600">${r.preview}</p>
+        </div>` : '<div class="flex-1 p-2 rounded-lg bg-slate-50 text-center text-slate-400">辩论中自然消解</div>'}
+      </div>`);
+    }
+    conflictHtml = `<div class="mt-3 space-y-2">
+      <div class="text-xs font-bold text-slate-600 mb-1">冲突 → 解决链路</div>
+      ${pairsHtml.join('')}
+    </div>`;
+  }
+
+  let ch2Html = `
+    <div class="p-4 rounded-xl border border-secondary/20 bg-secondary/5">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="material-symbols-outlined text-sm text-secondary" style="font-variation-settings:'FILL' 1;">psychology</span>
+        <span class="font-bold text-sm">通道二 · Critic Agent</span>
+      </div>
+      <p class="text-xs text-slate-500 mb-2">跨 Agent 语义一致性检测</p>
+      <div class="grid grid-cols-3 gap-2 text-center mb-2">
+        <div><div class="text-lg font-black text-error">${sem.conflicts_detected}</div><div class="text-[10px] text-slate-400">冲突发现</div></div>
+        <div><div class="text-lg font-black text-primary">${sem.conflicts_resolved}</div><div class="text-[10px] text-slate-400">妥协达成</div></div>
+        <div><div class="text-lg font-black text-on-surface">${passCount}</div><div class="text-[10px] text-slate-400">PASS 认可</div></div>
+      </div>
+      ${conflictHtml}
+    </div>`;
+
+  // 总结
+  let summaryHtml = `
+    <div class="p-3 rounded-xl bg-slate-50 text-xs text-slate-600">
+      <span class="material-symbols-outlined text-sm text-slate-400 align-middle mr-1">info</span>
+      经 <b>${rounds}</b> 轮有界博弈，检出 <b class="text-error">${sem.conflicts_detected}</b> 处跨 Agent 冲突，
+      其中 <b class="text-primary">${sem.conflicts_resolved}</b> 处通过妥协/修正自动调解，
+      <b>${passCount}</b> 次 Agent PASS（主动认可当前状态）。
+      ${prog.rework_triggered ? '反思层触发了食谱定向重写。' : ''}
+      安全网确保最终方案不依赖模型自我纠错。
+    </div>`;
+
+  el.innerHTML = ch1Html + ch2Html + summaryHtml;
+}
+
+// ── 图1: 雷达图 ──
+function renderRadar(data) {
+  if (!data || !data.proposals?.length) {
+    document.getElementById('radarPlaceholder').classList.remove('hidden');
+    document.getElementById('radarChart').style.display = 'none';
+    return;
+  }
+  document.getElementById('radarContent').classList.remove('hidden');
+
+  const palette = ['#006D40', '#006688', '#87512A', '#a855f7', '#ef4444'];
+  const seriesData = data.proposals.map((p, i) => ({
+    value: p.scores, name: p.name,
+    areaStyle: { opacity: p.selected ? 0.25 : 0.08 },
+    lineStyle: { width: p.selected ? 3 : 1.5, type: p.selected ? 'solid' : 'dashed' },
+    symbol: p.selected ? 'circle' : 'none', symbolSize: 6,
+    itemStyle: { color: palette[i % palette.length] },
+  }));
+
+  charts.radar = echarts.init(document.getElementById('radarChart'));
+  charts.radar.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { data: data.proposals.map(p => p.name), bottom: 0, textStyle: { fontSize: 12 } },
+    radar: {
+      indicator: data.dimensions.map(d => ({ name: d, max: 100 })),
+      shape: 'polygon', splitNumber: 5,
+      axisName: { color: '#3F4841', fontSize: 12 },
+      splitArea: { areaStyle: { color: ['#f0fdf4', '#f5faf6', '#f8faf8', '#fbfdfb', '#fff'] } },
+      splitLine: { lineStyle: { color: '#BFC9C0' } },
+    },
+    series: [{ type: 'radar', data: seriesData, emphasis: { lineStyle: { width: 4 } } }],
+  });
+
+  // 右侧方案卡片
+  const cardsEl = document.getElementById('proposalCards');
+  cardsEl.innerHTML = '';
+  data.proposals.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = `p-4 rounded-xl border-2 cursor-pointer transition-all hover:shadow-md ${
+      p.selected ? 'border-primary bg-primary/5 shadow-sm' : 'border-outline-variant/20 bg-white hover:border-primary/30'}`;
+    card.innerHTML = `
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-bold text-on-surface">${p.name}</span>
+        ${p.selected ? '<span class="text-xs bg-primary text-on-primary px-2 py-0.5 rounded-full font-semibold">最优</span>' : ''}
+      </div>
+      <div class="text-3xl font-black" style="color:${palette[i % palette.length]}">${p.total.toFixed(1)}</div>
+      <div class="text-xs text-slate-500 mt-1">加权总分</div>
+      <div class="mt-3 grid grid-cols-5 gap-1 text-center">
+        ${data.dimensions.map((d, di) => `
+          <div>
+            <div class="text-xs text-slate-400 truncate">${d.replace('度', '').replace('性', '')}</div>
+            <div class="text-sm font-bold" style="color:${p.scores[di] >= 80 ? '#006D40' : p.scores[di] >= 60 ? '#eab308' : '#ef4444'}">${p.scores[di].toFixed(0)}</div>
+          </div>`).join('')}
+      </div>`;
+    card.onclick = () => {
+      charts.radar?.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+      charts.radar?.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: i });
+    };
+    cardsEl.appendChild(card);
+  });
+}
+
+// ── 图2: Agent 立场对比柱状图（新增） ──
+function renderStanceBars(data) {
+  if (!data || !data.agents?.length) {
+    document.getElementById('stancePlaceholder').classList.remove('hidden');
+    document.getElementById('stanceChart').style.display = 'none';
+    return;
+  }
+
+  charts.stance = echarts.init(document.getElementById('stanceChart'));
+  const series = Object.values(data.stances).map(s => ({
+    name: s.name, type: 'bar', stack: 'total',
+    data: s.data, itemStyle: { color: s.color }, barWidth: 36,
+    emphasis: { focus: 'series' },
+    label: { show: true, position: 'inside', fontSize: 11, fontWeight: 'bold',
+             formatter: p => p.value > 0 ? p.value : '' },
+  }));
+
+  charts.stance.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { bottom: 0, textStyle: { fontSize: 12 } },
+    grid: { left: 80, right: 30, top: 20, bottom: 50 },
+    xAxis: { type: 'category', data: data.agents,
+             axisLabel: { fontSize: 12, fontWeight: 'bold' },
+             axisLine: { lineStyle: { color: '#BFC9C0' } } },
+    yAxis: { type: 'value', name: '次数', minInterval: 1,
+             splitLine: { lineStyle: { color: '#E8EEE9' } } },
+    series,
+  });
+}
+
+// ── 图3: Agent 交互关系气泡图（优化版） ──
+function renderBubble(data) {
+  if (!data || !data.nodes?.length) {
+    document.getElementById('bubblePlaceholder').classList.remove('hidden');
+    document.getElementById('bubbleChart').style.display = 'none';
+    return;
+  }
+
+  const categories = data.nodes.map(n => ({ name: n.display }));
+  const nodes = data.nodes.map((n, i) => ({
+    id: n.name, name: n.display,
+    symbolSize: n.symbolSize, category: i, value: n.word_count,
+    label: { show: true, fontSize: 11, fontWeight: 'bold' },
+    itemStyle: {
+      color: STANCE_COLORS[n.dominant_stance] || '#9ca3af',
+      borderColor: '#fff', borderWidth: 2,
+      opacity: n.had_pass ? 0.7 : 1,
+    },
+    tooltip: {
+      formatter: () => {
+        const stStr = Object.entries(n.stance_distribution || {})
+          .map(([k, v]) => {
+            const labels = {propose:'提案',object:'反对',support:'认可',refine:'修正'};
+            return `${labels[k]||k}: ${v}次`;
+          }).join('<br/>');
+        return `<b>${n.display}</b><br/>` +
+          `发言字数: ${n.word_count}<br/>` +
+          `实际发言: ${n.active_count || '?'}次` +
+          (n.had_pass ? '<br/><span style="color:#22c55e">有 PASS（认可当前状态）</span>' : '') +
+          `<br/><br/>${stStr}`;
+      },
+    },
+  }));
+
+  const maxLink = Math.max(...data.links.map(l => l.value), 1);
+  const links = data.links.map(l => ({
+    source: l.source, target: l.target, value: l.value,
+    lineStyle: { width: 1 + (l.value / maxLink) * 5, curveness: 0.2, color: '#BFC9C0' },
+  }));
+
+  charts.bubble = echarts.init(document.getElementById('bubbleChart'));
+  charts.bubble.setOption({
+    tooltip: { trigger: 'item', confine: true },
+    legend: { data: categories.map(c => c.name), bottom: 0, left: 'center',
+              textStyle: { fontSize: 11 }, type: 'scroll' },
+    series: [{
+      type: 'graph', layout: 'force',
+      data: nodes, links, categories,
+      roam: true, draggable: true,
+      force: { repulsion: 280, gravity: 0.12, edgeLength: [80, 200], layoutAnimation: true },
+      emphasis: { focus: 'adjacency', lineStyle: { width: 6 } },
+      label: { position: 'bottom', distance: 5 },
+    }],
+  });
+}
+
+// ── 图4: 辩论态度流转桑基图（优化版） ──
+function renderSankey(data) {
+  if (!data || !data.nodes?.length || !data.links?.length) {
+    document.getElementById('sankeyPlaceholder').classList.remove('hidden');
+    document.getElementById('sankeyChart').style.display = 'none';
+    return;
+  }
+
+  // 节点着色：按立场关键词
+  const nodeColor = (name) => {
+    if (name === '最终共识') return '#006D40';
+    if (name.includes('反对')) return '#ef4444';
+    if (name.includes('认可')) return '#22c55e';
+    if (name.includes('修正')) return '#a855f7';
+    if (name.includes('提案')) return '#3b82f6';
+    return '#9ca3af';
+  };
+  const nodes = data.nodes.map(n => ({
+    name: n.name,
+    itemStyle: { color: nodeColor(n.name), borderColor: nodeColor(n.name) },
+  }));
+  const nodeNames = new Set(data.nodes.map(n => n.name));
+  const links = data.links.filter(l =>
+    nodeNames.has(l.source) && nodeNames.has(l.target) && l.source !== l.target && l.value > 0
+  );
+
+  charts.sankey = echarts.init(document.getElementById('sankeyChart'));
+  charts.sankey.setOption({
+    tooltip: { trigger: 'item', confine: true },
+    series: [{
+      type: 'sankey', data: nodes, links,
+      orient: 'horizontal', nodeAlign: 'justify', layoutIterations: 32,
+      emphasis: { focus: 'adjacency' },
+      lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.4 },
+      label: { fontSize: 11, color: '#1C1B1B' },
+      nodeWidth: 20, nodeGap: 12,
+    }],
+  });
+}
+
+// ── 图5: 方案演化流桑基图（新增） ──
+function renderProposalFlow(data) {
+  if (!data || !data.nodes?.length || !data.links?.length) {
+    document.getElementById('flowPlaceholder').classList.remove('hidden');
+    document.getElementById('flowChart').style.display = 'none';
+    return;
+  }
+
+  const flowColor = (name) => {
+    if (name.startsWith('最终')) return '#006D40';
+    if (name === '淘汰') return '#d1d5db';
+    if (name.startsWith('辩论')) return '#006688';
+    return '#87512A';  // 初始提案
+  };
+  const nodes = data.nodes.map(n => ({
+    name: n.name,
+    itemStyle: { color: flowColor(n.name), borderColor: flowColor(n.name) },
+  }));
+  const nodeNames = new Set(data.nodes.map(n => n.name));
+  const links = data.links.filter(l =>
+    nodeNames.has(l.source) && nodeNames.has(l.target) && l.source !== l.target
+  );
+
+  charts.flow = echarts.init(document.getElementById('flowChart'));
+  charts.flow.setOption({
+    tooltip: { trigger: 'item', confine: true },
+    series: [{
+      type: 'sankey', data: nodes, links,
+      orient: 'horizontal', nodeAlign: 'justify', layoutIterations: 32,
+      emphasis: { focus: 'adjacency' },
+      lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.35 },
+      label: { fontSize: 12, color: '#1C1B1B', overflow: 'truncate', width: 120 },
+      nodeWidth: 20, nodeGap: 16,
+    }],
+  });
+}
+
+// ── 图6: 工具调用与知识检索 ──
+function renderToolTrace(data) {
+  // 检查是否有真实数据（非全零）
+  const hasRealData = data && data.agents && Object.values(data.agents).some(a => a.tool_count > 0 || a.source_count > 0);
+  if (!hasRealData) {
+    document.getElementById('toolPlaceholder').classList.remove('hidden');
+    document.getElementById('toolBarChart').style.display = 'none';
+    return;
+  }
+  document.getElementById('toolContent').classList.remove('hidden');
+
+  const AGENT_CN = {
+    health: '健康顾问', frugal: '节约顾问', psychology: '心理顾问',
+    host: '主持人', recipe: '食谱专家', shopping: '采购助手',
+  };
+  const TOOL_CN = {
+    query_diet_rules: '饮食禁忌查询', query_nutrition: '营养数据查询',
+    check_sodium_risk: '钠摄入评估', calculate_bmi: 'BMI 计算',
+    get_fridge_inventory: '冰箱库存查询', find_expiring_items: '过期预警',
+    calculate_utilization: '食材利用率', query_nutrition_batch: '批量营养查询',
+    calculate_meal_nutrition: '餐食营养计算',
+  };
+
+  // 柱状图：每个 Agent 的工具调用次数 + 知识库引用数
+  const agentNames = Object.keys(data.agents).filter(a => {
+    const d = data.agents[a];
+    return d.tool_count > 0 || d.source_count > 0;
+  });
+  if (agentNames.length > 0) {
+    charts.toolBar = echarts.init(document.getElementById('toolBarChart'));
+    charts.toolBar.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { bottom: 0, textStyle: { fontSize: 12 } },
+      grid: { left: 80, right: 30, top: 30, bottom: 50 },
+      xAxis: { type: 'category', data: agentNames.map(a => AGENT_CN[a] || a),
+               axisLabel: { fontSize: 12, fontWeight: 'bold' } },
+      yAxis: { type: 'value', name: '次数', minInterval: 1,
+               splitLine: { lineStyle: { color: '#E8EEE9' } } },
+      series: [
+        { name: '工具调用', type: 'bar', barWidth: 28,
+          data: agentNames.map(a => data.agents[a].tool_count),
+          itemStyle: { color: '#006D40' }, label: { show: true, position: 'top', fontSize: 11 } },
+        { name: '知识库引用', type: 'bar', barWidth: 28,
+          data: agentNames.map(a => data.agents[a].source_count),
+          itemStyle: { color: '#006688' }, label: { show: true, position: 'top', fontSize: 11 } },
+      ],
+    });
+  } else {
+    document.getElementById('toolBarChart').style.display = 'none';
+  }
+
+  // 详细卡片
+  const detailsEl = document.getElementById('toolDetails');
+  detailsEl.innerHTML = '';
+
+  for (const [agentId, agentData] of Object.entries(data.agents)) {
+    if (agentData.tool_count === 0 && agentData.source_count === 0) continue;
+    const card = document.createElement('div');
+    card.className = 'p-4 rounded-xl bg-surface-container border border-outline-variant/10';
+
+    let toolHtml = '';
+    if (agentData.tool_calls?.length) {
+      toolHtml = '<div class="mt-2 space-y-1">' +
+        agentData.tool_calls.map(tc => {
+          const toolName = TOOL_CN[tc.tool] || tc.tool;
+          const argsStr = Object.entries(tc.args || {}).map(([k,v]) => `${k}=${v}`).join(', ');
+          return `<div class="flex items-center gap-2 text-xs">
+            <span class="material-symbols-outlined text-primary text-sm">build</span>
+            <span class="font-mono font-semibold text-on-surface">${toolName}</span>
+            <span class="text-slate-400 truncate max-w-[300px]">${argsStr || ''}</span>
+          </div>`;
+        }).join('') + '</div>';
+    }
+
+    let sourceHtml = '';
+    if (agentData.data_sources?.length) {
+      const uniqueSources = [...new Set(agentData.data_sources)];
+      sourceHtml = '<div class="mt-2 flex flex-wrap gap-1.5">' +
+        uniqueSources.map(s =>
+          `<span class="text-xs bg-secondary/10 text-secondary px-2 py-0.5 rounded-full">${s}</span>`
+        ).join('') + '</div>';
+    }
+
+    card.innerHTML = `
+      <div class="flex items-center justify-between mb-1">
+        <span class="font-bold text-on-surface">${AGENT_CN[agentId] || agentId}</span>
+        <div class="flex gap-3 text-xs text-slate-500">
+          <span>工具 <b class="text-primary">${agentData.tool_count}</b> 次</span>
+          <span>知识 <b class="text-secondary">${agentData.source_count}</b> 条</span>
+        </div>
+      </div>
+      ${toolHtml}${sourceHtml}`;
+    detailsEl.appendChild(card);
+  }
+
+  // 总引用来源汇总
+  if (data.summary?.all_sources?.length) {
+    const summaryCard = document.createElement('div');
+    summaryCard.className = 'p-4 rounded-xl bg-primary/5 border border-primary/20';
+    summaryCard.innerHTML = `
+      <div class="font-bold text-on-surface mb-2 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-sm">menu_book</span>
+        全部引用来源（${data.summary.all_sources.length} 个）
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        ${data.summary.all_sources.map(s =>
+          `<span class="text-xs bg-white text-on-surface px-2 py-1 rounded-lg border border-outline-variant/20">${s}</span>`
+        ).join('')}
+      </div>`;
+    detailsEl.appendChild(summaryCard);
+  }
+}
+
+// ── 导出图片 ──
+async function exportAllCharts() {
+  const instances = Object.values(charts).filter(Boolean);
+  if (!instances.length) return;
+
+  const images = instances.map(c =>
+    c.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+  );
+  const loadImg = src => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+  const imgs = (await Promise.all(images.map(loadImg))).filter(Boolean);
+  if (!imgs.length) return;
+
+  const gap = 20;
+  const totalW = Math.max(...imgs.map(i => i.width));
+  const totalH = imgs.reduce((s, i) => s + i.height, 0) + gap * (imgs.length - 1) + 80;
+  const canvas = document.createElement('canvas');
+  canvas.width = totalW; canvas.height = totalH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#F5FAF6';
+  ctx.fillRect(0, 0, totalW, totalH);
+  ctx.fillStyle = '#1C1B1B';
+  ctx.font = 'bold 28px Manrope, sans-serif';
+  ctx.fillText(`FlavorFit 分析仪表盘 #${currentData?.analysis_id || ''}`, 20, 45);
+  ctx.font = '14px Inter, sans-serif';
+  ctx.fillStyle = '#6F796F';
+  ctx.fillText(currentData?.created_at || '', 20, 68);
+
+  let y = 80;
+  imgs.forEach(img => {
+    ctx.drawImage(img, (totalW - img.width) / 2, y);
+    y += img.height + gap;
+  });
+
+  const link = document.createElement('a');
+  link.download = `dashboard-${currentData?.analysis_id || 'export'}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+// ── resize ──
+window.addEventListener('resize', () => {
+  Object.values(charts).forEach(c => c?.resize());
+});
+</script>
+<script src="/static/js/nav.js"></script>
+</body>
+</html>

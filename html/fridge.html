@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>冰箱食材检测</title>
+  <link href="/static/fonts/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+  <link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+  <script src="/static/js/tailwind-config.js"></script>
+  <style>
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .editorial-shadow { box-shadow: 0 40px 80px -20px rgba(0, 109, 64, 0.08); }
+    body { font-family: 'Inter', sans-serif; background-color: #F5FAF6; min-height: 100vh; }
+    h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #83F6B2; border-radius: 3px; }
+    html { scroll-behavior: smooth; }
+    
+    /* old nav CSS removed — nav.js handles navigation */
+  </style>
+</head>
+<body class="text-on-surface min-h-screen">
+  <main style="padding-top: 64px;">
+
+    <!-- 页面标题区 -->
+    <section class="relative overflow-hidden py-14 px-6 lg:px-16">
+      <div class="max-w-7xl mx-auto">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <span class="inline-block py-1 px-3 rounded-full bg-primary-container/30 text-primary text-xs font-bold tracking-widest uppercase mb-6">冰箱食材检测</span>
+            <h1 class="text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95] mb-6">
+              智能识别<br/><span class="text-primary">冰箱食材。</span>
+            </h1>
+            <p class="text-lg text-on-surface-variant max-w-lg leading-relaxed">
+              上传冰箱图片或打开摄像头，实时识别食材并检测保质期状态，根据现有食材智能推荐个性化食谱，减少浪费，吃得更健康。
+            </p>
+          </div>
+          <div class="relative h-64 lg:h-80">
+            <div class="absolute inset-0 bg-gradient-to-tr from-primary/5 to-secondary/5 rounded-[2.5rem] -rotate-2"></div>
+            <div class="relative w-full h-full rounded-[2rem] overflow-hidden editorial-shadow border border-outline-variant/10">
+              <img src="../image/fridge-hero.png" alt="冰箱食材检测" class="w-full h-full object-cover">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主工作区 -->
+    <section class="pb-16 px-6 lg:px-16">
+      <div class="max-w-7xl mx-auto space-y-6">
+
+        <!-- 步骤1：食材识别 -->
+        <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10" id="step1">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <span class="font-headline font-bold text-primary text-sm">1</span>
+            </div>
+            <h2 class="font-headline text-xl font-bold">食材识别</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 左半：上传图片检测 -->
+            <div class="rounded-xl border border-outline-variant/15 bg-surface-container-low/30 p-6">
+              <div class="flex items-center gap-2.5 mb-4">
+                <div class="w-8 h-8 rounded-lg bg-on-surface/8 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-on-surface text-base">upload_file</span>
+                </div>
+                <div>
+                  <h3 class="font-headline text-sm font-bold text-on-surface">上传图片检测</h3>
+                  <p class="text-[10px] text-on-surface-variant">上传食材照片，AI 自动识别</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2 items-center mb-3">
+                <button type="button" onclick="addIngredientGroup()"
+                  class="flex items-center gap-1.5 bg-on-surface text-white px-4 py-2 rounded-full text-xs font-headline font-bold hover:opacity-90 transition-all active:scale-95">
+                  <span class="material-symbols-outlined text-xs">add</span>
+                  添加食材组
+                </button>
+                <div class="flex items-center gap-2">
+                  <label class="text-[10px] text-on-surface-variant">数量</label>
+                  <input id="ingredientGroupCount" type="number" min="1" max="20" value="2"
+                    class="w-14 px-2 py-1.5 rounded-lg bg-surface-container border-0 focus:outline-none focus:ring-2 focus:ring-primary/40 text-xs text-center">
+                  <button type="button" onclick="addIngredientGroups()"
+                    class="flex items-center gap-1.5 bg-primary-container/50 text-primary px-4 py-2 rounded-full text-xs font-headline font-bold hover:bg-primary-container/80 transition-all active:scale-95">
+                    批量添加
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-[10px] text-on-surface-variant mb-4 leading-relaxed">同一个"食材组"里上传多张图片，表示它们属于同一种食材。</p>
+
+              <div id="ingredientGroups" class="flex flex-col gap-3 mb-4 max-h-[280px] overflow-y-auto"></div>
+
+              <button type="button" onclick="detectIngredients()"
+                class="w-full bg-on-surface text-white py-3 rounded-xl font-headline font-bold text-sm hover:opacity-90 transition-all active:scale-95">
+                <span class="material-symbols-outlined text-sm align-middle mr-1">search</span>
+                开始检测
+              </button>
+              <div id="detectionResult" class="mt-3 bg-surface-container p-3 rounded-lg text-xs text-on-surface-variant"></div>
+            </div>
+
+            <!-- 右半：实时识别 -->
+            <div class="rounded-xl border border-primary/15 bg-gradient-to-br from-surface-container-lowest to-primary-container/8 p-6 flex flex-col">
+              <div class="flex items-center gap-2.5 mb-4">
+                <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-primary text-base">videocam</span>
+                </div>
+                <div>
+                  <h3 class="font-headline text-sm font-bold text-on-surface">实时识别</h3>
+                  <p class="text-[10px] text-on-surface-variant">摄像头实时检测食材 + AI 文字识别</p>
+                </div>
+              </div>
+
+              <div class="flex-1 mb-4"></div>
+
+              <button type="button" onclick="openRealtimeVision()"
+                class="w-full flex-1 flex items-center justify-center gap-2 bg-primary text-on-primary rounded-xl font-headline font-bold text-sm hover:brightness-110 transition-all active:scale-95 min-h-[120px]">
+                <span class="material-symbols-outlined text-2xl">videocam</span>
+                启动实时识别
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时识别弹窗 -->
+        <div id="visionModal" class="fixed inset-0 z-[9999] hidden">
+          <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeRealtimeVision()"></div>
+          <div class="absolute inset-4 md:inset-[8%] flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-2xl">
+            <!-- 标题栏 -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/20">
+              <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-primary">videocam</span>
+                <h3 class="font-headline font-bold text-lg">实时食材识别</h3>
+                <span id="visionStatusDot" class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+                <span id="visionStatusText" class="text-xs text-on-surface-variant">未启动</span>
+              </div>
+              <button onclick="closeRealtimeVision()" class="w-9 h-9 rounded-full hover:bg-surface-container flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <!-- 内容区 -->
+            <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+              <!-- 视频区 -->
+              <div class="flex-1 relative bg-black flex items-center justify-center min-h-[240px]">
+                <div id="visionPlaceholder" class="text-center text-white/60">
+                  <span class="material-symbols-outlined text-5xl mb-2 block">photo_camera</span>
+                  <p class="text-sm">点击"开始识别"启动摄像头</p>
+                </div>
+                <video id="visionCamVideo" autoplay playsinline muted class="hidden w-full h-full object-contain"></video>
+                <canvas id="visionBoxCanvas" class="hidden" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></canvas>
+                <img id="visionFeed" class="hidden w-full h-full object-contain" alt="实时画面">
+                <canvas id="visionCanvas" style="display:none;"></canvas>
+              </div>
+              <!-- 右侧识别结果 -->
+              <div class="w-full md:w-[340px] border-t md:border-t-0 md:border-l border-outline-variant/20 flex flex-col">
+                <!-- 标题栏 -->
+                <div class="px-4 py-3 border-b border-outline-variant/10 flex items-center justify-between">
+                  <p class="text-xs font-bold tracking-widest uppercase text-on-surface-variant/70">
+                    <span class="material-symbols-outlined text-xs align-middle">eco</span> 食材识别结果
+                    <span id="visionCardCount" class="ml-1.5 text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-primary-container text-primary">0</span>
+                  </p>
+                  <span id="ocrStatusBadge" class="text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-outline-variant/20 text-on-surface-variant">等待中</span>
+                </div>
+                <!-- 卡片列表 -->
+                <div id="visionCardsList" class="flex-1 overflow-y-auto p-3 space-y-2.5" style="min-height:120px;">
+                  <p class="text-xs text-on-surface-variant/50 text-center py-8">启动摄像头后，识别到的食材将显示在这里</p>
+                </div>
+                <!-- 按钮区 -->
+                <div class="p-3 border-t border-outline-variant/10 space-y-2 mt-auto">
+                  <button id="visionStartBtn" onclick="toggleVision()"
+                    class="w-full flex items-center justify-center gap-2 bg-primary text-on-primary py-2.5 rounded-xl text-sm font-bold hover:brightness-110 transition-all active:scale-95">
+                    <span class="material-symbols-outlined text-base">play_arrow</span>
+                    开始识别
+                  </button>
+                  <button id="captureBtn" onclick="captureForLLM()"
+                    class="w-full flex items-center justify-center gap-2 bg-purple-600 text-white py-2.5 rounded-xl text-sm font-bold hover:brightness-110 transition-all active:scale-95">
+                    <span class="material-symbols-outlined text-base">photo_camera</span>
+                    拍照识别文字（日期/保质期）
+                  </button>
+                  <button onclick="addVisionItemsToFridge()"
+                    class="w-full flex items-center justify-center gap-2 bg-on-surface text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90 transition-all active:scale-95">
+                    <span class="material-symbols-outlined text-base">add_shopping_cart</span>
+                    添加到冰箱
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 步骤2：用户口味信息 -->
+        <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10" id="step2">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <span class="font-headline font-bold text-primary text-sm">2</span>
+            </div>
+            <h2 class="font-headline text-xl font-bold">用户口味信息</h2>
+          </div>
+          <div class="grid md:grid-cols-3 gap-4">
+            <div>
+              <label for="preferredCuisine" class="block text-xs font-bold tracking-widest uppercase text-on-surface-variant/70 mb-2">偏好菜系</label>
+              <select id="preferredCuisine" class="w-full px-4 py-3 rounded-xl bg-surface-container border-0 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm">
+                <option value="" disabled selected>请选择偏好菜系</option>
+                <option value="中餐">中餐</option>
+                <option value="西餐">西餐</option>
+                <option value="日料">日料</option>
+                <option value="韩料">韩料</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div>
+              <label for="dietaryRestrictions" class="block text-xs font-bold tracking-widest uppercase text-on-surface-variant/70 mb-2">饮食禁忌</label>
+              <input type="text" id="dietaryRestrictions" placeholder="如：海鲜、辣、香菜"
+                class="w-full px-4 py-3 rounded-xl bg-surface-container border-0 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm">
+            </div>
+            <div>
+              <label for="cookingSkill" class="block text-xs font-bold tracking-widest uppercase text-on-surface-variant/70 mb-2">烹饪技巧</label>
+              <select id="cookingSkill" class="w-full px-4 py-3 rounded-xl bg-surface-container border-0 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm">
+                <option value="" disabled selected>请选择烹饪技巧</option>
+                <option value="新手">新手</option>
+                <option value="入门">入门</option>
+                <option value="熟练">熟练</option>
+                <option value="专业">专业</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 步骤3：食材识别结果 -->
+        <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10" id="step3">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <span class="font-headline font-bold text-primary text-sm">3</span>
+            </div>
+            <h2 class="font-headline text-xl font-bold">食材识别结果</h2>
+          </div>
+
+          <!-- 状态提醒 -->
+          <div class="ingredients-alerts hidden mb-6 space-y-3" id="ingredientsAlerts">
+            <p class="text-xs font-bold tracking-widest uppercase text-on-surface-variant/70 mb-3">食材状态提醒</p>
+            <div class="alert expired-alert hidden bg-red-50 border-l-4 border-red-400 p-4 rounded-xl">
+              <p class="text-sm"><strong class="text-red-600">已过期食材：</strong><span id="expiredIngredients"></span></p>
+            </div>
+            <div class="alert expiring-alert hidden bg-amber-50 border-l-4 border-amber-400 p-4 rounded-xl">
+              <p class="text-sm"><strong class="text-amber-600">即将过期：</strong><span id="expiringIngredients"></span></p>
+            </div>
+            <div class="alert fresh-alert hidden bg-green-50 border-l-4 border-green-400 p-4 rounded-xl">
+              <p class="text-sm"><strong class="text-green-600">新鲜食材：</strong><span id="freshIngredients"></span></p>
+            </div>
+          </div>
+
+          <div class="ingredients-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="ingredientsGrid"></div>
+
+          <!-- 待补录食材的统一保存按钮（只有存在 pending 项目时显示） -->
+          <div id="pendingIngredientsBar" class="hidden mt-6 flex items-center justify-between gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-sm text-amber-800 leading-relaxed">
+              <span class="font-bold">⏳ 有 <span id="pendingIngredientsCount">0</span> 项食材待补录数据</span>
+              <br/><span class="text-xs text-amber-700/80">默认生产日期为今天，AI 正在估算保质期。请确认或修改后保存到冰箱。</span>
+            </div>
+            <button type="button" onclick="confirmSavePendingIngredients()"
+              class="flex-shrink-0 bg-primary text-on-primary px-5 py-2.5 rounded-xl text-sm font-bold hover:brightness-110 transition-all active:scale-95 flex items-center gap-2">
+              <span class="material-symbols-outlined" style="font-size:16px;">save</span>
+              确认保存到冰箱
+            </button>
+          </div>
+        </div>
+
+        <!-- 步骤4：个性化食谱推荐 -->
+        <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10" id="step4">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <span class="font-headline font-bold text-primary text-sm">4</span>
+            </div>
+            <h2 class="font-headline text-xl font-bold">个性化食谱推荐</h2>
+          </div>
+          <button onclick="generateRecipes()"
+            class="w-full bg-primary text-on-primary py-3.5 rounded-xl font-headline font-bold hover:brightness-105 transition-all active:scale-95 mb-6">
+            生成食谱
+          </button>
+          <div class="recipes-grid grid grid-cols-1 md:grid-cols-2 gap-6" id="recipesGrid"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 过期食材提醒弹窗 -->
+  <div id="expirationModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-surface-container-lowest rounded-xl p-8 max-w-md w-full mx-4 editorial-shadow">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="material-symbols-outlined text-amber-500" style="font-variation-settings:'FILL' 1;">warning</span>
+        <h3 class="font-headline text-lg font-bold">食材过期提醒</h3>
+      </div>
+      <p id="modalMessage" class="text-on-surface-variant text-sm leading-relaxed mb-6"></p>
+      <div id="emailSection" class="hidden mb-4 p-4 bg-green-50 rounded-xl border border-green-200">
+        <p class="text-sm text-green-800 mb-3">
+          <span class="material-symbols-outlined text-sm align-middle" style="font-variation-settings:'FILL' 1;">mail</span>
+          已绑定邮箱：<span id="modalEmail" class="font-semibold"></span>
+        </p>
+        <button type="button" id="sendEmailBtn"
+          class="w-full bg-primary text-on-primary py-2.5 rounded-xl text-sm font-headline font-bold hover:brightness-105 transition-all active:scale-95">
+          发送邮件提醒
+        </button>
+      </div>
+      <div id="noEmailSection" class="hidden mb-4 p-4 bg-amber-50 rounded-xl border border-amber-200">
+        <p class="text-sm text-amber-800 mb-2">
+          <span class="material-symbols-outlined text-sm align-middle" style="font-variation-settings:'FILL' 1;">warning</span>
+          您尚未绑定邮箱，无法发送邮件提醒
+        </p>
+        <a href="home.html" style="color: #059669; font-size: 14px;">前往个人中心绑定邮箱 →</a>
+      </div>
+      <div id="emailResult" class="hidden mb-4 p-3 rounded-xl text-sm"></div>
+      <button type="button" id="modalConfirm"
+        class="w-full bg-primary text-on-primary py-3 rounded-xl font-headline font-bold hover:brightness-105 transition-all active:scale-95">
+        我知道了
+      </button>
+    </div>
+  </div>
+
+  <!-- 页脚 -->
+  <footer class="bg-surface-container-low border-t border-outline-variant/10 py-12 px-6 lg:px-16">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-8">
+      <div class="max-w-xs">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary text-sm" style="font-variation-settings:'FILL' 1;">nutrition</span>
+          </div>
+          <span class="font-headline font-bold text-primary">智能冰箱饮食管理</span>
+        </div>
+        <p class="text-sm text-on-surface-variant leading-relaxed">利用 AI 技术，为您提供个性化的科学饮食管理方案。</p>
+      </div>
+      <!-- 多智能体入口 -->
+      <div class="w-full md:w-auto" style="flex:1.5;">
+        <div class="rounded-2xl border border-primary/15 bg-gradient-to-br from-surface-container-lowest to-primary-container/10 p-6 relative overflow-hidden">
+          <!-- 装饰背景 -->
+          <div style="position:absolute;top:-20px;right:-20px;width:100px;height:100px;background:radial-gradient(circle,rgba(0,109,64,0.06) 0%,transparent 70%);border-radius:50%;"></div>
+          <!-- 标题行 -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-base" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+              </div>
+              <div>
+                <span class="font-headline text-sm font-bold text-on-surface">多智能体系统</span>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <span style="width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                  <span class="text-[10px] text-on-surface-variant/60">MULTI-AGENT</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 智能体标签 -->
+          <div class="grid grid-cols-3 gap-1.5 mb-4">
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🏥</span><span class="text-on-surface-variant font-medium">健康</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🍳</span><span class="text-on-surface-variant font-medium">食谱</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🛒</span><span class="text-on-surface-variant font-medium">购物</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🧠</span><span class="text-on-surface-variant font-medium">心理</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💰</span><span class="text-on-surface-variant font-medium">节俭</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💬</span><span class="text-on-surface-variant font-medium">对话</span>
+            </div>
+          </div>
+          <p class="text-xs text-on-surface-variant leading-relaxed mb-4">想看更多信息？想问更多问题？快来多智能体一探究竟！</p>
+          <a href="agent-home.html" class="flex items-center justify-center gap-2 w-full bg-primary text-on-primary text-xs font-bold py-2.5 rounded-xl hover:brightness-110 transition-all shadow-sm shadow-primary/20">
+            进入多智能体
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-10 text-sm">
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">功能</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="fridge.html" class="hover:text-primary transition-colors">冰箱健康管理</a></li>
+            <li><a href="index.html" class="hover:text-primary transition-colors">食物营养分析</a></li>
+            <li><a href="nutrition-report.html" class="hover:text-primary transition-colors">营养报告</a></li>
+            <li><a href="science.html" class="hover:text-primary transition-colors">健康科普</a></li>
+            <li><a href="comment.html" class="hover:text-primary transition-colors">留言板</a></li>
+                        <li><a href="agent-home.html" class="hover:text-primary transition-colors">多智能体</a></li>
+          </ul>
+        </div>
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">系统</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="home.html" class="hover:text-primary transition-colors">首页</a></li>
+            <li><a href="home.html#features" class="hover:text-primary transition-colors">核心功能</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto mt-10 pt-6 border-t border-outline-variant/10">
+      <span class="text-xs text-on-surface-variant/50">© 2026 AI饮食管理系统. 保留所有权利.</span>
+    </div>
+  </footer>
+
+    <script>
+        // 页面加载时检查邮箱
+        window.onload = function() {
+            // 从sessionStorage读取邮箱（仅在当前会话有效）
+            const userEmail = sessionStorage.getItem("food_ai_user_email");
+            
+            if (!userEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) {
+                alert("请先在首页输入邮箱，否则无法发送过期提醒邮件");
+            }
+        };
+
+    // 全局变量
+    let detectedIngredients = [];
+
+    // 取本地"今天" YYYY-MM-DD（与实时识别共用一份逻辑）
+    function _todayStrIng() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    // 把后端返回的原始食材对象处理为前端使用的对象：
+    // - OCR 同时给出 productionDate + expirationDate → 自动反推 shelfLife，标记 _pending=false（可立即入库）
+    // - 缺数据 → 默认 productionDate=今天 + _pdSource='default' + _pending=true，等 AI 估算 + 用户确认
+    function _processNewIngredient(ing) {
+      if (!ing || !ing.name) return ing;
+      const today = _todayStrIng();
+      const hasOcrPd  = !!(ing.productionDate);
+      const hasOcrExp = !!(ing.expirationDate);
+      let shelfLife = ing.shelfLife || '';
+      // OCR 给了起止日期就反推天数
+      if (!shelfLife && hasOcrPd && hasOcrExp) {
+        try {
+          const pd  = new Date(ing.productionDate);
+          const exp = new Date(ing.expirationDate);
+          if (!isNaN(pd) && !isNaN(exp)) {
+            const days = Math.round((exp - pd) / 86400000);
+            if (days > 0) shelfLife = `${days}天`;
+          }
+        } catch (e) {}
+      }
+      // 双数据齐全 → 直接 ready
+      if (hasOcrPd && shelfLife) {
+        return Object.assign({}, ing, {
+          category: ing.category || '未分类',
+          shelfLife: shelfLife,
+          expirationDate: ing.expirationDate || _calcExpirationDate(ing.productionDate, shelfLife) || '',
+          _pdSource: 'ocr',
+          _pdIsDefault: false,
+          _pending: false,
+          _committed: false,
+        });
+      }
+      // 否则进入 pending 状态
+      const pd = ing.productionDate || today;
+      return Object.assign({}, ing, {
+        category: ing.category || '未分类',
+        productionDate: pd,
+        _pdSource: hasOcrPd ? 'ocr' : 'default',
+        _pdIsDefault: !hasOcrPd,
+        shelfLife: shelfLife || '',
+        expirationDate: ing.expirationDate || (shelfLife ? (_calcExpirationDate(pd, shelfLife) || '') : ''),
+        _pending: true,
+        _committed: false,
+        _estimating: !shelfLife,
+        _estimateFailed: false,
+      });
+    }
+
+    // 异步调用豆包估算 pending 项的保质期；完成后写回 detectedIngredients 并重渲染
+    async function _estimateShelfLifeForIngredient(name) {
+      const ing = detectedIngredients.find(i => i.name === name);
+      if (!ing || ing.shelfLife || ing._committed) return;
+      ing._estimating = true;
+      ing._estimateFailed = false;
+      try {
+        const r = await fetch(`/api/vision/estimate_shelf_life`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: ing.name, category: ing.category || '' })
+        });
+        const d = await r.json();
+        const cur = detectedIngredients.find(i => i.name === name);
+        if (!cur) return;
+        cur._estimating = false;
+        if (d && d.ok && d.shelf_life_days) {
+          cur.shelfLife = `${d.shelf_life_days}天`;
+          cur._estimateFailed = false;
+          if (cur.productionDate) {
+            cur.expirationDate = _calcExpirationDate(cur.productionDate, cur.shelfLife) || '';
+          }
+        } else {
+          cur._estimateFailed = true;
+        }
+        displayIngredients(detectedIngredients);
+      } catch (e) {
+        const cur = detectedIngredients.find(i => i.name === name);
+        if (cur) { cur._estimating = false; cur._estimateFailed = true; displayIngredients(detectedIngredients); }
+      }
+    }
+
+    // 用户在 step3 卡片输入框里改了生产日期 → 同步回 detectedIngredients
+    window._setIngredientPd = function (idx, value) {
+      const ing = detectedIngredients[idx];
+      if (!ing) return;
+      ing.productionDate = value || '';
+      ing._pdIsDefault = false;
+      ing._pdSource = 'user';
+      const hint = document.getElementById(`ing_pd_hint_${idx}`);
+      if (hint) hint.style.display = 'none';
+      if (ing.productionDate && ing.shelfLife) {
+        ing.expirationDate = _calcExpirationDate(ing.productionDate, ing.shelfLife) || '';
+      } else {
+        ing.expirationDate = '';
+      }
+      const expEl = document.getElementById(`ing_exp_${idx}`);
+      if (expEl) expEl.textContent = ing.expirationDate || '未知';
+    };
+
+    // 重试 AI 估算（点击卡片上的"重试"按钮）
+    window._retryEstimateIngredient = function (name) {
+      const ing = detectedIngredients.find(i => i.name === name);
+      if (!ing) return;
+      ing._estimateFailed = false;
+      _estimateShelfLifeForIngredient(name);
+    };
+
+    // 用户点击"确认保存到冰箱"：把所有已就绪的 pending 项一次性写入后端 / FFStore
+    window.confirmSavePendingIngredients = function () {
+      const pending = detectedIngredients.filter(i => i._pending && !i._committed);
+      if (pending.length === 0) {
+        alert('当前没有需要保存的待处理食材');
+        return;
+      }
+      const stillEstimating = pending.filter(i => !i.shelfLife && i._estimating);
+      if (stillEstimating.length > 0) {
+        alert('AI 还在估算保质期，请稍候再试：' + stillEstimating.map(i => i.name).join('、'));
+        return;
+      }
+      const missingPd = pending.filter(i => !i.productionDate);
+      if (missingPd.length > 0) {
+        alert('请输入食材的生产日期：' + missingPd.map(i => i.name).join('、'));
+        return;
+      }
+      const missingSl = pending.filter(i => !i.shelfLife);
+      if (missingSl.length > 0) {
+        alert('以下食材保质期缺失（可点击重试 AI 估算）：' + missingSl.map(i => i.name).join('、'));
+        return;
+      }
+      // 全部齐全：标记为 committed → 同步到后端 / FFStore
+      pending.forEach(i => { i._committed = true; i._pending = false; });
+      _syncToBackend(pending);
+      displayIngredients(detectedIngredients);
+    };
+
+    // 把新识别到的食材合并进 detectedIngredients：按名称去重，已存在的保留旧值不覆盖
+    // 用于保证用户在本页面内多次上传/实时识别的结果不会互相覆盖
+    // 第二个参数 alertScope 传给 displayIngredients：过期弹窗/邮件只对本次新增项目触发
+    // 返回值：本次实际新增的食材数组（dedupe 后），方便调用方做后续同步
+    function _mergeIntoDetected(newItems) {
+      if (!Array.isArray(newItems) || newItems.length === 0) return [];
+      const existingNames = new Set(detectedIngredients.map(i => (i && i.name) || ''));
+      const actuallyAdded = [];
+      newItems.forEach(it => {
+        if (it && it.name && !existingNames.has(it.name)) {
+          detectedIngredients.push(it);
+          existingNames.add(it.name);
+          actuallyAdded.push(it);
+        }
+      });
+      displayIngredients(detectedIngredients, actuallyAdded);
+      return actuallyAdded;
+    }
+    let ingredientGroups = [];
+    let nextGroupId = 0;
+
+    function addIngredientGroup() {
+      const container = document.getElementById('ingredientGroups');
+      const groupId = nextGroupId++;
+      const displayNumber = container.children.length + 1;
+
+      const groupEl = document.createElement('div');
+      groupEl.className = 'bg-surface-container rounded-xl p-5';
+
+      groupEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+          <div style="font-family: Manrope, sans-serif; font-weight: 700; color: #1C1B1B;">食材组 ${displayNumber}</div>
+          <div style="color:#6F796F; font-size:12px;">同组多张图属于同一种食材</div>
+        </div>
+        <div style="margin-bottom: 10px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <button type="button" onclick="triggerGroupFileInput(${groupId})"
+              style="background:#1C1B1B; color:#fff; border:none; border-radius:999px; padding:8px 16px; font-size:13px; font-weight:700; cursor:pointer; font-family: Manrope, sans-serif;">
+              选择/追加图片
+            </button>
+            <input id="groupFileInput_${groupId}" type="file" accept="image/*" multiple style="display:none;">
+            <div style="color:#6F796F; font-size:13px;" id="groupFileName_${groupId}">未选择图片</div>
+          </div>
+        </div>
+        <div id="groupPreview_${groupId}" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-start; margin-bottom: 10px;"></div>
+        <div style="text-align: right;">
+          <button type="button" onclick="removeIngredientGroup(${groupId})"
+            style="background:transparent; color:#6F796F; border:1px solid #BFC9C0; border-radius:999px; padding:6px 14px; font-size:12px; font-weight:600; cursor:pointer; font-family: Manrope, sans-serif;">
+            删除该组
+          </button>
+        </div>
+      `;
+
+      container.appendChild(groupEl);
+
+      const input = groupEl.querySelector(`#groupFileInput_${groupId}`);
+      const nameEl = groupEl.querySelector(`#groupFileName_${groupId}`);
+      const previewEl = groupEl.querySelector(`#groupPreview_${groupId}`);
+
+      ingredientGroups.push({ id: groupId, files: [], input, nameEl, previewEl, groupEl, deleted: false });
+
+      input.addEventListener('change', function(e) {
+        const group = ingredientGroups.find(g => g && g.id === groupId);
+        if (!group || group.deleted) return;
+        const newFiles = Array.from(e.target.files || []);
+        const existing = group.files || [];
+        const signatures = new Set(existing.map(f => `${f.name}_${f.size}_${f.lastModified}`));
+        const merged = existing.slice();
+        newFiles.forEach(f => {
+          const sig = `${f.name}_${f.size}_${f.lastModified}`;
+          if (!signatures.has(sig)) { signatures.add(sig); merged.push(f); }
+        });
+        group.files = merged;
+        nameEl.textContent = merged.length > 0 ? `已选择 ${merged.length} 张图片` : '未选择图片';
+        renderGroupPreview(groupId);
+      });
+
+      renderGroupPreview(groupId);
+    }
+
+    function addIngredientGroups() {
+      const countEl = document.getElementById('ingredientGroupCount');
+      let count = parseInt(countEl ? countEl.value : 1, 10);
+      if (Number.isNaN(count) || count < 1) count = 1;
+      if (count > 20) count = 20;
+      for (let i = 0; i < count; i++) addIngredientGroup();
+    }
+
+    function triggerGroupFileInput(groupId) {
+      const group = ingredientGroups.find(g => g && g.id === groupId);
+      if (!group || group.deleted) return;
+      try { group.input.click(); } catch (e) {}
+    }
+
+    function renderGroupPreview(groupIndex) {
+      const group = ingredientGroups.find(g => g && g.id === groupIndex);
+      if (!group || group.deleted) return;
+      group.previewEl.innerHTML = '';
+      group.files.forEach((file, imageIndex) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const previewItem = document.createElement('div');
+          previewItem.style.cssText = 'position: relative; margin: 0;';
+          previewItem.innerHTML = `
+            <img src="${e.target.result}" alt="预览图 ${imageIndex + 1}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 12px;">
+            <span onclick="removeGroupImage(${group.id}, ${imageIndex})" style="position: absolute; top: -6px; right: -6px; background: #ba1a1a; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; font-weight: bold;">✕</span>
+          `;
+          group.previewEl.appendChild(previewItem);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function removeIngredientGroup(groupIndex) {
+      const group = ingredientGroups.find(g => g && g.id === groupIndex);
+      if (!group || group.deleted) return;
+      group.deleted = true;
+      try { if (group.groupEl && group.groupEl.parentNode) group.groupEl.parentNode.removeChild(group.groupEl); } catch (e) {}
+    }
+
+    function removeGroupImage(groupIndex, imageIndex) {
+      const group = ingredientGroups.find(g => g && g.id === groupIndex);
+      if (!group || group.deleted) return;
+      group.files.splice(imageIndex, 1);
+      const dt = new DataTransfer();
+      group.files.forEach(f => dt.items.add(f));
+      group.input.files = dt.files;
+      group.nameEl.textContent = group.files.length > 0 ? `已选择 ${group.files.length} 张图片` : '未选择图片';
+      renderGroupPreview(group.id);
+    }
+
+    async function detectIngredients() {
+      const activeGroups = ingredientGroups.filter(g => g && !g.deleted && (g.files || []).length > 0);
+      if (activeGroups.length === 0) {
+        document.getElementById('detectionResult').textContent = "错误：请上传冰箱图片！";
+        return;
+      }
+      try {
+        const detectionResult = document.getElementById('detectionResult');
+        detectionResult.textContent = '正在检测食材，请稍候...';
+        // 不再清空 ingredientsGrid / recipesGrid：保留之前已识别到的内容
+        // 检测完成后通过 _mergeIntoDetected 追加新食材，已有的不覆盖
+
+        const formData = new FormData();
+        activeGroups.forEach((group, sequentialIndex) => {
+          (group.files || []).forEach((file, imageIndex) => {
+            formData.append(`fridge_group_${sequentialIndex}_image_${imageIndex}`, file);
+          });
+        });
+
+        const response = await fetch("/api/detect_fridge_ingredients", { method: "POST", body: formData });
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        // 与实时识别一致的处理：缺生产日期默认今天，缺保质期 AI 估算，由用户最终确认
+        const processed = (data.ingredients || []).map(_processNewIngredient);
+        const added = _mergeIntoDetected(processed);
+        detectionResult.textContent = added.length > 0
+          ? `食材检测完成！本次新增 ${added.length} 种`
+          : "食材检测完成（未发现新食材）";
+        // 只把"OCR 已完整"的项立即同步到后端 / 分区地图
+        const readyToSync = added.filter(it => !it._pending);
+        if (readyToSync.length > 0) {
+          _syncToBackend(readyToSync);
+          // OCR 完整的项标记为已提交，避免后续被"确认保存"按钮再次同步
+          readyToSync.forEach(it => { it._committed = true; });
+        }
+        // 给 pending 项后台触发豆包保质期估算
+        added.filter(it => it._pending && !it.shelfLife && !it._estimating)
+             .forEach(it => _estimateShelfLifeForIngredient(it.name));
+      } catch (error) {
+        document.getElementById('detectionResult').textContent = `检测失败：${error.message}`;
+      }
+    }
+
+    function displayIngredients(ingredients, alertScope) {
+      const ingredientsGrid = document.getElementById('ingredientsGrid');
+      ingredientsGrid.innerHTML = '';
+
+      if (!ingredients || !Array.isArray(ingredients) || ingredients.length === 0) {
+        ingredientsGrid.innerHTML = '<p class="text-center py-10 text-on-surface-variant col-span-full">未识别到食材，请上传清晰的冰箱图片</p>';
+        return;
+      }
+
+      // 全量分桶（用于卡片渲染 + 三色提醒栏）
+      const expiredIngredients = [], expiringIngredients = [], freshIngredients = [];
+      const expiredIngredientsWithInfo = [], expiringIngredientsWithInfo = [];
+
+      // 仅"本次新加入"的过期/即将过期项（用于弹窗+邮件，避免对历史食材重复提醒）
+      // alertScope 未传时，回退为全量（首次加载/无累积场景下行为不变）
+      const alertItems = Array.isArray(alertScope) ? alertScope : ingredients;
+      const alertNameSet = new Set((alertItems || []).map(i => (i && i.name) || ''));
+      const newExpiredNames = [], newExpiringNames = [];
+      const newExpiredWithInfo = [], newExpiringWithInfo = [];
+
+      ingredients.forEach(ingredient => {
+        const name = ingredient.name || '未知食材';
+        let expirationInfo = '';
+        let status = 'fresh';
+
+        // 如果没有截止日期但有生产日期+保质期，自动计算
+        if (!ingredient.expirationDate && ingredient.productionDate && ingredient.shelfLife) {
+          ingredient.expirationDate = _calcExpirationDate(ingredient.productionDate, ingredient.shelfLife);
+        }
+
+        if (ingredient.expirationDate) {
+            const expDate = new Date(ingredient.expirationDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            expDate.setHours(0, 0, 0, 0);
+            const diffTime = expDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                expirationInfo = `已过期 ${Math.abs(diffDays)} 天`;
+                status = 'expired';
+            } else if (diffDays === 0) {
+                expirationInfo = '今天过期';
+                status = 'expiring';
+            } else if (diffDays <= 5) {
+                expirationInfo = `还有 ${diffDays} 天过期`;
+                status = 'expiring';
+            } else {
+                expirationInfo = `还有 ${diffDays} 天过期`;
+                status = 'fresh';
+            }
+        }
+
+        // 把计算出的状态写回，供下方卡片渲染使用
+        ingredient.status = status;
+
+        const isInAlertScope = alertNameSet.has(name);
+        switch(status) {
+          case 'expired':
+            expiredIngredients.push(name);
+            expiredIngredientsWithInfo.push(`${name} (${expirationInfo})`);
+            if (isInAlertScope) {
+              newExpiredNames.push(name);
+              newExpiredWithInfo.push(`${name} (${expirationInfo})`);
+            }
+            break;
+          case 'expiring':
+            expiringIngredients.push(name);
+            expiringIngredientsWithInfo.push(`${name} (${expirationInfo})`);
+            if (isInAlertScope) {
+              newExpiringNames.push(name);
+              newExpiringWithInfo.push(`${name} (${expirationInfo})`);
+            }
+            break;
+          default: freshIngredients.push(name);
+        }
+      });
+
+      const ingredientsAlerts = document.getElementById('ingredientsAlerts');
+      const expiredAlert = document.querySelector('.expired-alert');
+      const expiringAlert = document.querySelector('.expiring-alert');
+      const freshAlert = document.querySelector('.fresh-alert');
+
+      document.getElementById('expiredIngredients').textContent = expiredIngredients.join('、') || '无';
+      document.getElementById('expiringIngredients').textContent = expiringIngredients.join('、') || '无';
+      document.getElementById('freshIngredients').textContent = freshIngredients.join('、') || '无';
+
+      expiredAlert.classList.toggle('hidden', expiredIngredients.length === 0);
+      expiringAlert.classList.toggle('hidden', expiringIngredients.length === 0);
+      freshAlert.classList.toggle('hidden', freshIngredients.length === 0);
+
+      if (expiredIngredients.length > 0 || expiringIngredients.length > 0 || freshIngredients.length > 0) {
+        ingredientsAlerts.classList.remove('hidden');
+      }
+
+      // 过期弹窗 + 自动邮件：只对本次新加入的项目触发，避免对历史食材重复提醒
+      if (newExpiredNames.length > 0 || newExpiringNames.length > 0) {
+        showExpirationModal(newExpiredNames, newExpiringNames, newExpiredWithInfo, newExpiringWithInfo);
+      }
+
+      ingredients.forEach(ingredient => {
+        // 卡片渲染前也做一次截止日期补算
+        if (!ingredient.expirationDate && ingredient.productionDate && ingredient.shelfLife) {
+          ingredient.expirationDate = _calcExpirationDate(ingredient.productionDate, ingredient.shelfLife);
+        }
+
+        const statusConfig = {
+          expired: { text: '已过期', bg: 'bg-red-50', badge: 'bg-red-100 text-red-700', border: 'border-l-4 border-red-400' },
+          expiring: { text: '即将过期', bg: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700', border: 'border-l-4 border-amber-400' },
+          fresh: { text: '新鲜', bg: 'bg-green-50', badge: 'bg-green-100 text-green-700', border: 'border-l-4 border-green-400' },
+        };
+        const cfg = statusConfig[ingredient.status] || statusConfig.fresh;
+
+        let expirationInfo = '';
+        if (ingredient.expirationDate) {
+            const expDate = new Date(ingredient.expirationDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            expDate.setHours(0, 0, 0, 0);
+            const diffTime = expDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                expirationInfo = `已过期 ${Math.abs(diffDays)} 天`;
+            } else if (diffDays === 0) {
+                expirationInfo = '今天过期';
+            } else if (diffDays <= 5) {
+                expirationInfo = `还有 ${diffDays} 天过期`;
+            } else {
+                expirationInfo = `还有 ${diffDays} 天过期`;
+            }
+        }
+
+        const card = document.createElement('div');
+        const idx = ingredients.indexOf(ingredient);
+        const isPending = ingredient._pending && !ingredient._committed;
+        card.className = `${cfg.bg} ${cfg.border} p-4 rounded-xl transition-all duration-200 hover:-translate-y-1 cursor-default`;
+
+        // pending 模式（与实时识别一致）：编辑生产日期 + 显示 AI 估算保质期状态
+        if (isPending) {
+          const pdValue = ingredient.productionDate || '';
+          const pdInputHtml = `<input type="date" value="${pdValue}"
+            oninput="window._setIngredientPd(${idx}, this.value)"
+            style="font-size:12px;padding:3px 6px;border:1px solid ${pdValue?'#cbd5e1':'#fca5a5'};border-radius:4px;width:100%;background:${pdValue?'#fff':'#fef2f2'};margin-top:2px;" />`;
+          let slHtml;
+          if (ingredient.shelfLife) {
+            slHtml = `<span style="color:#15803d;font-weight:600;">${ingredient.shelfLife}</span>`;
+          } else if (ingredient._estimating) {
+            slHtml = `<span style="color:#94a3b8;">AI 估算中...</span>`;
+          } else if (ingredient._estimateFailed) {
+            slHtml = `<button type="button" onclick="window._retryEstimateIngredient('${String(ingredient.name).replace(/'/g,"\\'")}')" style="color:#dc2626;text-decoration:underline;background:none;border:none;cursor:pointer;padding:0;font-size:12px;">估算失败 · 重试</button>`;
+          } else {
+            slHtml = `<span style="color:#94a3b8;">等待估算</span>`;
+          }
+          const pendingBadge = '<span class="bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">⏳ 待保存</span>';
+          card.innerHTML = `
+            <p style="font-family: Manrope, sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 8px;">${ingredient.name || '未知食材'}</p>
+            <div style="font-size: 12px; color: #6F796F; margin-bottom: 6px;">
+              <div style="margin-bottom:4px;"><span>生产日期 <span style="color:#dc2626;">*</span></span>${pdInputHtml}
+                <div id="ing_pd_hint_${idx}" style="font-size:10px;color:#92400e;margin-top:2px;${ingredient._pdIsDefault?'':'display:none;'}">⚠ 默认为今天，请确认或修改后再保存</div>
+              </div>
+              <div style="margin-bottom:4px;"><span>保质期：</span>${slHtml}</div>
+              <div><span>截止日期：</span><b id="ing_exp_${idx}">${ingredient.expirationDate || '未知'}</b></div>
+            </div>
+            ${pendingBadge}
+          `;
+        } else {
+          card.innerHTML = `
+            <p style="font-family: Manrope, sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 8px;">${ingredient.name || '未知食材'}</p>
+            <p style="font-size: 13px; color: #6F796F; margin-bottom: 3px;">生产日期：${ingredient.productionDate || '未知'}</p>
+            ${ingredient.shelfLife ? `<p style="font-size: 13px; color: #6F796F; margin-bottom: 3px;">保质期：${ingredient.shelfLife}</p>` : ''}
+            <p style="font-size: 13px; color: #6F796F; margin-bottom: 3px;">截止日期：${ingredient.expirationDate || '未知'}</p>
+            <p style="font-size: 13px; color: #6F796F; margin-bottom: 10px;">${expirationInfo || '保质期信息未知'}</p>
+            <span class="${cfg.badge} text-xs font-bold px-3 py-1 rounded-full">${cfg.text}</span>
+          `;
+        }
+        ingredientsGrid.appendChild(card);
+      });
+
+      // 控制底部"待保存食材"提示栏
+      const pendingItems = ingredients.filter(i => i._pending && !i._committed);
+      const bar = document.getElementById('pendingIngredientsBar');
+      const cnt = document.getElementById('pendingIngredientsCount');
+      if (bar && cnt) {
+        if (pendingItems.length > 0) {
+          bar.classList.remove('hidden');
+          cnt.textContent = pendingItems.length;
+        } else {
+          bar.classList.add('hidden');
+        }
+      }
+    }
+
+    // 显示过期食材提醒弹窗
+    function showExpirationModal(expiredIngredients, expiringIngredients, expiredIngredientsWithInfo, expiringIngredientsWithInfo) {
+        const modal = document.getElementById('expirationModal');
+        const message = document.getElementById('modalMessage');
+        let alertMessage = '';
+
+        if (expiredIngredients.length > 0) {
+            alertMessage += `您的冰箱中有 ${expiredIngredients.length} 种食材已经过期：${expiredIngredients.join('、')}。请及时处理这些食材，避免食用后对健康造成影响。\n\n`;
+        }
+
+        if (expiringIngredients.length > 0) {
+            alertMessage += `您的冰箱中有 ${expiringIngredients.length} 种食材即将过期：${expiringIngredients.join('、')}。建议尽快食用这些食材，以免造成浪费。`;
+        }
+
+        message.textContent = alertMessage;
+        
+        const emailSection = document.getElementById('emailSection');
+        const noEmailSection = document.getElementById('noEmailSection');
+        const modalEmail = document.getElementById('modalEmail');
+        const emailResult = document.getElementById('emailResult');
+        const sendEmailBtn = document.getElementById('sendEmailBtn');
+        
+        emailResult.style.display = 'none';
+        
+        // 从sessionStorage读取邮箱（仅在当前会话有效）
+        const userEmail = sessionStorage.getItem("food_ai_user_email");
+        
+        if (userEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) {
+            emailSection.style.display = 'block';
+            noEmailSection.style.display = 'none';
+            modalEmail.textContent = userEmail.replace(/(.{2}).*(@.*)/, '$1***$2');
+            
+            sendEmailBtn.onclick = async function() {
+                sendEmailBtn.disabled = true;
+                sendEmailBtn.textContent = '发送中...';
+                emailResult.style.display = 'block';
+                emailResult.style.background = '#e0f2fe';
+                emailResult.style.color = '#0369a1';
+                emailResult.textContent = '正在发送邮件提醒...';
+                
+                try {
+                    const response = await fetch("/api/send_expiration_alert", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            email: userEmail,
+                            expired_ingredients: expiredIngredientsWithInfo || [],
+                            expiring_ingredients: expiringIngredientsWithInfo || []
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        emailResult.style.background = '#dcfce7';
+                        emailResult.style.color = '#166534';
+                        emailResult.textContent = '✅ ' + result.message;
+                    } else {
+                        emailResult.style.background = '#fee2e2';
+                        emailResult.style.color = '#991b1b';
+                        emailResult.textContent = '❌ ' + result.message;
+                    }
+                } catch (error) {
+                    emailResult.style.background = '#fee2e2';
+                    emailResult.style.color = '#991b1b';
+                    emailResult.textContent = '❌ 发送失败：' + error.message;
+                }
+                
+                sendEmailBtn.disabled = false;
+                sendEmailBtn.textContent = '发送邮件提醒';
+            };
+            
+            // 自动发送邮件提醒
+            if (userEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) {
+                sendEmailBtn.disabled = true;
+                sendEmailBtn.textContent = '自动发送中...';
+                emailResult.style.display = 'block';
+                emailResult.style.background = '#e0f2fe';
+                emailResult.style.color = '#0369a1';
+                emailResult.textContent = '正在自动发送邮件提醒...';
+                
+                fetch("/api/send_expiration_alert", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: userEmail,
+                        expired_ingredients: expiredIngredientsWithInfo || [],
+                        expiring_ingredients: expiringIngredientsWithInfo || []
+                    })
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        emailResult.style.background = '#dcfce7';
+                        emailResult.style.color = '#166534';
+                        emailResult.textContent = '✅ ' + result.message + '（已自动发送）';
+                    } else {
+                        emailResult.style.background = '#fee2e2';
+                        emailResult.style.color = '#991b1b';
+                        emailResult.textContent = '❌ ' + result.message + '（可点击按钮重试）';
+                    }
+                })
+                .catch(error => {
+                    emailResult.style.background = '#fee2e2';
+                    emailResult.style.color = '#991b1b';
+                    emailResult.textContent = '❌ 发送失败：' + error.message + '（可点击按钮重试）';
+                })
+                .finally(() => {
+                    sendEmailBtn.disabled = false;
+                    sendEmailBtn.textContent = '重新发送';
+                });
+            }
+        } else {
+            emailSection.style.display = 'none';
+            noEmailSection.style.display = 'block';
+        }
+            
+        modal.style.display = 'flex';
+
+        // 绑定确认按钮事件
+        document.getElementById('modalConfirm').onclick = function(e) {
+            // 阻止默认行为和事件冒泡
+            e.preventDefault();
+            e.stopPropagation();
+            
+            modal.style.display = 'none';
+            // 点击确认后关闭弹窗，保留当前页面的所有功能
+        };
+    }
+
+    async function generateRecipes() {
+      if (!detectedIngredients || detectedIngredients.length === 0) { alert('请先检测食材！'); return; }
+
+      const preferredCuisine = document.getElementById('preferredCuisine').value;
+      const dietaryRestrictions = document.getElementById('dietaryRestrictions').value;
+      const cookingSkill = document.getElementById('cookingSkill').value;
+
+      const recipesGrid = document.getElementById('recipesGrid');
+      recipesGrid.innerHTML = '<p class="text-center py-10 text-on-surface-variant col-span-full">正在生成食谱，请稍候...</p>';
+
+      try {
+        const response = await fetch("/api/generate_recipes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ingredients: detectedIngredients, preferred_cuisine: preferredCuisine, dietary_restrictions: dietaryRestrictions, cooking_skill: cookingSkill })
+        });
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        let recipes = data.recipes;
+        if (!recipes) recipes = [];
+        if (!Array.isArray(recipes)) { try { recipes = typeof recipes === 'string' ? JSON.parse(recipes) : []; } catch (e) { recipes = []; } }
+
+        const hasValidRecipes = recipes.length > 0 && recipes.some(r => r && r.title && /[\u4e00-\u9fa5]/.test(r.title) && !/[\u0000-\u001F]/.test(r.title));
+
+        if (!hasValidRecipes) {
+          const ingredientNames = detectedIngredients.map(ing => ing.name).filter(Boolean).slice(0, 5).join('、');
+          recipes = [
+            { title: `${ingredientNames}炒鸡蛋`, ingredients: `${ingredientNames}、鸡蛋、盐、糖`, steps: `1. ${ingredientNames}洗净切块\n2. 鸡蛋打散\n3. 热锅倒油，炒鸡蛋盛出\n4. 锅中放油，炒${ingredientNames}出汁\n5. 加入炒好的鸡蛋，加盐糖调味\n6. 出锅即可` },
+            { title: `${ingredientNames}汤`, ingredients: `${ingredientNames}、葱花、盐、香油`, steps: `1. ${ingredientNames}洗净切块\n2. 锅中加水烧开\n3. 加入${ingredientNames}煮5分钟\n4. 加盐调味\n5. 撒葱花，滴几滴香油即可` }
+          ];
+        }
+        displayRecipes(recipes);
+      } catch (error) {
+        const ingredientNames = detectedIngredients.map(ing => ing.name).filter(Boolean).slice(0, 5).join('、');
+        displayRecipes([{ title: `${ingredientNames}料理`, ingredients: `${ingredientNames}、盐、油`, steps: `1. 准备${ingredientNames}\n2. 烹饪\n3. 享用` }]);
+      }
+    }
+
+    function displayRecipes(recipes) {
+      const recipesGrid = document.getElementById('recipesGrid');
+      recipesGrid.innerHTML = '';
+
+      if (!recipes || !Array.isArray(recipes) || recipes.length === 0) {
+        recipesGrid.innerHTML = '<div class="col-span-full text-center py-10"><p class="text-on-surface-variant mb-4">无法生成食谱，请尝试上传更多食材</p><button onclick="generateRecipes()" style="background:#006D40;color:#fff;border:none;border-radius:999px;padding:10px 24px;cursor:pointer;font-weight:700;font-family:Manrope,sans-serif;">重试</button></div>';
+        return;
+      }
+
+      recipes.forEach(recipe => {
+        let title = recipe.title || '未知食谱';
+        let ingredients = recipe.ingredients || '';
+        let steps = recipe.steps || '无';
+
+        if (!ingredients || ingredients.trim() === '') {
+          ingredients = detectedIngredients.map(ing => ing.name).join('、') || '无';
+        }
+
+        function parseToList(text, ordered) {
+          if (!text) return '<p style="color:#6F796F;font-size:14px;">无</p>';
+          const tag = ordered ? 'ol' : 'ul';
+          if (text.includes('\n')) {
+            const lines = text.split('\n').filter(l => l.trim());
+            return `<${tag} style="padding-left:20px;margin:8px 0;">${lines.map(l => `<li style="margin:5px 0;font-size:14px;line-height:1.5;">${l.replace(/^\d+[.)、]\s*/, '').trim()}</li>`).join('')}</${tag}>`;
+          } else if (text.includes('、')) {
+            return `<ul style="padding-left:20px;margin:8px 0;">${text.split('、').filter(Boolean).map(i => `<li style="margin:5px 0;font-size:14px;">${i}</li>`).join('')}</ul>`;
+          }
+          return `<p style="font-size:14px;line-height:1.5;">${text}</p>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/10 hover:-translate-y-1 transition-all duration-200';
+        card.innerHTML = `
+          <h3 style="font-family: Manrope, sans-serif; font-weight: 700; font-size: 20px; color: #006D40; margin-bottom: 16px;">${title}</h3>
+          <div style="margin-bottom: 16px;">
+            <p style="font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#6F796F; margin-bottom:6px;">食材</p>
+            ${parseToList(ingredients, false)}
+          </div>
+          <div>
+            <p style="font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#6F796F; margin-bottom:6px;">做法</p>
+            ${parseToList(steps, true)}
+          </div>
+        `;
+        recipesGrid.appendChild(card);
+      });
+    }
+
+    // 用户信息显示和退出登录功能
+    function updateUserInfo() {
+        const currentUser = localStorage.getItem('currentUser');
+        const userInfoElement = document.getElementById('userInfo');
+        const userNameElement = document.getElementById('userName');
+
+        if (!userInfoElement || !userNameElement) return;
+
+        if (currentUser) {
+            userInfoElement.classList.remove('hidden');
+            userNameElement.textContent = currentUser;
+        } else {
+            userInfoElement.classList.add('hidden');
+            userNameElement.textContent = '';
+        }
+    }
+
+    // 退出登录
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', function() {
+            localStorage.removeItem('currentUser');
+            updateUserInfo();
+        });
+    }
+
+    // 页面加载时检查登录状态
+    updateUserInfo();
+    
+    // 导航栏菜单切换
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const menuIcon = menuToggle ? menuToggle.querySelector('i') : null;
+
+    if (menuToggle && mobileMenu && menuIcon) {
+        menuToggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (mobileMenu.classList.contains('menu-hidden')) {
+                mobileMenu.style.display = 'block';
+                setTimeout(() => {
+                    mobileMenu.classList.remove('menu-hidden');
+                    mobileMenu.classList.add('menu-visible');
+                }, 10);
+                menuIcon.classList.remove('fa-bars');
+                menuIcon.classList.add('fa-times');
+                menuToggle.style.transform = 'rotate(90deg)';
+            } else {
+                mobileMenu.classList.remove('menu-visible');
+                mobileMenu.classList.add('menu-hidden');
+                setTimeout(() => {
+                    mobileMenu.style.display = 'none';
+                }, 400);
+                menuIcon.classList.remove('fa-times');
+                menuIcon.classList.add('fa-bars');
+                menuToggle.style.transform = 'rotate(0deg)';
+            }
+        });
+
+        // 点击页面其他地方关闭菜单
+        document.addEventListener('click', function(e) {
+            if (!menuToggle.contains(e.target) && !mobileMenu.contains(e.target)) {
+                mobileMenu.classList.remove('menu-visible');
+                mobileMenu.classList.add('menu-hidden');
+                setTimeout(() => {
+                    mobileMenu.style.display = 'none';
+                }, 400);
+                menuIcon.classList.remove('fa-times');
+                menuIcon.classList.add('fa-bars');
+                menuToggle.style.transform = 'rotate(0deg)';
+            }
+        });
+    }
+    
+    // old nav dropdown JS removed — nav.js handles navigation
+  /* ── 实时识别功能 ──────────────────────────────── */
+  const VISION_API = '';
+  let _visionRunning = false;
+  let _visionPollTimer = null;
+
+  function openRealtimeVision() {
+    document.getElementById('visionModal').classList.remove('hidden');
+  }
+
+  /* ── 弹窗内食材卡片数据（仅弹窗使用，不自动同步外部） ── */
+  let _visionCards = [];  // [{name, category, confidence, productionDate, shelfLife, expirationDate}]
+
+  function closeRealtimeVision() {
+    if (_visionRunning) toggleVision();
+    // 清除弹窗内的识别记录（不影响步骤3和其他地方已保存的结果）
+    _visionCards = [];
+    _renderVisionCards();
+    document.getElementById('ocrStatusBadge').textContent = '等待中';
+    document.getElementById('ocrStatusBadge').className =
+      'text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-outline-variant/20 text-on-surface-variant';
+    // 清除后端 detector 缓存的本次识别记录（不影响数据库/冰箱库存）
+    fetch(`${VISION_API}/api/vision/clear`, { method: 'POST' }).catch(() => {});
+    document.getElementById('visionModal').classList.add('hidden');
+  }
+
+  /** 删除弹窗中某张卡片 */
+  function removeVisionCard(index) {
+    _visionCards.splice(index, 1);
+    _renderVisionCards();
+  }
+
+  /** 渲染弹窗内的食材卡片列表 */
+  // 用签名避免每次轮询都重建 DOM 而清掉用户输入
+  let _lastVisionCardSig = '';
+  function _renderVisionCards(force) {
+    const container = document.getElementById('visionCardsList');
+    const countBadge = document.getElementById('visionCardCount');
+    countBadge.textContent = _visionCards.length;
+
+    if (_visionCards.length === 0) {
+      container.innerHTML = '<p class="text-xs text-on-surface-variant/50 text-center py-8">启动摄像头后，识别到的食材将显示在这里</p>';
+      _lastVisionCardSig = '';
+      return;
+    }
+
+    // 签名跟踪会触发重渲染的字段。expirationDate 也纳入签名，
+    // 这样 OCR 持续识别导致截止日期重算时，UI 会立即同步刷新
+    const sig = _visionCards.map(c =>
+      `${c.name}|${c.shelfLife||''}|${c.productionDate||''}|${c.expirationDate||''}|${c._estimating?'1':'0'}|${c._estimateFailed?'1':'0'}|${c._pdIsDefault?'1':'0'}|${c._pdSource||''}`
+    ).join(';');
+    if (!force && sig === _lastVisionCardSig) return;
+
+    // 缓存现有的输入值，重渲染后回写
+    const inputCache = {};
+    container.querySelectorAll('input[data-vc-pd]').forEach(inp => {
+      const k = inp.getAttribute('data-vc-pd');
+      if (inp.value) inputCache[k] = inp.value;
+    });
+
+    _lastVisionCardSig = sig;
+
+    container.innerHTML = _visionCards.map((card, idx) => {
+      // OCR 已识别到生产日期 + 保质期 → 直接以只读形式显示，无需用户选择
+      const isOcrComplete = card._pdSource === 'ocr' && !!card.shelfLife;
+
+      // 状态色
+      let statusTag = '';
+      if (card.expirationDate) {
+        const exp = new Date(card.expirationDate);
+        const now = new Date(); now.setHours(0,0,0,0); exp.setHours(0,0,0,0);
+        const diff = Math.ceil((exp - now) / 86400000);
+        if (diff < 0) statusTag = '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 font-bold">已过期</span>';
+        else if (diff <= 5) statusTag = '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold">即将过期</span>';
+        else statusTag = '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 font-bold">新鲜</span>';
+      }
+      const ocrBadge = isOcrComplete
+        ? '<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold">OCR 已识别</span>'
+        : '';
+
+      // 生产日期 / 保质期/ 截止日期 内容区
+      let bodyHtml;
+      if (isOcrComplete) {
+        // 只读视图：直接显示三项日期
+        bodyHtml = `
+              <div class="space-y-1.5 text-[10px] text-on-surface-variant">
+                <div class="flex items-center justify-between">
+                  <span class="text-on-surface-variant/60">生产日期</span>
+                  <b class="text-on-surface text-[11px]">${card.productionDate}</b>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-on-surface-variant/60">保质期</span>
+                  <b class="text-on-surface text-[11px]">${card.shelfLife}</b>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-on-surface-variant/60">截止日期</span>
+                  <b id="vc_exp_${idx}" class="text-on-surface text-[11px]">${card.expirationDate || '—'}</b>
+                </div>
+              </div>`;
+      } else {
+        // 可编辑视图：生产日期输入框 + 保质期估算/重试 + 截止日期联动
+        const pdValue = card.productionDate || '';
+        const pdInput = `<input type="date" data-vc-pd="${idx}" value="${pdValue}"
+          oninput="window._setVisionCardPd(${idx}, this.value)"
+          style="font-size:11px;padding:3px 6px;border:1px solid ${pdValue?'#cbd5e1':'#fca5a5'};border-radius:4px;width:100%;background:${pdValue?'#fff':'#fef2f2'};" />`;
+        let shelfDisplay;
+        if (card.shelfLife) {
+          shelfDisplay = `<b class="text-on-surface text-[11px]">${card.shelfLife}</b>`;
+        } else if (card._estimating) {
+          shelfDisplay = `<span style="font-size:10px;color:#94a3b8;">AI 估算中...</span>`;
+        } else if (card._estimateFailed) {
+          shelfDisplay = `<button type="button" onclick="window._retryEstimateShelfLife('${String(card.name).replace(/'/g,"\\'")}')" style="font-size:10px;color:#dc2626;text-decoration:underline;background:none;border:none;cursor:pointer;padding:0;">估算失败 · 重试</button>`;
+        } else {
+          shelfDisplay = `<span style="font-size:10px;color:#94a3b8;">等待估算</span>`;
+        }
+        bodyHtml = `
+              <div class="space-y-1.5 text-[10px] text-on-surface-variant">
+                <div>
+                  <span class="text-on-surface-variant/60 block mb-0.5">生产日期 <span style="color:#dc2626;">*</span></span>
+                  ${pdInput}
+                  <div id="vc_pd_hint_${idx}" style="font-size:9px;color:#92400e;margin-top:2px;${card._pdIsDefault?'':'display:none;'}">⚠ 默认为今天，请确认或修改后再保存到冰箱</div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-on-surface-variant/60">保质期</span>
+                  ${shelfDisplay}
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-on-surface-variant/60">截止日期</span>
+                  <b id="vc_exp_${idx}" class="text-on-surface text-[11px]">${card.expirationDate || '—'}</b>
+                </div>
+              </div>`;
+      }
+
+      return `
+        <div class="relative rounded-xl border border-outline-variant/15 bg-surface-container-low/40 p-3 transition-all hover:shadow-sm group">
+          <button onclick="removeVisionCard(${idx})" title="删除"
+            class="absolute top-2 right-2 w-6 h-6 rounded-full bg-surface-container-high/80 hover:bg-red-100 flex items-center justify-center opacity-60 group-hover:opacity-100 transition-opacity">
+            <span class="material-symbols-outlined text-on-surface-variant hover:text-red-600" style="font-size:14px;">close</span>
+          </button>
+          <div class="flex items-start gap-2.5 pr-6">
+            <span class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span class="material-symbols-outlined text-primary text-sm">eco</span>
+            </span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="text-sm font-bold truncate">${card.name}</span>
+                <span class="text-[10px] text-on-surface-variant">${card.category}</span>
+                ${statusTag}
+                ${ocrBadge}
+              </div>
+              ${bodyHtml}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    // 恢复用户输入
+    Object.entries(inputCache).forEach(([k, v]) => {
+      const inp = container.querySelector(`input[data-vc-pd="${k}"]`);
+      if (inp && !inp.value) {
+        inp.value = v;
+        const i = parseInt(k, 10);
+        if (!isNaN(i)) window._setVisionCardPd(i, v);
+      }
+    });
+  }
+
+  // 用户改了生产日期 → 同步回 _visionCards 并重算截止日期（不重渲染整个列表，避免清焦点）
+  window._setVisionCardPd = function (idx, value) {
+    const c = _visionCards[idx];
+    if (!c) return;
+    c.productionDate = value || '';
+    // 用户主动修改后，清掉"默认今天"标记并隐藏提示。注意 _pdSource 标为 'user'，
+    // 不会触发"已识别"只读视图（OCR 数据才走只读）
+    c._pdIsDefault = false;
+    c._pdSource = 'user';
+    const hintEl = document.getElementById(`vc_pd_hint_${idx}`);
+    if (hintEl) hintEl.style.display = 'none';
+    if (c.productionDate && c.shelfLife) {
+      c.expirationDate = _calcExpirationDate(c.productionDate, c.shelfLife) || '';
+    } else {
+      c.expirationDate = '';
+    }
+    const expEl = document.getElementById(`vc_exp_${idx}`);
+    if (expEl) expEl.textContent = c.expirationDate || '—';
+  };
+
+  // 重试 AI 估算保质期
+  window._retryEstimateShelfLife = function (name) {
+    const c = _visionCards.find(x => x.name === name);
+    if (!c) return;
+    c._estimateFailed = false;
+    _estimateShelfLifeForCard(name);
+  };
+
+  // 调用项目已有的豆包接口估算保质期（天为单位）
+  async function _estimateShelfLifeForCard(name) {
+    const card = _visionCards.find(c => c.name === name);
+    if (!card || card.shelfLife || card._estimating) return;
+    card._estimating = true;
+    _renderVisionCards(true);
+    try {
+      const r = await fetch(`${VISION_API}/api/vision/estimate_shelf_life`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: card.name, category: card.category || '' })
+      });
+      const d = await r.json();
+      const cur = _visionCards.find(c => c.name === name);
+      if (!cur) return;
+      cur._estimating = false;
+      if (d && d.ok && d.shelf_life_days) {
+        cur.shelfLife = `${d.shelf_life_days}天`;
+        cur._estimateFailed = false;
+        if (cur.productionDate) {
+          cur.expirationDate = _calcExpirationDate(cur.productionDate, cur.shelfLife) || '';
+        }
+      } else {
+        cur._estimateFailed = true;
+      }
+      _renderVisionCards(true);
+    } catch (e) {
+      const cur = _visionCards.find(c => c.name === name);
+      if (cur) {
+        cur._estimating = false;
+        cur._estimateFailed = true;
+        _renderVisionCards(true);
+      }
+    }
+  }
+
+  // 取本地"今天"的 YYYY-MM-DD
+  function _todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  /** 根据后端 poll 数据合并到 _visionCards（新食材追加，已有食材更新日期） */
+  function _mergeVisionData(items, ocr) {
+    if (!items || items.length === 0) return;
+    const ocrData = ocr || {};
+    const prodDate = ocrData.production_date || '';
+    const shelf = ocrData.shelf_life || '';
+    let expDate = ocrData.expiration_date || '';
+    if (!expDate && prodDate && shelf) {
+      expDate = _calcExpirationDate(prodDate, shelf);
+    }
+    const today = _todayStr();
+
+    items.forEach(it => {
+      const existing = _visionCards.find(c => c.name === it.name);
+      if (existing) {
+        // 更新置信度（取更高值）
+        if (it.confidence > existing.confidence) existing.confidence = it.confidence;
+        // 生产日期来源优先级：OCR > 用户编辑 > 默认今天
+        if (prodDate && (existing._pdSource === 'default' || !existing.productionDate)) {
+          existing.productionDate = prodDate;
+          existing._pdSource = 'ocr';
+          existing._pdIsDefault = false;
+        } else if (!existing.productionDate) {
+          existing.productionDate = today;
+          existing._pdSource = 'default';
+          existing._pdIsDefault = true;
+        }
+        // 保质期：OCR 新值优先（即使已有也允许更新，因为后续 OCR 可能识别得更准）
+        if (shelf) existing.shelfLife = shelf;
+        // 关键：每次合并后都强制按最新 productionDate + shelfLife 重算 expirationDate，
+        // 这样 OCR 后续识别到更准确的日期/保质期时，截止日期会自动跟着更新
+        if (existing.productionDate && existing.shelfLife) {
+          const recomputed = _calcExpirationDate(existing.productionDate, existing.shelfLife);
+          if (recomputed) existing.expirationDate = recomputed;
+        } else if (!existing.expirationDate && expDate) {
+          existing.expirationDate = expDate;
+        }
+      } else {
+        // 新卡片：OCR 有日期就用 OCR，没有就默认今天（标记为默认值，等用户确认）
+        const pd = prodDate || today;
+        _visionCards.push({
+          name: it.name,
+          category: it.category || '未分类',
+          confidence: it.confidence || 0,
+          productionDate: pd,
+          _pdSource: prodDate ? 'ocr' : 'default',
+          _pdIsDefault: !prodDate,
+          shelfLife: shelf,
+          expirationDate: expDate || (shelf ? _calcExpirationDate(pd, shelf) : ''),
+        });
+      }
+    });
+    _renderVisionCards();
+    // 对所有还缺保质期的卡片自动调豆包估算（每张卡只触发一次）
+    _visionCards.forEach(c => {
+      if (!c.shelfLife && !c._estimating && !c._estimateFailed) {
+        _estimateShelfLifeForCard(c.name);
+      }
+    });
+  }
+
+  // ── WebSocket + 浏览器摄像头变量 ──
+  let _fridgeWs = null, _fridgeCamStream = null, _fridgeWsTimer = null, _fridgeWsBusy = false;
+
+  async function toggleVision() {
+    const btn = document.getElementById('visionStartBtn');
+    const feed = document.getElementById('visionFeed');
+    const camVideo = document.getElementById('visionCamVideo');
+    const canvas = document.getElementById('visionCanvas');
+    const placeholder = document.getElementById('visionPlaceholder');
+    const dot = document.getElementById('visionStatusDot');
+    const statusText = document.getElementById('visionStatusText');
+
+    if (_visionRunning) {
+      // 停止
+      if (_fridgeWsTimer) { clearInterval(_fridgeWsTimer); _fridgeWsTimer = null; }
+      if (_fridgeWs) { _fridgeWs.close(); _fridgeWs = null; }
+      if (_fridgeCamStream) { _fridgeCamStream.getTracks().forEach(t => t.stop()); _fridgeCamStream = null; }
+      camVideo.srcObject = null;
+      camVideo.classList.add('hidden');
+      await fetch(`${VISION_API}/api/vision/stop`, { method: 'POST' }).catch(() => {});
+      _visionRunning = false;
+      feed.classList.add('hidden');
+      feed.src = '';
+      placeholder.classList.remove('hidden');
+      btn.innerHTML = '<span class="material-symbols-outlined text-base">play_arrow</span>开始识别';
+      btn.classList.remove('bg-error');
+      btn.classList.add('bg-primary');
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-outline-variant';
+      statusText.textContent = '已停止';
+      if (_visionPollTimer) { clearInterval(_visionPollTimer); _visionPollTimer = null; }
+      return;
+    }
+
+    // 启动
+    btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">progress_activity</span>启动中...';
+    btn.disabled = true;
+    dot.className = 'w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse';
+    statusText.textContent = '启动中...';
+
+    // 1. 获取浏览器摄像头
+    try {
+      _fridgeCamStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: 640, height: 480 }
+      });
+      camVideo.srcObject = _fridgeCamStream;
+      camVideo.classList.remove('hidden');
+    } catch (e) {
+      alert('无法访问摄像头（需要 HTTPS 环境）');
+      btn.innerHTML = '<span class="material-symbols-outlined text-base">play_arrow</span>开始识别';
+      btn.disabled = false;
+      return;
+    }
+
+    // 2. 启动服务端 YOLO 模型
+    try {
+      const res = await fetch(`${VISION_API}/api/vision/start`, { method: 'POST' });
+      const data = await res.json();
+      if (!data.ok) {
+        await new Promise(r => setTimeout(r, 2000));
+        const check = await fetch(`${VISION_API}/api/vision/status`).then(r => r.json());
+        if (!check.ok) {
+          alert('YOLO 启动失败：' + (data.error || '未知错误'));
+          btn.innerHTML = '<span class="material-symbols-outlined text-base">play_arrow</span>开始识别';
+          btn.disabled = false;
+          if (_fridgeCamStream) { _fridgeCamStream.getTracks().forEach(t => t.stop()); _fridgeCamStream = null; }
+          camVideo.classList.add('hidden');
+          return;
+        }
+      }
+    } catch (e) {
+      alert('连接后端失败');
+      btn.innerHTML = '<span class="material-symbols-outlined text-base">play_arrow</span>开始识别';
+      btn.disabled = false;
+      if (_fridgeCamStream) { _fridgeCamStream.getTracks().forEach(t => t.stop()); _fridgeCamStream = null; }
+      camVideo.classList.add('hidden');
+      return;
+    }
+
+    // 3. 建立 WebSocket
+    const loc = window.location;
+    const wsProto = loc.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${wsProto}//${loc.host}/api/vision/ws`;
+    _fridgeWs = new WebSocket(wsUrl);
+    _fridgeWs.binaryType = 'arraybuffer';
+    function _fridgeSendFrame() {
+      if (_fridgeWsBusy) return;
+      if (!_fridgeWs || _fridgeWs.readyState !== WebSocket.OPEN || !_fridgeCamStream) return;
+      if (!camVideo.videoWidth) return;
+      _fridgeWsBusy = true;
+      canvas.width = camVideo.videoWidth;
+      canvas.height = camVideo.videoHeight;
+      canvas.getContext('2d').drawImage(camVideo, 0, 0);
+      canvas.toBlob(blob => {
+        if (blob && _fridgeWs && _fridgeWs.readyState === WebSocket.OPEN) {
+          blob.arrayBuffer().then(buf => _fridgeWs.send(buf));
+        } else {
+          _fridgeWsBusy = false;
+        }
+      }, 'image/jpeg', 0.7);
+    }
+    const boxCvs = document.getElementById('visionBoxCanvas');
+    function _drawFridgeBoxes(detections, frameSize) {
+      if (!boxCvs) return;
+      const vw = boxCvs.clientWidth, vh = boxCvs.clientHeight;
+      boxCvs.width = vw; boxCvs.height = vh;
+      const ctx = boxCvs.getContext('2d');
+      ctx.clearRect(0, 0, vw, vh);
+      if (!detections || !detections.length || !frameSize) return;
+      const [fw, fh] = frameSize;
+      const sx = vw / fw, sy = vh / fh;
+      ctx.strokeStyle = '#00ff00'; ctx.lineWidth = 2;
+      ctx.font = 'bold 14px sans-serif';
+      detections.forEach(d => {
+        const [x1, y1, x2, y2] = d.bbox;
+        const dx = x1*sx, dy = y1*sy, dw = (x2-x1)*sx, dh = (y2-y1)*sy;
+        ctx.strokeRect(dx, dy, dw, dh);
+        const label = d.name + ' ' + (d.confidence*100).toFixed(0) + '%';
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(dx, Math.max(0, dy-20), ctx.measureText(label).width+8, 20);
+        ctx.fillStyle = '#00ff00';
+        ctx.fillText(label, dx+4, Math.max(14, dy-5));
+      });
+    }
+    _fridgeWs.onopen = () => {
+      console.log('[Fridge YOLO WS] 连接成功');
+      _fridgeWsBusy = false;
+      boxCvs.classList.remove('hidden');
+      _fridgeSendFrame();
+    };
+    _fridgeWs.onmessage = (evt) => {
+      try {
+        const result = JSON.parse(evt.data);
+        if (result.error) {
+          console.warn('[Fridge YOLO] 错误:', result.error);
+        } else {
+          _drawFridgeBoxes(result.detections, result.frame_size);
+          if (result.detections && result.detections.length > 0) {
+            console.log('[Fridge YOLO] 检测到:', result.detections.map(d => d.name));
+          }
+        }
+      } catch (e) { console.error('[Fridge YOLO] 解析错误:', e); }
+      _fridgeWsBusy = false;
+      _fridgeSendFrame();
+    };
+    _fridgeWs.onclose = (e) => {
+      console.log('[Fridge YOLO WS] 关闭', e.code);
+      if (_fridgeWsTimer) { clearInterval(_fridgeWsTimer); _fridgeWsTimer = null; }
+      if (boxCvs) { boxCvs.getContext('2d').clearRect(0, 0, boxCvs.width, boxCvs.height); }
+    };
+
+    _visionRunning = true;
+    placeholder.classList.add('hidden');
+    btn.disabled = false;
+    btn.innerHTML = '<span class="material-symbols-outlined text-base">stop</span>停止识别';
+    btn.classList.remove('bg-primary');
+    btn.classList.add('bg-error');
+    dot.className = 'w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse';
+    statusText.textContent = '识别中';
+
+    // 轮询识别结果
+    _visionPollTimer = setInterval(pollVisionItems, 2000);
+  }
+
+  async function pollVisionItems() {
+    try {
+      const res = await fetch(`${VISION_API}/api/vision/status`);
+      const data = await res.json();
+      const ocr = data.ocr || {};
+
+      // ── 更新 OCR 状态标签 ──
+      const ocrBadge = document.getElementById('ocrStatusBadge');
+      if (!data.ocr_available) {
+        ocrBadge.textContent = '未就绪';
+        ocrBadge.className = 'text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-outline-variant/20 text-on-surface-variant';
+      } else if (ocr._pending) {
+        ocrBadge.textContent = 'AI识别中';
+        ocrBadge.className = 'text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-700 animate-pulse';
+      } else if (ocr.production_date || ocr.shelf_life || ocr.expiration_date) {
+        const isLLM = ocr.source === 'llm';
+        ocrBadge.textContent = isLLM ? 'AI已识别' : 'OCR已识别';
+        ocrBadge.className = isLLM
+          ? 'text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700'
+          : 'text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-primary-container text-primary';
+      } else {
+        ocrBadge.textContent = '扫描中';
+        ocrBadge.className = 'text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-outline-variant/20 text-on-surface-variant';
+      }
+
+      // ── 合并食材 + 日期到弹窗卡片（不同步外部） ──
+      if (data.items && data.items.length > 0) {
+        _mergeVisionData(data.items, ocr);
+      }
+    } catch (e) {}
+  }
+
+  /**
+   * 根据生产日期 + 保质期计算截止日期
+   * shelfLife 支持格式："12个月"、"6个月"、"180天"、"1年"、"365日" 等
+   */
+  function _calcExpirationDate(productionDate, shelfLife) {
+    if (!productionDate || !shelfLife) return '';
+    try {
+      const pd = productionDate.replace(/年/g, '-').replace(/月/g, '-').replace(/日/g, '').replace(/\./g, '-').replace(/\//g, '-').trim();
+      const d = new Date(pd);
+      if (isNaN(d.getTime())) return '';
+      const sl = shelfLife.trim();
+      const m = sl.match(/(\d+)\s*(天|日|个月|月|年)/);
+      if (!m) return '';
+      const num = parseInt(m[1], 10);
+      const unit = m[2];
+      if (unit === '天' || unit === '日') {
+        d.setDate(d.getDate() + num);
+      } else if (unit === '个月' || unit === '月') {
+        d.setMonth(d.getMonth() + num);
+      } else if (unit === '年') {
+        d.setFullYear(d.getFullYear() + num);
+      }
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /* 同步食材到后端 + FFStore（多智能体实时获取）。
+     ⚠ 关键：只 push `newInv`，不再把旧 FFStore 库存合并进来 ——
+     旧的 FFStore 数据可能已经被其他页面（agent-home 食材生命周期）删除，
+     如果再合并 push 回 DB 就会让被删除的食材"复活"。
+     数据库的 add_fridge_item 是 upsert：插入新的 / 更新已有的，
+     不会删除其他未变项，所以单独 push newInv 就能正确累积，且不会复活已删除项。 */
+  let _lastSyncKey = '';
+  function _syncToBackend(items) {
+    const newInv = items.map(it => {
+      // 兜底：缺截止日期但有生产日期+保质期时，前端先算出来
+      let expDate = it.expirationDate || '';
+      if (!expDate && it.productionDate && it.shelfLife) {
+        expDate = _calcExpirationDate(it.productionDate, it.shelfLife) || '';
+      }
+      return {
+        name: it.name, category: it.category,
+        productionDate: it.productionDate || '', shelfLife: it.shelfLife || '',
+        expirationDate: expDate
+      };
+    });
+    if (newInv.length === 0) return;
+
+    const key = newInv.map(i => i.name).sort().join(',') + '|' + Date.now();
+    if (key === _lastSyncKey) return;
+    _lastSyncKey = key;
+
+    // 持久化：只 push 这次新识别到的食材，让 DB 自己 upsert
+    fetch(`${VISION_API}/api/fridge/items/bulk`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: newInv })
+    }).then(() => {
+      // 写完后让后端给我们一份"权威库存"，再用它更新 FFStore，
+      // 这样本地缓存永远和 DB 一致，不会保留任何已被删除的食材
+      return fetch(`${VISION_API}/api/vision/items`);
+    }).then(r => r && r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || !Array.isArray(data.items)) return;
+        const auth = data.items.map(row => ({
+          name: row.name,
+          category: row.category || '未分类',
+          zone: row.zone || 'fridge',
+          productionDate: row.production_date || '',
+          shelfLife: row.shelf_life_days ? (row.shelf_life_days + '天') : '',
+          expirationDate: row.expiration_date || '',
+        }));
+        if (window.FFStore) FFStore.set('fridgeInventory', auth);
+        // 同时同步 /api/fridge/status 的 inventory 字段
+        fetch(`${VISION_API}/api/fridge/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inventory: auth, door_open: false })
+        }).catch(() => {});
+      })
+      .catch(() => {});
+  }
+
+  /** 用户点击"添加到冰箱"后，才同步到步骤3 + 后端 + 多智能体 */
+  function addVisionItemsToFridge() {
+    if (_visionCards.length === 0) {
+      alert('暂无识别结果可添加');
+      return;
+    }
+    // 校验：每张卡片都必须有生产日期 + 保质期，否则不允许保存到冰箱
+    const missingPd = _visionCards.filter(c => !c.productionDate);
+    if (missingPd.length > 0) {
+      alert('请输入食材的生产日期：' + missingPd.map(c => c.name).join('、'));
+      return;
+    }
+    const stillEstimating = _visionCards.filter(c => !c.shelfLife && c._estimating);
+    if (stillEstimating.length > 0) {
+      alert('AI 还在估算保质期，请稍候再试：' + stillEstimating.map(c => c.name).join('、'));
+      return;
+    }
+    const missingSl = _visionCards.filter(c => !c.shelfLife);
+    if (missingSl.length > 0) {
+      alert('以下食材保质期缺失（可点击重试 AI 估算）：' + missingSl.map(c => c.name).join('、'));
+      return;
+    }
+    // 构造步骤3所需的数据（确保截止日期已算好）
+    const items = _visionCards.map(c => ({
+      name: c.name,
+      category: c.category,
+      confidence: c.confidence,
+      productionDate: c.productionDate,
+      shelfLife: c.shelfLife,
+      expirationDate: c.expirationDate || _calcExpirationDate(c.productionDate, c.shelfLife) || '',
+      status: 'fresh'
+    }));
+    // 合并到步骤3食材识别结果（不覆盖之前已有的，按名字去重追加）
+    _mergeIntoDetected(items);
+    // 同步到后端冰箱状态（多智能体可读取）
+    _syncToBackend(items);
+    // 关闭弹窗（会清除弹窗卡片）
+    closeRealtimeVision();
+  }
+
+  async function captureForLLM() {
+    const btn = document.getElementById('captureBtn');
+    const ocrBadge = document.getElementById('ocrStatusBadge');
+
+    if (!_visionRunning || !_fridgeCamStream) {
+      alert('请先启动实时识别');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">progress_activity</span>识别中...';
+    ocrBadge.textContent = 'AI识别中';
+    ocrBadge.className = 'text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-700 animate-pulse';
+
+    try {
+      const camVideo = document.getElementById('visionCamVideo');
+      const canvas = document.getElementById('visionCanvas');
+      canvas.width = camVideo.videoWidth || 640;
+      canvas.height = camVideo.videoHeight || 480;
+      canvas.getContext('2d').drawImage(camVideo, 0, 0);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+      const fd = new FormData();
+      fd.append('image', blob, 'capture.jpg');
+      const res = await fetch(`${VISION_API}/api/vision/capture`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.error || '拍照识别失败');
+        btn.disabled = false;
+        btn.innerHTML = '<span class="material-symbols-outlined text-base">photo_camera</span>拍照识别文字（日期/保质期）';
+        return;
+      }
+      await pollVisionItems();
+    } catch (e) {
+      alert('请求失败：' + e.message);
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '<span class="material-symbols-outlined text-base">photo_camera</span>拍照识别文字（日期/保质期）';
+  }
+
+  // ESC 关闭弹窗
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.getElementById('visionModal').classList.contains('hidden')) {
+      closeRealtimeVision();
+    }
+  });
+  </script>
+<script src="/static/js/nav.js"></script>
+</body>
+</html>

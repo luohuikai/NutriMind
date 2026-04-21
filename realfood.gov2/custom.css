@@ -1,0 +1,34 @@
+/* ============================================
+   realfood.gov - Custom Override
+   保留：Hero、New Pyramid、EatReal Carousel、Nav
+   隐藏：其他所有内容板块
+   ============================================ */
+
+/* 隐藏被移除的内容板块 */
+#problem,
+#solution,
+#resources,
+#answers,
+#winning,
+#faqs { display: none !important; }
+
+/* 隐藏 CTA 板块（Eat Real Food. Spread the Word.） */
+.dga_cta__6_hMx { display: none !important; }
+
+/* 隐藏底部宣言文字动画板块 */
+.dga_end___VNIF { display: none !important; }
+
+/* 全局黑色背景 */
+html,
+body { background-color: #110000 !important; }
+
+.dga_page_wrapper__MVXuV,
+.dga_dark__E4iDO,
+.dga_off_white__796Ib,
+.dga_sand__ezkeA,
+.dga_erf_wrapper__E9OCV { background-color: #110000 !important; }
+
+/* 强制所有图片显示，防止JS重写后404 */
+img[data-nimg] {
+  content-visibility: auto;
+}

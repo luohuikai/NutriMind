@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>营养分析报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="/static/fonts/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 与系统其它页面一致的字体 + Tailwind + Material Symbols -->
+    <link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+    <link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="/static/js/tailwind-config.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, button, input, select, textarea { font-family: 'Inter', "Microsoft YaHei", sans-serif; }
+        h1, h2, h3, .font-headline { font-family: 'Manrope', "Microsoft YaHei", sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .editorial-shadow { box-shadow: 0 40px 80px -20px rgba(0, 109, 64, 0.08); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #83F6B2; border-radius: 3px; }
+        html { scroll-behavior: smooth; }
+
+        :root {
+            --bg: #F5FAF6;
+            --card: #ffffff;
+            --white: #ffffff;
+            --text: #1C1B1B;
+            --muted: #6F796F;
+            --line: #BFC9C0;
+            --green: #006D40;
+            --blue: #006688;
+            --yellow: #d97706;
+        }
+        body { background: var(--bg); min-height: 100vh; padding: 0; color: var(--text); }
+        .phone {
+            width: 100%;
+            max-width: 96rem;          /* 加宽到 96rem (1536px)，比之前 80rem 更宽 */
+            margin: 0 auto;
+            background: transparent;
+            border-radius: 0;
+            box-shadow: none;
+            border: 0;
+            overflow: visible;
+            padding: 0 24px;
+        }
+        @media (min-width: 1024px) {
+            .phone { padding: 0 48px; }
+        }
+        .content { padding: 16px 0 32px; }
+        /* 把英雄区的最大宽度也放大到一致 */
+        .hero-wide { max-width: 96rem !important; margin: 0 auto !important; }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            background: rgba(255,255,255,0.9);
+            border: 1px solid rgba(191,201,192,0.4);
+            border-radius: 0.75rem;
+            padding: 12px 20px;
+            box-shadow: 0 40px 80px -20px rgba(0, 109, 64, 0.08);
+            backdrop-filter: blur(6px);
+            transition: all 0.3s ease;
+        }
+        .topbar:hover {
+            box-shadow: 0 16px 32px rgba(16, 24, 40, 0.12);
+            transform: translateY(-2px);
+        }
+        .topbar h2 { font-size: 18px; letter-spacing: 0; margin: 0; }
+        .circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--line);
+            background: var(--white);
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+        .circle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        /* .food-img 样式已移除（中间的食物图片及其圆形背景按需求删除）*/
+        .card {
+            margin-top: 16px;
+            background: var(--white);
+            border: 1px solid rgba(191,201,192,0.25);
+            border-radius: 0.75rem;
+            padding: 24px;
+            box-shadow: 0 40px 80px -20px rgba(0, 109, 64, 0.08);
+            transition: all 0.3s ease;
+            animation: fadeIn 0.5s ease;
+        }
+        .card:hover {
+            box-shadow: 0 50px 100px -25px rgba(0, 109, 64, 0.14);
+            transform: translateY(-3px);
+        }
+        .name-row { display: flex; justify-content: space-between; align-items: center; }
+        .name-row h3 { font-size: 28px; letter-spacing: -0.4px; transition: all 0.3s ease; }
+        .name-row:hover h3 {
+            color: var(--green);
+        }
+        .kcal {
+            margin-top: 12px;
+            background: #EEF4EF;
+            border-radius: 0.5rem;
+            padding: 10px 14px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .kcal:hover {
+            background: rgba(131, 246, 178, 0.35);
+        }
+        .macro {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+        }
+        @media (max-width: 768px) {
+            .macro { grid-template-columns: repeat(3, 1fr) !important; }
+        }
+        .macro-item {
+            background: #EEF4EF;
+            border: 1px solid rgba(191,201,192,0.4);
+            border-radius: 0.5rem;
+            padding: 12px 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .macro-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .dot { width: 20px; height: 20px; border-radius: 50%; margin: 0 auto 5px; transition: all 0.3s ease; }
+        .dot.green { background: var(--green); }
+        .dot.blue { background: var(--blue); }
+        .dot.yellow { background: var(--yellow); }
+        .macro-item:hover .dot {
+            transform: scale(1.2);
+        }
+        .macro-item b { font-size: 19px; transition: all 0.3s ease; }
+        .macro-item:hover b {
+            transform: scale(1.1);
+        }
+        .macro-item p { font-size: 12px; color: var(--muted); }
+        .score { margin-top: 12px; font-size: 14px; transition: all 0.3s ease; }
+        .score:hover {
+            color: var(--green);
+        }
+        .bars { display: flex; gap: 5px; margin-top: 8px; }
+        .bar {
+            height: 9px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            flex: 1;
+            transition: all 0.3s ease;
+        }
+        .bar.g { background: var(--green); flex: 1.3; }
+        .bar.b { background: var(--blue); }
+        .bar.y { background: var(--yellow); }
+        .bar:hover {
+            transform: scaleY(1.2);
+        }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+        .btn {
+            border: 0;
+            border-radius: 999px;
+            padding: 11px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+        .btn:hover::before {
+            left: 100%;
+        }
+        .btn-light { background: #E8EEE9; color: #1C1B1B; border: 1px solid rgba(191,201,192,0.5); }
+        .btn-light:hover { background: #DCE2DD; }
+        .btn-dark  { background: #006D40; color: #ffffff; }
+        .btn-dark:hover  { background: #005a33; }
+        .result {
+            margin-top: 10px;
+            border-radius: 12px;
+            border: 2px solid var(--line);
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #374151;
+            padding: 16px 20px;
+            white-space: pre-wrap;
+            font-size: 14px;
+            font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+            line-height: 1.8;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: fadeIn 0.6s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        .result::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(39, 200, 64, 0.1), transparent);
+            transition: left 0.6s ease;
+        }
+        .result:hover::before {
+            left: 100%;
+        }
+        .result:hover {
+            border-color: var(--green);
+            box-shadow: 0 12px 24px rgba(39, 200, 64, 0.15);
+            transform: translateY(-3px);
+        }
+        .result.loading {
+            background: linear-gradient(135deg, #e8f4e8 0%, #d4fc79 100%);
+            border-color: var(--green);
+        }
+        .result.success {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border-color: #10b981;
+        }
+        .result.error {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border-color: #ef4444;
+        }
+        .result-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .result-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: var(--green);
+            border-radius: 2px;
+        }
+        .result-content {
+            animation: slideIn 0.4s ease;
+            font-size: 14px;
+            font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+            line-height: 1.8;
+            color: #374151;
+        }
+        .result-content ul {
+            margin: 12px 0;
+            padding-left: 24px;
+            list-style: none;
+        }
+        .result-content li {
+            margin: 8px 0;
+            padding-left: 8px;
+            position: relative;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+        .result-content li::before {
+            content: '✓';
+            position: absolute;
+            left: -20px;
+            color: var(--green);
+            font-weight: 700;
+            font-size: 12px;
+        }
+        .result-content p {
+            margin: 8px 0;
+            line-height: 1.7;
+        }
+        .result-content h1,
+        .result-content h2,
+        .result-content h3 {
+            margin: 12px 0 8px;
+            line-height: 1.4;
+        }
+        .result-content strong {
+            color: var(--green);
+            font-weight: 700;
+        }
+        .result-content em {
+            color: #6366f1;
+            font-style: normal;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--green);
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .nutri-viz {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 0.75rem;
+            background: #EEF4EF;
+            border: 1px solid rgba(191,201,192,0.4);
+            transition: all 0.3s ease;
+        }
+        .nutri-viz:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        .nutri-kcal-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        .nutri-kcal-row .left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .nutri-kcal-row .right { font-size: 12px; color: var(--muted); }
+        .nutri-track {
+            height: 14px;
+            border-radius: 999px;
+            background: repeating-linear-gradient(
+                -45deg, #e5e7eb, #e5e7eb 4px, #f3f4f6 4px, #f3f4f6 8px
+            );
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .nutri-track-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #d4fc79 0%, #96e6a1 100%);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+        .nutri-vwrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 6px;
+            height: 72px;
+            margin-bottom: 10px;
+            padding: 0 2px;
+        }
+        .nutri-vcol {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.3s ease;
+        }
+        .nutri-vcol:hover {
+            transform: translateY(-3px);
+        }
+        .nutri-vcol.muted .nutri-vbar-inner {
+            background: linear-gradient(180deg, #e5e7eb 0%, #d1d5db 100%);
+        }
+        .nutri-vbar-outer {
+            width: 100%;
+            max-width: 36px;
+            height: 56px;
+            border-radius: 999px;
+            background: repeating-linear-gradient(
+                -45deg, #e5e7eb, #e5e7eb 3px, #f3f4f6 3px, #f3f4f6 6px
+            );
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            overflow: hidden;
+            padding: 3px;
+        }
+        .nutri-vbar-inner {
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #bef264 0%, #65a30d 100%);
+            min-height: 4px;
+            transition: height 0.4s ease;
+        }
+        .nutri-vpct { font-size: 10px; color: var(--muted); white-space: nowrap; }
+        .nutri-section-label {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .nutri-item { margin-bottom: 10px; transition: all 0.3s ease; }
+        .nutri-item:hover {
+            transform: translateX(5px);
+        }
+        .nutri-item:last-child { margin-bottom: 0; }
+        .nutri-item-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        .nutri-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+        .nutri-item:hover .nutri-icon {
+            transform: scale(1.1);
+            background: var(--green);
+            color: white;
+        }
+        .nutri-row-label {
+            font-size: 12px;
+            font-weight: 600;
+            flex: 1;
+            color: #374151;
+        }
+        .nutri-mini-track {
+            height: 8px;
+            border-radius: 999px;
+            background: repeating-linear-gradient(
+                -45deg, #e5e7eb, #e5e7eb 3px, #f9fafb 3px, #f9fafb 6px
+            );
+            overflow: hidden;
+        }
+        .nutri-mini-fill {
+            height: 100%;
+            border-radius: 999px;
+            width: 0%;
+            transition: width 0.35s ease;
+        }
+        .nutri-row-val {
+            font-size: 12px;
+            font-weight: 700;
+            text-align: right;
+            min-width: 52px;
+        }
+        .vitamin-mineral-charts {
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            animation: fadeIn 0.5s ease;
+        }
+        .chart-card {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 16px 24px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        .chart-card:hover {
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            transform: translateY(-5px);
+        }
+        .donut-chart {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto;
+            transition: all 0.3s ease;
+        }
+        .donut-chart:hover {
+            transform: scale(1.1);
+        }
+        .donut-svg {
+            transform: rotate(-90deg);
+        }
+        .donut-ring {
+            fill: none;
+            stroke-linecap: round;
+            transition: stroke-dasharray 0.3s ease;
+        }
+        .donut-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        .donut-center-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--green);
+        }
+        .donut-center-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+            margin: 4px 0;
+            transition: all 0.3s ease;
+        }
+        .donut-chart:hover .donut-center-value {
+            transform: scale(1.2);
+            color: var(--green);
+        }
+        .donut-center-subtitle {
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+        .user-info:hover {
+            transform: scale(1.05);
+        }
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--green);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .user-info:hover .user-avatar {
+            transform: scale(1.1);
+        }
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .logout-btn {
+            border: 1px solid var(--line);
+            border-radius: 0.5rem;
+            padding: 4px 8px;
+            font-size: 12px;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .logout-btn:hover {
+            background: var(--green);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .fade-in { animation: fadeIn 0.5s ease; }
+        .pulse { animation: pulse 2s infinite; }
+        .slide-in { animation: slideIn 0.5s ease; }
+        
+        /* 新的可视化功能样式 */
+        .visualization-container {
+            margin-top: 24px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            width: 100%;
+        }
+        @media (max-width: 768px) {
+            .visualization-container { grid-template-columns: 1fr; }
+        }
+
+        .chart-container {
+            background: var(--white);
+            border: 1px solid rgba(191,201,192,0.25);
+            border-radius: 0.75rem;
+            padding: 24px;
+            box-shadow: 0 40px 80px -20px rgba(0, 109, 64, 0.08);
+            transition: all 0.3s ease;
+        }
+        
+        .chart-container:hover {
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            transform: translateY(-5px);
+        }
+        
+        /* 滚动触发动画 */
+        .scroll-animate {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .scroll-animate.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            margin-bottom: 16px;
+        }
+        
+        /* 对比滑块样式 */
+        .comparison-slider {
+            margin: 16px 0;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+        }
+        
+        .slider-label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .slider-input {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: #e5e7eb;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--green);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .slider-input::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        
+        .slider-value {
+            font-size: 14px;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+        }
+        
+        /* 情景模拟器样式 */
+        .simulator-container {
+            margin: 16px 0;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+        }
+        
+        .simulator-input {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .simulator-label {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .simulator-number {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .simulator-number:focus {
+            outline: none;
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px rgba(39, 200, 64, 0.1);
+        }
+        
+        /* 时间轴样式 */
+        .timeline-container {
+            margin: 16px 0;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+        }
+        
+        .timeline-controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .timeline-select {
+            padding: 8px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .timeline-select:focus {
+            outline: none;
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px rgba(39, 200, 64, 0.1);
+        }
+        
+        .timeline-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .timeline-btn:hover {
+            background: #f0f0f0;
+        }
+        
+        /* 微观营养素雷达图样式 */
+        .radar-chart-wrapper {
+            position: relative;
+            height: 560px;
+            max-width: 720px;
+            margin: 0 auto 16px;
+        }
+        
+        .radar-legend {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .radar-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+        
+        .legend-marker {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 767px) {
+            .visualization-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-wrapper {
+                height: 300px;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .visualization-container {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .chart-wrapper {
+                height: 350px;
+            }
+        }
+        
+        /* 导航栏链接样式 */
+        .nav-link {
+            position: relative;
+            color: #333;
+            text-decoration: none;
+            padding: 8px 0 8px 12px;
+            transition: color 0.3s ease;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-block;
+        }
+        
+        .nav-link:hover {
+            color: #2DD375;
+        }
+        
+        .nav-link::before {
+            content: '▼';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 8px;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover::before {
+            opacity: 1;
+            transform: translateY(-50%) scale(1.1);
+            color: #2DD375;
+        }
+        
+        /* 下拉菜单样式 */
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 255, 240, 0.95));
+            min-width: 150px;
+            box-shadow: 0 4px 12px rgba(45, 211, 117, 0.15), 0 2px 6px rgba(45, 211, 117, 0.1);
+            padding: 10px 0;
+            z-index: 999;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(45, 211, 117, 0.3);
+            overflow: hidden;
+        }
+        
+        .dropdown-menu a {
+            text-align: left;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        
+        .dropdown-menu a:hover {
+            color: #2DD375 !important;
+        }
+        
+        .dropdown-menu a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 1px;
+            bottom: 8px;
+            left: 20px;
+            background-color: #2DD375;
+            transition: width 0.3s ease;
+        }
+        
+        .dropdown-menu a:hover::after {
+            width: calc(100% - 40px);
+        }
+        
+        .menu-hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-50%) rotateX(90deg) translateY(-10px);
+            pointer-events: none;
+            max-height: 0;
+            padding: 0 0;
+        }
+        
+        .menu-visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) rotateX(0deg) translateY(0);
+            pointer-events: auto;
+            max-height: 300px;
+            padding: 10px 0;
+        }
+        
+        /* 导航栏样式 */
+        #navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background-color: rgb(219, 220, 222);
+            padding: 10px 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 1000;
+            height: 60px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .menu-underline {
+            position: relative;
+            transition: color 0.3s ease;
+            display: inline-block;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: 400;
+        }
+        
+        .menu-underline::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background-color: #999;
+            transition: background-color 0.3s ease;
+        }
+        
+        .menu-underline:hover {
+            color: #2DD375;
+            font-weight: bold;
+        }
+        
+        .menu-underline:hover::after {
+            background-color: #2DD375;
+        }
+        
+        #mobileMenu {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: top center;
+        }
+        
+        #mobileMenu.menu-hidden {
+            opacity: 0;
+            transform: translateY(-20px) scaleY(0);
+            visibility: hidden;
+            pointer-events: none;
+        }
+        
+        #mobileMenu.menu-visible {
+            opacity: 1;
+            transform: translateY(0) scaleY(1);
+            visibility: visible;
+            pointer-events: auto;
+        }
+        
+        #mobileMenu a {
+            transition: color 0.3s ease;
+        }
+        
+        #mobileMenu a:hover {
+            color: #2DD375 !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 固定顶部导航栏 -->
+  <nav id="navbar">
+    <div style="display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; width: 100%;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div style="width: 40px; height: 40px; background-color: #2DD375; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+          <span style="color: white;">🥗</span>
+        </div>
+        <span style="font-size: 18px; font-weight: bold; color: #333;">智能冰箱健康饮食管理</span>
+      </div>
+      <div style="display: flex; gap: 20px; position: absolute; left: 50%; transform: translateX(-50%);">
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="home">首页</span>
+          <div class="dropdown-menu menu-hidden" id="homeMenu">
+            <a href="home.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">首页</a>
+            <a href="#features" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">核心功能</a>
+          </div>
+        </div>
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="features">核心功能</span>
+          <div class="dropdown-menu menu-hidden" id="featuresMenu">
+            <a href="fridge.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">冰箱饮食健康管理</a>
+            <a href="index.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">食物营养分析</a>
+            <a href="science.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">食物健康知识科普</a>
+            <a href="comment.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">用户留言板</a>
+          </div>
+        </div>
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="about">多智能体</span>
+          <div class="dropdown-menu menu-hidden" id="aboutMenu">
+            <a href="agent-home.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">主页</a>
+            <a href="health_plan.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">健康方案</a>
+            <a href="shopping.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">冰箱状态</a>
+            <a href="community.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">社区食谱</a>
+            <a href="analysis.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">AI分析</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </nav>
+  
+
+
+  <main class="pt-20">
+    <!-- 与系统其它页面一致的英雄区 -->
+    <section class="relative overflow-hidden py-12 px-6 lg:px-16">
+      <div class="max-w-7xl mx-auto">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <span class="inline-block py-1 px-3 rounded-full text-primary text-xs font-bold tracking-widest uppercase mb-6"
+                  style="background:rgba(131,246,178,0.3);">营养分析报告</span>
+            <h1 class="text-4xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95] mb-6 font-headline">
+              一份属于您的<br/><span class="text-primary">营养画像。</span>
+            </h1>
+            <p class="text-base text-on-surface-variant max-w-lg leading-relaxed mb-6">
+              基于已识别的食物，结合身体信息计算热量、宏量与微量营养素占比，并通过可视化图表清晰呈现，让健康饮食有据可依。
+            </p>
+            <div class="flex items-center gap-4 text-sm text-on-surface-variant">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary text-base" style="font-variation-settings:'FILL' 1;">analytics</span>
+                <span>多维度可视化</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary text-base" style="font-variation-settings:'FILL' 1;">psychology</span>
+                <span>个性化建议</span>
+              </div>
+            </div>
+          </div>
+          <div class="relative h-72 lg:h-96 flex items-center justify-center">
+            <div class="absolute inset-0 bg-gradient-to-tr from-primary/5 to-secondary/5 rounded-[3rem] -rotate-3"></div>
+            <div class="relative w-full h-full bg-surface-container-lowest rounded-[2.5rem] overflow-hidden editorial-shadow border border-outline-variant/10">
+              <img src="../image/营养分析页面.jpg" alt="营养分析报告" class="w-full h-full object-cover">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="phone">
+        <div class="content">
+
+
+            <!-- 食物图片已按需求移除 -->
+
+
+            <div class="card">
+                <div class="name-row">
+                    <h3 id="foodName">未识别食物</h3>
+                    <span style="font-size:12px;color:#6b7280;">★ 4.9k</span>
+                </div>
+                <div class="kcal" id="kcalInfo">每100g -- Kcal</div>
+
+                <div class="macro" style="grid-template-columns: repeat(6, 1fr);">
+                    <div class="macro-item">
+                        <div class="dot green"></div>
+                        <b id="carbVal">--g/100g</b>
+                        <p>碳水化合物</p>
+                    </div>
+                    <div class="macro-item">
+                        <div class="dot blue"></div>
+                        <b id="proteinVal">--g/100g</b>
+                        <p>蛋白质</p>
+                    </div>
+                    <div class="macro-item">
+                        <div class="dot yellow"></div>
+                        <b id="fatVal">--g/100g</b>
+                        <p>脂肪</p>
+                    </div>
+                    <div class="macro-item">
+                        <div class="dot" style="background:#84cc16;"></div>
+                        <b id="fiberVal">--g/100g</b>
+                        <p>膳食纤维</p>
+                    </div>
+                    <div class="macro-item">
+                        <div class="dot" style="background:#a78bfa;"></div>
+                        <b id="sodiumVal">--g/100g</b>
+                        <p>钠</p>
+                    </div>
+                    <div class="macro-item">
+                        <div class="dot" style="background:#fb7185;"></div>
+                        <b id="calciumVal">--g/100g</b>
+                        <p>钙</p>
+                    </div>
+                </div>
+
+                <div class="nutri-viz" id="reportNutriViz">
+                    <div class="nutri-kcal-row">
+                        <div class="left"><span>🔥</span><span id="repNutriKcalLine">-- kcal/100g</span></div>
+                        <div class="right" id="repNutriTargetHint">每100g含量</div>
+                    </div>
+                    <div class="nutri-track"><div class="nutri-track-fill" id="repNutriKcalFill"></div></div>
+                    <div class="nutri-vwrap" id="repNutriVBars"></div>
+                    <div class="nutri-section-label">营养成分（每100g）· 图标与柱状进度（占每日参考比例示意）</div>
+                    <div id="repNutriRows"></div>
+                </div>
+
+
+
+                <!-- 进入页面后自动分析 + 自动生成建议，按钮已删除 -->
+
+                <div id="nutritionResult" class="result">
+                    <div class="result-title">营养分析结果</div>
+                    <div class="result-content">正在自动分析，请稍候…</div>
+                </div>
+                <div id="suggestResult" class="result">
+                    <div class="result-title">个性化建议</div>
+                    <div class="result-content">正在自动生成个性化建议，请稍候…</div>
+                </div>
+
+                <!-- 可视化功能区域 -->
+                <div class="visualization-container" id="visualizationContainer" style="display: none;">
+                    <!-- 1. 宏观营养素仪表盘 -->
+                    <div class="chart-container scroll-animate">
+                        <div class="chart-title">宏观营养素分布</div>
+                        <div class="chart-wrapper">
+                            <canvas id="macroNutrientChart"></canvas>
+                        </div>
+                        
+                        <!-- 对比滑块 -->
+                        <div class="comparison-slider">
+                            <div class="slider-label">与每日推荐摄入量对比</div>
+                            <div class="slider-container">
+                                <input type="range" class="slider-input" id="comparisonSlider" min="0" max="3" value="0" step="1">
+                                <span class="slider-value" id="sliderValue">当前食物</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. 微观营养素雷达图 -->
+                    <div class="chart-container scroll-animate">
+                        <div class="chart-title">微观营养素雷达图</div>
+                        <div class="chart-wrapper radar-chart-wrapper">
+                            <canvas id="microNutrientChart"></canvas>
+                        </div>
+                        <div id="nutrientPercentage" style="text-align: center; font-size: 14px; font-weight: 600;"></div>
+                    </div>
+
+                    <!-- 3. 每日摄入量情景模拟器 -->
+                    <div class="chart-container scroll-animate">
+                        <div class="chart-title">每日摄入量情景模拟器</div>
+                        <div class="simulator-container">
+                            <div class="simulator-input">
+                                <span class="simulator-label">我一天吃几份此菜：</span>
+                                <input type="number" class="simulator-number" id="servingsInput" min="0" max="10" value="1" step="0.5">
+                            </div>
+                            <div id="simulatorTip" style="font-size: 14px; margin-bottom: 12px; font-weight: 600; color: var(--green);"></div>
+                            <div class="chart-wrapper">
+                                <canvas id="dailyIntakeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. 时间轴与变化视图 -->
+                    <div class="chart-container scroll-animate">
+                        <div class="chart-title">时间轴与变化视图</div>
+                        <div class="timeline-container">
+                            <div class="timeline-controls">
+                                <div>
+                                    <span style="font-size: 14px; font-weight: 600; margin-right: 8px;">烹饪方式：</span>
+                                    <select class="timeline-select" id="cookingMethodSelect">
+                                        <option value="original">原始</option>
+                                        <option value="steamed">清蒸</option>
+                                        <option value="fried">油炸</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <span style="font-size: 14px; font-weight: 600; margin-right: 8px;">替换食材：</span>
+                                    <select class="timeline-select" id="ingredientReplaceSelect">
+                                        <option value="original">原始</option>
+                                        <option value="chicken">鸡胸肉</option>
+                                        <option value="fish">鱼肉</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="timelineChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+  </main>
+
+  <!-- 与系统其它页面一致的页脚 -->
+  <footer class="bg-surface-container-low border-t border-outline-variant/10 py-12 px-6 lg:px-16 mt-10">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-8">
+      <div class="max-w-xs">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary text-sm" style="font-variation-settings:'FILL' 1;">nutrition</span>
+          </div>
+          <span class="font-headline font-bold text-primary">智能冰箱饮食管理</span>
+        </div>
+        <p class="text-sm text-on-surface-variant leading-relaxed">利用 AI 技术，为您提供个性化的科学饮食管理方案。</p>
+      </div>
+      <!-- 多智能体入口 -->
+      <div class="w-full md:w-auto" style="flex:1.5;">
+        <div class="rounded-2xl border border-primary/15 bg-gradient-to-br from-surface-container-lowest to-primary-container/10 p-6 relative overflow-hidden">
+          <!-- 装饰背景 -->
+          <div style="position:absolute;top:-20px;right:-20px;width:100px;height:100px;background:radial-gradient(circle,rgba(0,109,64,0.06) 0%,transparent 70%);border-radius:50%;"></div>
+          <!-- 标题行 -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-base" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+              </div>
+              <div>
+                <span class="font-headline text-sm font-bold text-on-surface">多智能体系统</span>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <span style="width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                  <span class="text-[10px] text-on-surface-variant/60">MULTI-AGENT</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 智能体标签 -->
+          <div class="grid grid-cols-3 gap-1.5 mb-4">
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🏥</span><span class="text-on-surface-variant font-medium">健康</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🍳</span><span class="text-on-surface-variant font-medium">食谱</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🛒</span><span class="text-on-surface-variant font-medium">购物</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🧠</span><span class="text-on-surface-variant font-medium">心理</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💰</span><span class="text-on-surface-variant font-medium">节俭</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💬</span><span class="text-on-surface-variant font-medium">对话</span>
+            </div>
+          </div>
+          <p class="text-xs text-on-surface-variant leading-relaxed mb-4">想看更多信息？想问更多问题？快来多智能体一探究竟！</p>
+          <a href="agent-home.html" class="flex items-center justify-center gap-2 w-full bg-primary text-on-primary text-xs font-bold py-2.5 rounded-xl hover:brightness-110 transition-all shadow-sm shadow-primary/20">
+            进入多智能体
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-10 text-sm">
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">功能</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="fridge.html" class="hover:text-primary transition-colors">冰箱健康管理</a></li>
+            <li><a href="index.html" class="hover:text-primary transition-colors">食物营养分析</a></li>
+            <li><a href="nutrition-report.html" class="hover:text-primary transition-colors">营养报告</a></li>
+            <li><a href="science.html" class="hover:text-primary transition-colors">健康科普</a></li>
+            <li><a href="comment.html" class="hover:text-primary transition-colors">留言板</a></li>
+            <li><a href="agent-home.html" class="hover:text-primary transition-colors">多智能体</a></li>
+          </ul>
+        </div>
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">系统</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="home.html" class="hover:text-primary transition-colors">首页</a></li>
+            <li><a href="home.html#features" class="hover:text-primary transition-colors">核心功能</a></li>
+            <li><a href="home.html#about" class="hover:text-primary transition-colors">关于我们</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto mt-10 pt-6 border-t border-outline-variant/10">
+      <span class="text-xs text-on-surface-variant/50">© 2026 AI饮食管理系统. 保留所有权利.</span>
+    </div>
+  </footer>
+
+    <script>
+        // 从localStorage获取数据
+        const userRaw = localStorage.getItem("food_ai_user_info");
+        const foodName = localStorage.getItem("food_ai_recognized_food") || "未识别食物";
+        // 清除以前缓存的营养分析数据，确保进入页面时所有数据为空，
+        // 不会展示上一次识别的旧结果（用户要求：分析前必须空白）
+        localStorage.removeItem("food_ai_nutrition");
+        let userInfo = null;
+        try {
+            userInfo = userRaw ? JSON.parse(userRaw) : null;
+        } catch (e) {
+            userInfo = null;
+        }
+        // 显示食物名称（食物图片元素已移除，无需再设 src）
+        document.getElementById("foodName").textContent = foodName;
+
+        // 营养每日参考值（成人 RNI）—— 全部统一为 g 单位（钠/钙由 mg 换算为 g）
+        const NUTRI_DAILY = { kcal: 2000, protein: 60, carb: 300, fat: 65, fiber: 25, sodium: 2.3, calcium: 0.8 };
+
+        // 解析数字（修复: 0 不再被误判为 null）
+        function parseNumber(v) {
+            if (v === null || v === undefined || v === '') return null;
+            const n = String(v).match(/-?\d+(\.\d+)?/);
+            return n ? Number(n[0]) : null;
+        }
+
+        // 标准化键名：全角括号→半角，全角冒号→半角
+        function normalizeNutritionData(data) {
+            if (!data || typeof data !== 'object') return data;
+            const out = {};
+            for (const [k, v] of Object.entries(data)) {
+                const nk = k.replace(/（/g, '(').replace(/）/g, ')').replace(/：/g, ':');
+                out[nk] = v;
+            }
+            return out;
+        }
+
+        // 多食物嵌套JSON摊平：LLM对多食物可能返回 {"食物A":{...},"食物B":{...}}
+        function flattenNutritionData(data) {
+            if (!data || typeof data !== 'object') return data;
+            // 检测是否嵌套：顶级 value 是包含营养素键的对象
+            const keys = Object.keys(data);
+            const nutritionKeys = ['热量(kcal)', '蛋白质(g)', '碳水化合物(g)', '脂肪(g)'];
+            const isFlat = keys.some(k => nutritionKeys.includes(k));
+            if (isFlat) return data; // 已经是扁平结构
+
+            const isNested = keys.every(k => {
+                const v = data[k];
+                return v && typeof v === 'object' && !Array.isArray(v);
+            });
+            if (!isNested || keys.length === 0) return data;
+
+            // 确认嵌套的子对象确实含营养素键
+            const firstVal = data[keys[0]];
+            const firstKeys = Object.keys(firstVal);
+            const hasNutrition = firstKeys.some(fk => {
+                const nfk = fk.replace(/（/g, '(').replace(/）/g, ')');
+                return nutritionKeys.includes(nfk);
+            });
+            if (!hasNutrition) return data;
+
+            // 摊平：数值取平均，文本合并
+            const merged = {};
+            const counts = {};
+            for (const foodKey of keys) {
+                const foodData = normalizeNutritionData(data[foodKey]);
+                for (const [fk, fv] of Object.entries(foodData)) {
+                    const num = parseNumber(fv);
+                    if (num !== null) {
+                        merged[fk] = (merged[fk] || 0) + num;
+                        counts[fk] = (counts[fk] || 0) + 1;
+                    } else if (typeof fv === 'string') {
+                        merged[fk] = merged[fk] ? merged[fk] + '；' + fv : fv;
+                        counts[fk] = 1; // 文本不取平均
+                    }
+                }
+            }
+            // 数值类取平均
+            for (const k of Object.keys(merged)) {
+                if (typeof merged[k] === 'number' && counts[k] > 1) {
+                    merged[k] = String((merged[k] / counts[k]).toFixed(1));
+                }
+            }
+            return merged;
+        }
+
+        // 简单的Markdown解析器
+        function parseMarkdown(text) {
+            if (!text) return '';
+            
+            let html = text;
+            
+            // 处理标题
+            html = html.replace(/^### (.*$)/gim, '<h3 style="font-size: 15px; font-weight: 700; margin: 12px 0 8px; color: var(--text);">$1</h3>');
+            html = html.replace(/^## (.*$)/gim, '<h2 style="font-size: 16px; font-weight: 700; margin: 14px 0 10px; color: var(--text);">$1</h2>');
+            html = html.replace(/^# (.*$)/gim, '<h1 style="font-size: 18px; font-weight: 700; margin: 16px 0 12px; color: var(--text);">$1</h1>');
+            
+            // 处理粗体
+            html = html.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
+            
+            // 处理斜体
+            html = html.replace(/\*(.*?)\*/gim, '<em>$1</em>');
+            
+            // 处理无序列表
+            html = html.replace(/^- (.*$)/gim, '<li>$1</li>');
+            
+            // 处理有序列表
+            html = html.replace(/^\d+\. (.*$)/gim, '<li>$1</li>');
+            
+            // 将连续的li包裹在ul中
+            html = html.replace(/(<li>[\s\S]*?<\/li>)/gim, '<ul>$1</ul>');
+            html = html.replace(/<\/ul>\s*<ul>/gim, '');
+            
+            // 处理换行
+            html = html.replace(/\n\n/gim, '</p><p>');
+            html = html.replace(/\n/gim, '<br>');
+            
+            // 包裹段落
+            html = '<p>' + html + '</p>';
+            
+            // 清理多余的p标签
+            html = html.replace(/<p>\s*<\/p>/gim, '');
+            html = html.replace(/<p>\s*<h/gim, '<h');
+            html = html.replace(/<\/h\d>\s*<\/p>/gim, '</h');
+            html = html.replace(/<p>\s*<ul>/gim, '<ul>');
+            html = html.replace(/<\/ul>\s*<\/p>/gim, '</ul>');
+            
+            return html;
+        }
+
+        // 渲染营养图表
+        // 数字 count-up 动画：从 from 平滑增长到 to，单位 unit，写入 elId
+        // precision 控制小数位数，默认 1 位；钠/钙等小数值可传 3 位避免被截断为 0
+        function _animateNumber(elId, to, unit, duration = 900, precision = 1) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const startTime = performance.now();
+            const from = 0;
+            const factor = Math.pow(10, precision);
+            const step = (now) => {
+                const t = Math.min(1, (now - startTime) / duration);
+                const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
+                const val = from + (to - from) * eased;
+                el.textContent = (Math.round(val * factor) / factor).toFixed(precision) + unit;
+                if (t < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        }
+
+        // 根据数值大小自动选择合适的小数位数：
+        // 小数值（< 1g）保留更多位以避免显示为 0
+        function _autoPrecision(v) {
+            const a = Math.abs(v);
+            if (a >= 10)   return 1;
+            if (a >= 1)    return 2;
+            if (a >= 0.1)  return 3;
+            return 4;
+        }
+        // 数值格式化辅助：避免 0.0001 被截断成 0
+        function _fmtVal(v) {
+            return (+v).toFixed(_autoPrecision(v));
+        }
+
+        function renderReportNutritionCharts(data) {
+            const kcal = parseNumber(data["热量(kcal)"]) ?? 0;
+            const targetK = NUTRI_DAILY.kcal;
+            const kcalPct = Math.min(100, (kcal / targetK) * 100);
+            document.getElementById("repNutriKcalLine").textContent = `${kcal} kcal/100g`;
+            document.getElementById("repNutriTargetHint").textContent = `每100g含量`;
+            document.getElementById("repNutriKcalFill").style.width = kcalPct + "%";
+
+            const p = parseNumber(data["蛋白质(g)"]) ?? 0;
+            const c = parseNumber(data["碳水化合物(g)"]) ?? 0;
+            const f = parseNumber(data["脂肪(g)"]) ?? 0;
+            const fi = parseNumber(data["膳食纤维(g)"]) ?? 0;
+            // 钠/钙原始单位为 mg，统一换算为 g 显示（保留 4 位小数避免精度丢失）
+            const naMg = parseNumber(data["钠(mg)"]) ?? 0;
+            const caMg = parseNumber(data["钙(mg)"]) ?? 0;
+            const na = +(naMg / 1000).toFixed(4);
+            const ca = +(caMg / 1000).toFixed(4);
+
+            // 顶部 macro 卡片：count-up 动画（统一 g/100g 单位）
+            // 钠/钙数值通常很小（<1g），用 4 位小数防止显示为 0
+            _animateNumber("carbVal",    c,  "g/100g", 900, _autoPrecision(c));
+            _animateNumber("proteinVal", p,  "g/100g", 900, _autoPrecision(p));
+            _animateNumber("fatVal",     f,  "g/100g", 900, _autoPrecision(f));
+            _animateNumber("fiberVal",   fi, "g/100g", 900, _autoPrecision(fi));
+            _animateNumber("sodiumVal",  na, "g/100g", 900, _autoPrecision(na));
+            _animateNumber("calciumVal", ca, "g/100g", 900, _autoPrecision(ca));
+
+            // 占比按各自每日参考值的百分比来显示，柱条高度也按真实占比映射，
+            // 而不是按数值绝对量缩放（之前会让钠/钙这种小数值始终接近 0）
+            const vMeta = [
+                { short: "蛋白", val: p,  daily: NUTRI_DAILY.protein, rawPct: (p  / NUTRI_DAILY.protein) * 100 },
+                { short: "碳水", val: c,  daily: NUTRI_DAILY.carb,    rawPct: (c  / NUTRI_DAILY.carb)    * 100 },
+                { short: "脂肪", val: f,  daily: NUTRI_DAILY.fat,     rawPct: (f  / NUTRI_DAILY.fat)    * 100 },
+                { short: "纤维", val: fi, daily: NUTRI_DAILY.fiber,   rawPct: (fi / NUTRI_DAILY.fiber)  * 100 },
+                { short: "钠",   val: na, daily: NUTRI_DAILY.sodium,  rawPct: (na / NUTRI_DAILY.sodium) * 100 },
+                { short: "钙",   val: ca, daily: NUTRI_DAILY.calcium, rawPct: (ca / NUTRI_DAILY.calcium)* 100 },
+            ];
+            // 找到 rawPct 最大的项作为高亮列
+            let maxIdx = 0;
+            vMeta.forEach((x, i) => {
+                if (x.rawPct > vMeta[maxIdx].rawPct) maxIdx = i;
+            });
+            // 柱条最大百分比（用于把 rawPct 等比映射到 10~44px 像素高度）
+            const pctMax = Math.max(...vMeta.map(m => m.rawPct), 1);
+
+            const vWrap = document.getElementById("repNutriVBars");
+            vWrap.innerHTML = "";
+            vMeta.forEach((meta, i) => {
+                const col = document.createElement("div");
+                col.className = "nutri-vcol" + (i !== maxIdx ? " muted" : "");
+                const tip = document.createElement("div");
+                tip.className = "nutri-vpct";
+                // 占比小于 1% 时显示一位小数，避免直接被四舍五入到 0%
+                tip.textContent = (meta.rawPct < 1 ? meta.rawPct.toFixed(1) : Math.round(meta.rawPct)) + "%";
+                const outer = document.createElement("div");
+                outer.className = "nutri-vbar-outer";
+                const inner = document.createElement("div");
+                inner.className = "nutri-vbar-inner";
+                // 柱条高度：rawPct 按 pctMax 等比映射到 4~44 px
+                inner.style.height = Math.max(4, Math.round((meta.rawPct / pctMax) * 44)) + "px";
+                outer.appendChild(inner);
+                const lab = document.createElement("div");
+                lab.className = "nutri-vpct";
+                lab.textContent = meta.short;
+                col.appendChild(tip);
+                col.appendChild(outer);
+                col.appendChild(lab);
+                vWrap.appendChild(col);
+            });
+
+            const items = [
+                { icon: "🥩", label: "蛋白质",     val: p,  unit: "g", daily: NUTRI_DAILY.protein, grad: "linear-gradient(90deg,#60a5fa,#93c5fd)" },
+                { icon: "🌾", label: "碳水化合物", val: c,  unit: "g", daily: NUTRI_DAILY.carb,    grad: "linear-gradient(90deg,#34d399,#6ee7b7)" },
+                { icon: "🥑", label: "脂肪",       val: f,  unit: "g", daily: NUTRI_DAILY.fat,     grad: "linear-gradient(90deg,#fbbf24,#fcd34d)" },
+                { icon: "🥬", label: "膳食纤维",   val: fi, unit: "g", daily: NUTRI_DAILY.fiber,   grad: "linear-gradient(90deg,#a3e635,#84cc16)" },
+                { icon: "🧂", label: "钠",         val: na, unit: "g", daily: NUTRI_DAILY.sodium,  grad: "linear-gradient(90deg,#a78bfa,#c4b5fd)" },
+                { icon: "🦴", label: "钙",         val: ca, unit: "g", daily: NUTRI_DAILY.calcium, grad: "linear-gradient(90deg,#fb7185,#fda4af)" },
+            ];
+            const rowsEl = document.getElementById("repNutriRows");
+            rowsEl.innerHTML = "";
+            items.forEach((it) => {
+                const wrap = document.createElement("div");
+                wrap.className = "nutri-item";
+                const top = document.createElement("div");
+                top.className = "nutri-item-top";
+                const icon = document.createElement("span");
+                icon.className = "nutri-icon";
+                icon.textContent = it.icon;
+                const lab = document.createElement("span");
+                lab.className = "nutri-row-label";
+                lab.textContent = it.label;
+                const valEl = document.createElement("span");
+                valEl.className = "nutri-row-val";
+                // 自动选择小数位数，避免钠/钙这种小数值显示为 0
+                valEl.textContent = `${_fmtVal(it.val)}${it.unit}/100g`;
+                top.appendChild(icon);
+                top.appendChild(lab);
+                top.appendChild(valEl);
+                const track = document.createElement("div");
+                track.className = "nutri-mini-track";
+                const fill = document.createElement("div");
+                fill.className = "nutri-mini-fill";
+                fill.style.width = Math.min(100, (it.val / it.daily) * 100) + "%";
+                fill.style.background = it.grad;
+                track.appendChild(fill);
+                wrap.appendChild(top);
+                wrap.appendChild(track);
+                rowsEl.appendChild(wrap);
+            });
+        }
+
+
+
+        // 分析营养成分
+        async function analyzeNutrition() {
+            const box = document.getElementById("nutritionResult");
+            const contentDiv = box.querySelector(".result-content");
+            
+            if (!foodName || foodName === "未识别食物") {
+                box.className = "result error";
+                contentDiv.innerHTML = "请先在首页识别食物。";
+                return;
+            }
+            
+            try {
+                box.className = "result loading";
+                contentDiv.innerHTML = '<span class="loading-spinner"></span>正在分析营养成分...';
+                
+                const response = await fetch("/api/analyze_nutrition", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ food_name: foodName })
+                });
+                const raw = await response.text();
+                let data = null;
+                try { data = JSON.parse(raw); } catch (_) {}
+
+                if (!data || data.error) {
+                    box.className = "result error";
+                    contentDiv.innerHTML = `分析失败：${data?.error || raw.slice(0, 180)}`;
+                    return;
+                }
+
+                // 处理多食物嵌套 + 全角标点标准化
+                data = normalizeNutritionData(flattenNutritionData(data));
+
+                const kcal = data["热量(kcal)"] || "--";
+                const protein = data["蛋白质(g)"] || "--";
+                const carb = data["碳水化合物(g)"] || "--";
+                const fat = data["脂肪(g)"] || "--";
+                document.getElementById("kcalInfo").textContent = `每100g ${parseNumber(kcal) ?? '--'} Kcal`;
+                document.getElementById("carbVal").textContent = `${parseNumber(carb) ?? "--"}g/100g`;
+                document.getElementById("proteinVal").textContent = `${parseNumber(protein) ?? "--"}g/100g`;
+                document.getElementById("fatVal").textContent = `${parseNumber(fat) ?? "--"}g/100g`;
+
+                localStorage.setItem("food_ai_nutrition", JSON.stringify(data));
+                renderReportNutritionCharts(data);
+                initVisualization(data);
+
+                // 把这次分析结果累加到后端的"今日累计" + 食物明细日志
+                try {
+                    const uid = parseInt(localStorage.getItem("food_ai_user_db_id") || "0", 10) || 0;
+                    fetch("/api/daily_nutrition/add", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ user_id: uid, food_name: foodName, nutrition: data })
+                    }).catch(() => {});
+                } catch (_) {}
+                // 标记今日累计已变化（同源页面靠它在 visibilitychange 时刷新）
+                try { localStorage.setItem("food_ai_daily_ts", String(Date.now())); } catch (_) {}
+                // 分析完成后清掉已识别食物名 —— 下次进入本页将进入"待上传"状态，
+                // 不会自动重跑同一道菜的分析
+                try { localStorage.removeItem("food_ai_recognized_food"); } catch (_) {}
+
+                box.className = "result success";
+                contentDiv.innerHTML = parseMarkdown(`## 营养分析完成！
+
+**${foodName}** 的营养成分（每100g）已成功分析：
+
+- **热量**: ${parseNumber(kcal) ?? '--'} kcal/100g
+- **蛋白质**: ${parseNumber(protein) ?? '--'} g/100g
+- **碳水化合物**: ${parseNumber(carb) ?? '--'} g/100g
+- **脂肪**: ${parseNumber(fat) ?? '--'} g/100g
+
+详见上方的营养图表与三大营养素卡片。`);
+            } catch (error) {
+                box.className = "result error";
+                contentDiv.innerHTML = `分析失败：${error.message}`;
+            }
+        }
+
+        // 生成个性化建议
+        async function getSuggestion() {
+            const box = document.getElementById("suggestResult");
+            const contentDiv = box.querySelector(".result-content");
+            
+            if (!foodName || foodName === "未识别食物") {
+                box.className = "result error";
+                contentDiv.innerHTML = "请先在首页识别食物。";
+                return;
+            }
+            
+            // 尝试从localStorage获取用户信息
+            let currentUserInfo = userInfo;
+            if (!currentUserInfo) {
+                const storedUserInfo = localStorage.getItem("food_ai_user_info");
+                if (storedUserInfo) {
+                    try {
+                        currentUserInfo = JSON.parse(storedUserInfo);
+                    } catch (e) {
+                        console.error("解析用户信息失败:", e);
+                    }
+                }
+            }
+            
+            // 检查用户信息是否完整
+            if (!currentUserInfo || !currentUserInfo.name || !currentUserInfo.age || !currentUserInfo.gender || !currentUserInfo.height || !currentUserInfo.weight) {
+                box.className = "result error";
+                contentDiv.innerHTML = "请先在首页填写完整的个人信息，包括姓名、年龄、性别、身高和体重。";
+                return;
+            }
+            
+            try {
+                box.className = "result loading";
+                contentDiv.innerHTML = '<span class="loading-spinner"></span>正在生成个性化建议...';
+                
+                const response = await fetch("/api/personalized_suggestion", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ user_info: currentUserInfo, food_name: foodName })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误，状态码：${response.status}`);
+                }
+                
+                const raw = await response.text();
+                let data = null;
+                try {
+                    data = JSON.parse(raw);
+                } catch (e) {
+                    throw new Error(`解析响应失败：${e.message}`);
+                }
+                
+                if (data?.error) {
+                    box.className = "result error";
+                    contentDiv.innerHTML = `建议生成失败：${data.error}`;
+                } else if (data?.suggestion) {
+                    box.className = "result success";
+                    // 将建议内容分割为语句并转换为markdown列表
+                    const suggestionText = data.suggestion;
+                    // 按句号、感叹号、问号分割语句
+                    const sentences = suggestionText.split(/[。！？.!?]/).filter(s => s.trim().length > 0);
+                    // 转换为markdown列表
+                    const markdownList = sentences.map(sentence => `- ${sentence.trim()}`).join('\n');
+                    contentDiv.innerHTML = parseMarkdown(markdownList);
+                } else {
+                    box.className = "result error";
+                    contentDiv.innerHTML = "建议生成失败：未返回有效的建议内容";
+                }
+            } catch (error) {
+                box.className = "result error";
+                contentDiv.innerHTML = `建议生成失败：${error.message}`;
+                console.error("生成建议时出错:", error);
+            }
+        }
+
+        // 用户信息显示和退出登录功能
+        function updateUserInfo() {
+            const currentUser = localStorage.getItem('currentUser');
+            const userInfoElement = document.getElementById('userInfo');
+            const userNameElement = document.getElementById('userName');
+
+            if (!userInfoElement || !userNameElement) return;
+
+            if (currentUser) {
+                userInfoElement.style.display = 'flex';
+                userNameElement.textContent = currentUser;
+            } else {
+                userInfoElement.style.display = 'none';
+                userNameElement.textContent = '';
+            }
+        }
+
+        // 退出登录
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', function() {
+                localStorage.removeItem('currentUser');
+                updateUserInfo();
+            });
+        }
+
+        // 可视化图表实例
+        let macroChart = null;
+        let microChart = null;
+        let dailyIntakeChart = null;
+        let timelineChart = null;
+
+        // 用于"宏观营养素分布"对比滑块：保存当前食物的实际数值
+        let _lastMacroData = null;
+
+        // 生成宏观营养素图表
+        function generateMacroNutrientChart(data) {
+            const ctx = document.getElementById('macroNutrientChart').getContext('2d');
+
+            const protein = parseNumber(data["蛋白质(g)"]) ?? 0;
+            const carbs = parseNumber(data["碳水化合物(g)"]) ?? 0;
+            const fat = parseNumber(data["脂肪(g)"]) ?? 0;
+            const fiber = parseNumber(data["膳食纤维(g)"]) ?? 0;
+
+            // 缓存当前食物宏量数据，给对比滑块用
+            _lastMacroData = { protein, carbs, fat, fiber };
+
+            // 销毁旧图表
+            if (macroChart) {
+                macroChart.destroy();
+            }
+
+            // 创建新图表
+            macroChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['蛋白质', '碳水化合物', '脂肪', '膳食纤维'],
+                    datasets: [{
+                        data: [protein, carbs, fat, fiber],
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(75, 192, 192, 0.8)',
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(132, 204, 22, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(132, 204, 22, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const percentage = context.dataset.data.reduce((a, b) => a + b, 0) > 0 ? 
+                                        ((value / context.dataset.data.reduce((a, b) => a + b, 0)) * 100).toFixed(1) : 0;
+                                    return `${label}: ${value}g (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // 生成微观营养素雷达图（动态：从真实数据提取 + Chart.js 内置入场动画 + 可点击查看明细）
+        function generateMicroNutrientChart(data) {
+            const ctx = document.getElementById('microNutrientChart').getContext('2d');
+
+            // 微量营养素的中国推荐 RNI（成人，单位与字段对齐）
+            const MICRO_DEFS = [
+                { label: '维生素A', field: '维生素A(μg)', dri: 800,  unit: 'μg' },
+                { label: '维生素C', field: '维生素C(mg)', dri: 100,  unit: 'mg' },
+                { label: '维生素E', field: '维生素E(mg)', dri: 14,   unit: 'mg' },
+                { label: '钙',     field: '钙(mg)',     dri: 800,  unit: 'mg' },
+                { label: '铁',     field: '铁(mg)',     dri: 15,   unit: 'mg' },
+                { label: '锌',     field: '锌(mg)',     dri: 10,   unit: 'mg' },
+                { label: '镁',     field: '镁(mg)',     dri: 320,  unit: 'mg' },
+                { label: '钾',     field: '钾(mg)',     dri: 2000, unit: 'mg' },
+            ];
+
+            // 真实值（每 100g 含量），百分比 = 真实值 / RNI * 100（不再封顶，保留 1 位小数）
+            const microNutrients = {};   // {label: percent}
+            const rawValues      = {};   // {label: {raw, unit}}
+            MICRO_DEFS.forEach(m => {
+                const raw = parseNumber(data[m.field]) ?? 0;
+                rawValues[m.label] = { raw, unit: m.unit };
+                microNutrients[m.label] = +((raw / m.dri) * 100).toFixed(1);
+            });
+
+            // 销毁旧图表
+            if (microChart) microChart.destroy();
+
+            // 动态计算雷达图刻度上限 —— 当前食物每 100g 通常远小于每日推荐总量，
+            // 固定 max=100 会导致所有点几乎贴在中心。这里取真实最大值的 1.3 倍并向上取整到「整数刻度」，
+            // 让小数据也能撑满图形；当数据本身就接近 100% 时，再退化回 0~100 的常规刻度。
+            const _allVals = Object.values(microNutrients);
+            const _vMax = Math.max(..._allVals, 1);
+            const _radarMax = _vMax >= 80
+                ? 100
+                : Math.max(5, Math.ceil((_vMax * 1.3) / 5) * 5);
+            const _showFullRef = _radarMax >= 100;
+
+            // 创建新图表（双数据集：当前食物 + 可选的每日推荐 100% 参考线）
+            const _datasets = [];
+            if (_showFullRef) {
+                _datasets.push({
+                    label: '每日推荐 (100%)',
+                    data: Object.keys(microNutrients).map(() => 100),
+                    backgroundColor: 'rgba(0, 109, 64, 0.05)',
+                    borderColor: 'rgba(0, 109, 64, 0.4)',
+                    borderDash: [4, 4],
+                    borderWidth: 1.5,
+                    pointRadius: 0,
+                    fill: true,
+                });
+            }
+            microChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: Object.keys(microNutrients),
+                    datasets: [
+                        ..._datasets,
+                        {
+                            label: '当前食物',
+                            data: Object.values(microNutrients),
+                            backgroundColor: 'rgba(0, 109, 64, 0.25)',
+                            borderColor: '#006D40',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#006D40',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 1.5,
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            pointHoverBackgroundColor: '#83F6B2',
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1400,
+                        easing: 'easeOutQuart',
+                    },
+                    transitions: {
+                        active:   { animation: { duration: 600 } },
+                        resize:   { animation: { duration: 0 } },
+                    },
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: _radarMax,
+                            ticks: {
+                                stepSize: Math.max(1, Math.round(_radarMax / 5)),
+                                color: '#94a3b8',
+                                backdropColor: 'transparent',
+                                font: { size: 11 },
+                                callback: function(v) { return v + '%'; },
+                            },
+                            grid: { color: 'rgba(148, 163, 184, 0.25)' },
+                            angleLines: { color: 'rgba(148, 163, 184, 0.35)' },
+                            pointLabels: {
+                                font: { size: 14, weight: '600' },
+                                color: '#1C1B1B',
+                                padding: 8,
+                            },
+                        },
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const label = context.label || '';
+                                    const pct   = context.parsed.r || 0;
+                                    // 当存在每日推荐参考层时，索引 0 为参考、1 为当前食物
+                                    if (_showFullRef && context.datasetIndex === 0) return `每日推荐: 100%`;
+                                    const rv = rawValues[label] || { raw: 0, unit: '' };
+                                    return `${label}: ${rv.raw}${rv.unit}/100g (占每日 ${pct}%)`;
+                                },
+                            },
+                        },
+                        legend: { position: 'bottom', labels: { padding: 14, font: { size: 12 } } },
+                    },
+                    onClick: function (event, elements) {
+                        const _foodDsIdx = _showFullRef ? 1 : 0;
+                        const el = (elements || []).find(e => e.datasetIndex === _foodDsIdx);
+                        if (!el) return;
+                        const label = Object.keys(microNutrients)[el.index];
+                        const pct   = Object.values(microNutrients)[el.index];
+                        const rv    = rawValues[label] || { raw: 0, unit: '' };
+                        const tip   = document.getElementById('nutrientPercentage');
+                        if (tip) {
+                            tip.innerHTML = `<span style="color:#006D40;font-weight:700;">${label}</span>：` +
+                                            `每100g 含 ${rv.raw}${rv.unit}，占每日推荐 <b>${pct}%</b>`;
+                        }
+                    },
+                },
+            });
+
+            // 进入页面就给出一个汇总提示，避免提示条空白
+            const tip = document.getElementById('nutrientPercentage');
+            if (tip) {
+                const sorted = Object.entries(microNutrients).sort((a, b) => b[1] - a[1]);
+                const top = sorted[0];
+                if (top && top[1] > 0) {
+                    const rv = rawValues[top[0]];
+                    tip.innerHTML = `本食物在<span style="color:#006D40;font-weight:700;">${top[0]}</span>方面最突出，` +
+                                    `每100g 含 ${rv.raw}${rv.unit}（占每日推荐 ${top[1]}%）。点击雷达图任意顶点可查看详情。`;
+                } else {
+                    tip.textContent = '点击雷达图任意顶点可查看该营养素的具体含量与每日推荐占比。';
+                }
+            }
+        }
+
+        // 生成每日摄入量情景模拟器
+        function generateDailyIntakeSimulator(data) {
+            const ctx = document.getElementById('dailyIntakeChart').getContext('2d');
+            if (!ctx) return;
+            
+            const protein = parseNumber(data["蛋白质(g)"]) ?? 0;
+            const carbs = parseNumber(data["碳水化合物(g)"]) ?? 0;
+            const fat = parseNumber(data["脂肪(g)"]) ?? 0;
+            const fiber = parseNumber(data["膳食纤维(g)"]) ?? 0;
+            const sodium = parseNumber(data["钠(mg)"]) ?? 0;
+            
+            // 每日推荐量
+            const dailyValues = {
+                '蛋白质': 60,
+                '碳水化合物': 300,
+                '脂肪': 65,
+                '膳食纤维': 25,
+                '钠': 2300
+            };
+            
+            // 计算百分比
+            function calculatePercentages(servings) {
+                return {
+                    '蛋白质': Math.min(100, (protein * servings / dailyValues['蛋白质']) * 100),
+                    '碳水化合物': Math.min(100, (carbs * servings / dailyValues['碳水化合物']) * 100),
+                    '脂肪': Math.min(100, (fat * servings / dailyValues['脂肪']) * 100),
+                    '膳食纤维': Math.min(100, (fiber * servings / dailyValues['膳食纤维']) * 100),
+                    '钠': Math.min(100, (sodium * servings / dailyValues['钠']) * 100)
+                };
+            }
+            
+            const initialPercentages = calculatePercentages(1);
+            
+            // 销毁旧图表
+            if (dailyIntakeChart) {
+                dailyIntakeChart.destroy();
+            }
+            
+            // 创建新图表
+            dailyIntakeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(initialPercentages),
+                    datasets: [{
+                        label: '占每日推荐量百分比',
+                        data: Object.values(initialPercentages),
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(75, 192, 192, 0.8)',
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(153, 102, 255, 0.8)',
+                            'rgba(255, 159, 64, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(153, 102, 255, 1)',
+                            'rgba(255, 159, 64, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed.y || 0;
+                                    return `${label}: ${value.toFixed(1)}%`;
+                                }
+                            }
+                        },
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+            
+            // 更新提示
+            function updateTip(servings) {
+                const percentages = calculatePercentages(servings);
+                const sodiumPercentage = percentages['钠'];
+                const simulatorTipElement = document.getElementById('simulatorTip');
+                if (simulatorTipElement) {
+                    simulatorTipElement.textContent = 
+                        `吃 ${servings} 份此菜，你今日的钠摄入量已达标 ${sodiumPercentage.toFixed(1)}%`;
+                }
+            }
+            
+            // 初始提示
+            updateTip(1);
+            
+            // 添加滑块事件
+            const servingsInput = document.getElementById('servingsInput');
+            if (servingsInput) {
+                servingsInput.addEventListener('input', function() {
+                    const servings = parseFloat(this.value) || 1;
+                    const percentages = calculatePercentages(servings);
+                    
+                    // 更新图表
+                    if (dailyIntakeChart) {
+                        dailyIntakeChart.data.datasets[0].data = Object.values(percentages);
+                        dailyIntakeChart.update();
+                    }
+                    
+                    // 更新提示
+                    updateTip(servings);
+                });
+            }
+        }
+
+        // 生成时间轴与变化视图
+        function generateTimelineChart(data) {
+            const ctx = document.getElementById('timelineChart').getContext('2d');
+            if (!ctx) return;
+            
+            // 原始数据
+            const originalData = {
+                '蛋白质': parseNumber(data["蛋白质(g)"]) ?? 0,
+                '碳水化合物': parseNumber(data["碳水化合物(g)"]) ?? 0,
+                '脂肪': parseNumber(data["脂肪(g)"]) ?? 0,
+                '热量': parseNumber(data["热量(kcal)"]) ?? 0
+            };
+            
+            // 烹饪方式变化数据
+            const cookingMethods = {
+                'original': originalData,
+                'steamed': {
+                    '蛋白质': originalData['蛋白质'] * 1.05,
+                    '碳水化合物': originalData['碳水化合物'] * 0.95,
+                    '脂肪': originalData['脂肪'] * 0.7,
+                    '热量': originalData['热量'] * 0.85
+                },
+                'fried': {
+                    '蛋白质': originalData['蛋白质'] * 0.95,
+                    '碳水化合物': originalData['碳水化合物'] * 1.05,
+                    '脂肪': originalData['脂肪'] * 1.8,
+                    '热量': originalData['热量'] * 1.5
+                }
+            };
+            
+            // 食材替换数据
+            const ingredientReplacements = {
+                'original': originalData,
+                'chicken': {
+                    '蛋白质': originalData['蛋白质'] * 1.3,
+                    '碳水化合物': originalData['碳水化合物'] * 0.9,
+                    '脂肪': originalData['脂肪'] * 0.6,
+                    '热量': originalData['热量'] * 0.9
+                },
+                'fish': {
+                    '蛋白质': originalData['蛋白质'] * 1.2,
+                    '碳水化合物': originalData['碳水化合物'] * 0.95,
+                    '脂肪': originalData['脂肪'] * 0.8,
+                    '热量': originalData['热量'] * 0.95
+                }
+            };
+            
+            // 初始数据
+            const initialData = originalData;
+            
+            // 销毁旧图表
+            if (timelineChart) {
+                timelineChart.destroy();
+            }
+            
+            // 创建新图表
+            timelineChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(initialData),
+                    datasets: [{
+                        label: '原始数据',
+                        data: Object.values(initialData),
+                        backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }, {
+                        label: '变化后',
+                        data: Object.values(initialData),
+                        backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // 更新图表数据
+            function updateChart() {
+                const cookingMethodSelect = document.getElementById('cookingMethodSelect');
+                const ingredientReplaceSelect = document.getElementById('ingredientReplaceSelect');
+                if (!cookingMethodSelect || !ingredientReplaceSelect) return;
+                
+                const cookingMethod = cookingMethodSelect.value;
+                const ingredientReplace = ingredientReplaceSelect.value;
+                
+                // 计算新数据
+                let newData;
+                if (cookingMethod !== 'original' && ingredientReplace !== 'original') {
+                    // 同时考虑两种变化
+                    const cookingData = cookingMethods[cookingMethod];
+                    const ingredientData = ingredientReplacements[ingredientReplace];
+                    newData = {
+                        '蛋白质': (cookingData['蛋白质'] + ingredientData['蛋白质']) / 2,
+                        '碳水化合物': (cookingData['碳水化合物'] + ingredientData['碳水化合物']) / 2,
+                        '脂肪': (cookingData['脂肪'] + ingredientData['脂肪']) / 2,
+                        '热量': (cookingData['热量'] + ingredientData['热量']) / 2
+                    };
+                } else if (cookingMethod !== 'original') {
+                    newData = cookingMethods[cookingMethod];
+                } else if (ingredientReplace !== 'original') {
+                    newData = ingredientReplacements[ingredientReplace];
+                } else {
+                    newData = originalData;
+                }
+                
+                // 更新图表
+                if (timelineChart) {
+                    timelineChart.data.datasets[1].data = Object.values(newData);
+                    timelineChart.update();
+                }
+            }
+            
+            // 添加事件监听器
+            const cookingMethodSelect = document.getElementById('cookingMethodSelect');
+            const ingredientReplaceSelect = document.getElementById('ingredientReplaceSelect');
+            if (cookingMethodSelect) {
+                cookingMethodSelect.addEventListener('change', updateChart);
+            }
+            if (ingredientReplaceSelect) {
+                ingredientReplaceSelect.addEventListener('change', updateChart);
+            }
+        }
+
+        // 初始化所有可视化图表
+        function initVisualization(data) {
+            // 先让容器可见，再渲染图表（否则 canvas 尺寸为 0）
+            const visualizationContainer = document.getElementById('visualizationContainer');
+            if (visualizationContainer) {
+                visualizationContainer.style.display = 'grid';
+            }
+            requestAnimationFrame(() => {
+                generateMacroNutrientChart(data);
+                generateMicroNutrientChart(data);
+                generateDailyIntakeSimulator(data);
+                generateTimelineChart(data);
+                setTimeout(checkScrollAnimation, 100);
+            });
+        }
+
+        // 对比滑块事件 —— 让 doughnut 图随档位切换显示不同参考组的宏量素分布
+        // 0: 当前食物 / 1: 每日推荐摄入量 / 2: 标准早餐(约25%日量) / 3: 标准午餐(约35%日量)
+        const COMPARISON_PRESETS = [
+            { label: '当前食物',     get: () => _lastMacroData
+                ? [_lastMacroData.protein, _lastMacroData.carbs, _lastMacroData.fat, _lastMacroData.fiber]
+                : [0, 0, 0, 0] },
+            { label: '每日推荐摄入量', get: () => [NUTRI_DAILY.protein, NUTRI_DAILY.carb, NUTRI_DAILY.fat, NUTRI_DAILY.fiber] },
+            { label: '标准早餐 (≈25% 日量)', get: () => [
+                +(NUTRI_DAILY.protein * 0.25).toFixed(1),
+                +(NUTRI_DAILY.carb    * 0.25).toFixed(1),
+                +(NUTRI_DAILY.fat     * 0.25).toFixed(1),
+                +(NUTRI_DAILY.fiber   * 0.25).toFixed(1),
+            ] },
+            { label: '标准午餐 (≈35% 日量)', get: () => [
+                +(NUTRI_DAILY.protein * 0.35).toFixed(1),
+                +(NUTRI_DAILY.carb    * 0.35).toFixed(1),
+                +(NUTRI_DAILY.fat     * 0.35).toFixed(1),
+                +(NUTRI_DAILY.fiber   * 0.35).toFixed(1),
+            ] },
+        ];
+
+        const comparisonSlider = document.getElementById('comparisonSlider');
+        if (comparisonSlider) {
+            comparisonSlider.addEventListener('input', function() {
+                const value = parseInt(this.value);
+                const preset = COMPARISON_PRESETS[value];
+                if (!preset) return;
+                const sliderValue = document.getElementById('sliderValue');
+                if (sliderValue) sliderValue.textContent = preset.label;
+
+                if (macroChart) {
+                    macroChart.data.datasets[0].data = preset.get();
+                    macroChart.update();
+                }
+            });
+        }
+
+        // 修改analyzeNutrition函数，添加可视化初始化
+        if (typeof analyzeNutrition === 'function') {
+            const originalAnalyzeNutrition = analyzeNutrition;
+            analyzeNutrition = async function() {
+                await originalAnalyzeNutrition();
+                
+                // 获取存储的营养数据
+                const storedNutri = localStorage.getItem("food_ai_nutrition");
+                if (storedNutri) {
+                    try {
+                        const n = JSON.parse(storedNutri);
+                        if (n && !n.error) {
+                            initVisualization(n);
+                        }
+                    } catch (_) {}
+                }
+            };
+        }
+
+        // 注意：已移除 loadStoredNutrition —— 进入页面时不再恢复任何旧缓存数据，
+        // 页面在分析前完全为空，由下方的自动分析逻辑触发新的 API 请求来填充数据。
+
+        // 页面加载时检查登录状态
+        updateUserInfo();
+
+        // 进入页面：
+        //  - 若首页刚识别完食物（food_ai_recognized_food 有值），立即自动分析一次，
+        //    分析成功后会清掉这个 key，避免下次进来重复跑同一道菜
+        //  - 否则展示"待上传食物"占位
+        Promise.resolve().then(async () => {
+          if (!foodName || foodName === "未识别食物") {
+            // 待上传状态：把结果区与建议区改成提示文案
+            const nrBox = document.getElementById("nutritionResult");
+            if (nrBox) {
+              nrBox.className = "result";
+              const c = nrBox.querySelector(".result-content");
+              if (c) c.innerHTML = "📷 暂无可分析的食物。请前往<a href='index.html' style='color:#006D40;font-weight:700;text-decoration:underline;'>首页</a>上传食物图片完成识别后再回到本页面查看分析报告。";
+            }
+            const sgBox = document.getElementById("suggestResult");
+            if (sgBox) {
+              sgBox.className = "result";
+              const c = sgBox.querySelector(".result-content");
+              if (c) c.innerHTML = "尚未上传食物，无法生成个性化建议。";
+            }
+            return;
+          }
+          try { await analyzeNutrition(); } catch (e) { console.warn('[auto analyze]', e); }
+          try { await getSuggestion();    } catch (e) { console.warn('[auto suggest]', e); }
+        });
+        
+        // 滚动触发动画
+        function checkScrollAnimation() {
+            const elements = document.querySelectorAll('.scroll-animate');
+            const windowHeight = window.innerHeight;
+            
+            elements.forEach(element => {
+                const elementTop = element.getBoundingClientRect().top;
+                if (elementTop < windowHeight - 100) {
+                    element.classList.add('visible');
+                }
+            });
+        }
+        
+        // 初始检查
+        window.addEventListener('load', checkScrollAnimation);
+        // 滚动时检查
+        window.addEventListener('scroll', checkScrollAnimation);
+        
+        // 导航栏下拉菜单功能 - 鼠标悬停
+        const navItems = document.querySelectorAll('.nav-item');
+        navItems.forEach(item => {
+            // 鼠标悬停显示菜单
+            item.addEventListener('mouseenter', function() {
+                const menu = this.querySelector('.dropdown-menu');
+                if (menu) {
+                    // 关闭所有其他菜单
+                    document.querySelectorAll('.dropdown-menu').forEach(otherMenu => {
+                        if (otherMenu !== menu) {
+                            otherMenu.classList.remove('menu-visible');
+                            otherMenu.classList.add('menu-hidden');
+                        }
+                    });
+                    // 显示当前菜单
+                    menu.classList.remove('menu-hidden');
+                    menu.classList.add('menu-visible');
+                }
+            });
+            
+            // 鼠标离开隐藏菜单
+            item.addEventListener('mouseleave', function() {
+                const menu = this.querySelector('.dropdown-menu');
+                if (menu) {
+                    // 添加延迟，让用户有时间移动到下拉菜单
+                    setTimeout(() => {
+                        // 检查鼠标是否还在菜单项或下拉菜单上
+                        const isHovering = this.matches(':hover') || menu.matches(':hover');
+                        if (!isHovering) {
+                            menu.classList.remove('menu-visible');
+                            menu.classList.add('menu-hidden');
+                        }
+                    }, 200);
+                }
+            });
+            
+            // 下拉菜单鼠标悬停时保持显示
+            const menu = item.querySelector('.dropdown-menu');
+            if (menu) {
+                menu.addEventListener('mouseenter', function() {
+                    this.classList.remove('menu-hidden');
+                    this.classList.add('menu-visible');
+                });
+                
+                menu.addEventListener('mouseleave', function() {
+                    this.classList.remove('menu-visible');
+                    this.classList.add('menu-hidden');
+                });
+            }
+        });
+        
+        // 点击其他地方关闭菜单
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.nav-item')) {
+                document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                    menu.classList.remove('menu-visible');
+                    menu.classList.add('menu-hidden');
+                });
+            }
+        });
+    </script>
+<script src="../static/js/nav.js"></script>
+</body>
+</html>

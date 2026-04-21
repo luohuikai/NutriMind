@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FlavorFit | AI 分析控制台</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://unpkg.com/cytoscape@3.29.2/dist/cytoscape.min.js"></script>
+<script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
+<script src="https://unpkg.com/cytoscape-dagre@2.5.0/cytoscape-dagre.js"></script>
+<link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+<link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "surface-container":"#E8EEE9","secondary":"#006d40","surface-container-low":"#EFF3F0",
+        "on-error":"#ffffff","on-tertiary":"#ffffff","secondary-container":"#83f6b2",
+        "on-secondary":"#ffffff","on-primary-container":"#004259","primary-fixed":"#c2e8ff",
+        "on-tertiary-container":"#5e300b","outline":"#70787e","outline-variant":"#bfc8ce",
+        "tertiary":"#87512a","on-surface-variant":"#3f484d","primary-container":"#64b0d7",
+        "tertiary-container":"#db986b","error-container":"#ffdad6","tertiary-fixed":"#ffdcc7",
+        "surface-bright":"#F7FAF8","error":"#ba1a1a","primary":"#006D40","surface":"#F7FAF8",
+        "on-surface":"#1c1b1b","secondary-fixed":"#86f9b5","surface-container-lowest":"#ffffff",
+        "surface-container-highest":"#DCE2DD","on-error-container":"#93000a",
+        "on-primary":"#ffffff","surface-container-high":"#E2E8E3","background":"#F7FAF8",
+        "on-secondary-container":"#007243"
+      },
+      fontFamily: { "headline": ["Manrope"], "body": ["Inter"], "label": ["Inter"] },
+      borderRadius: {"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},
+    },
+  },
+}
+</script>
+<style>
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+body { font-family: 'Inter', sans-serif; }
+h1, h2, h3, h4 { font-family: 'Manrope', sans-serif; }
+
+/* 聊天气泡（适老化：自适应高度，禁截断，加大行高） */
+.bubble-left, .bubble-right, .bubble-full {
+  overflow: visible; max-height: none; line-height: 1.85; font-size: 15px;
+}
+.bubble-left  { background: #f0fdf4; border-radius: 0 12px 12px 12px; border-left: 3px solid var(--bubble-color, #006D40); }
+.bubble-right { background: #fff7ed; border-radius: 12px 0 12px 12px; border-right: 3px solid var(--bubble-color, #d97706); }
+.bubble-full  { background: #f8f9fa; border-radius: 12px; border-top: 3px solid var(--bubble-color, #dc6803); }
+.bubble-sys   { background: #f1f5f9; border-radius: 8px; text-align: center; }
+
+/* Markdown 渲染样式 */
+.md-render { line-height: 1.8; }
+.md-render h1, .md-render h2, .md-render h3 { font-family: 'Manrope', sans-serif; font-weight: 700; margin: 0.6em 0 0.3em; }
+.md-render h1 { font-size: 1.15em; }
+.md-render h2 { font-size: 1.08em; }
+.md-render h3 { font-size: 1.02em; }
+.md-render p { margin: 0.35em 0; }
+.md-render ul, .md-render ol { padding-left: 1.4em; margin: 0.3em 0; }
+.md-render li { margin: 0.15em 0; }
+.md-render strong { font-weight: 700; color: #1e293b; }
+.md-render em { font-style: italic; }
+.md-render table { border-collapse: collapse; width: 100%; margin: 0.5em 0; font-size: 0.92em; }
+.md-render th, .md-render td { border: 1px solid #e2e8f0; padding: 5px 8px; text-align: left; }
+.md-render th { background: #f1f5f9; font-weight: 600; }
+.md-render code { background: #f1f5f9; padding: 1px 4px; border-radius: 3px; font-size: 0.9em; }
+.md-render pre { background: #f1f5f9; padding: 8px 12px; border-radius: 6px; overflow-x: auto; margin: 0.4em 0; }
+.md-render pre code { background: none; padding: 0; }
+.md-render blockquote { border-left: 3px solid #cbd5e1; padding-left: 0.8em; margin: 0.4em 0; color: #475569; }
+
+/* 流程图 */
+.flow-lane { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.flow-node  { width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 600;
+              opacity: 0.35; filter: grayscale(60%); transform: translateY(0);
+              transition: opacity 0.4s, transform 0.4s, filter 0.4s, box-shadow 0.4s;
+              border: 1.5px solid transparent; }
+.flow-node.active { opacity: 1; filter: grayscale(0%); transform: translateY(0);
+                    box-shadow: 0 0 0 2px var(--node-glow, #006D40), 0 0 8px 2px var(--node-glow-soft, rgba(0,109,64,0.25)); }
+.flow-node.done   { opacity: 0.65; filter: grayscale(20%); }
+
+/* 共识检查节点 */
+.cl-bar  { width: 100%; height: 4px; background: #e2e8f0; border-radius: 2px; margin-top: 5px; overflow: hidden; }
+.cl-fill { height: 100%; background: #dc6803; border-radius: 2px; transition: width 0.5s ease; }
+.cl-all-done .cl-fill { background: #16a34a; }
+.cl-score-txt { font-size: 10px; float: right; margin-top: -1px; opacity: 0.8; }
+
+@keyframes node-pulse { 0%,100%{ box-shadow: 0 0 0 2px var(--node-glow,#006D40), 0 0 8px 2px var(--node-glow-soft,rgba(0,109,64,0.25)); } 50%{ box-shadow: 0 0 0 2px var(--node-glow,#006D40), 0 0 16px 5px var(--node-glow-soft,rgba(0,109,64,0.35)); } }
+.flow-node.active.pulsing { animation: node-pulse 1.5s ease-in-out infinite; }
+.flow-connector { width: 2px; height: 16px; background: #e2e8f0; margin: 0 auto; }
+
+/* 状态栏脉冲 */
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.pulse-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+
+/* 打字光标 */
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.typing-cursor::after { content:'|'; animation: blink 0.8s ease-in-out infinite; margin-left:1px; }
+
+/* 滚动条美化 */
+#bubbleStream::-webkit-scrollbar, #chatHistory::-webkit-scrollbar { width: 4px; }
+#bubbleStream::-webkit-scrollbar-track, #chatHistory::-webkit-scrollbar-track { background: transparent; }
+#bubbleStream::-webkit-scrollbar-thumb, #chatHistory::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 2px; }
+
+/* ══════════════════════════════════════════════
+   Cytoscape 逻辑链路面板
+   ══════════════════════════════════════════════ */
+#cy-panel { display:flex; flex-direction:column; overflow:hidden; position:relative; }
+#cy-container { flex:1; min-height:0; background:#080c14; position:relative; overflow:hidden; }
+#cy-container canvas { display:block; }
+
+/* ══════════════════════════════════════════════
+   NEURAL EDGE SYSTEM — SVG Overlay
+   ══════════════════════════════════════════════ */
+#neu-overlay {
+  position:absolute; inset:0;
+  pointer-events:none; overflow:visible; z-index:2;
+}
+
+/* ── 1. 持久呼吸灯 keyframes（opacity + filter drop-shadow 同步变化）── */
+@keyframes neu-breathe-idle {
+  0%,100%{ opacity:.50; filter:drop-shadow(0 0 3px rgba(170,190,210,.45)); }
+  50%    { opacity:.82; filter:drop-shadow(0 0 8px rgba(170,190,210,.80)); }
+}
+@keyframes neu-breathe-debate {
+  0%,100%{ opacity:.55; filter:drop-shadow(0 0 4px rgba(255,100,0,.55)); }
+  50%    { opacity:1.0;  filter:drop-shadow(0 0 12px rgba(255,60,0,.95)); }
+}
+@keyframes neu-breathe-summary {
+  0%,100%{ opacity:.50; filter:drop-shadow(0 0 4px rgba(0,210,150,.55)); }
+  50%    { opacity:.95; filter:drop-shadow(0 0 12px rgba(0,200,255,.90)); }
+}
+
+/* ── 2a. 数据脉冲 keyframe — 单次触发 ── */
+@keyframes neu-dash-flow {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: calc(-1 * var(--pulse-len, 2000px)); }
+}
+/* ── 2b. 持续脉冲 keyframe — streaming 期间无限循环 ── */
+@keyframes neu-pulse-flow {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: calc(-1 * var(--pulse-len, 2000px)); }
+}
+
+/* ── A. 长期呼吸的边基底路径（持久语义渐变）── */
+.neu-edge-base {
+  fill:none; stroke-width:2px; stroke-linecap:round;
+  transition: stroke-width .5s ease;
+}
+/* stroke 由 SVG attribute url(#neu-grad-{eid}) 控制，CSS 不覆盖 stroke —— 仅管动画/线宽 */
+.neu-edge-base.neu-idle    { animation:neu-breathe-idle    5s   ease-in-out infinite; }
+.neu-edge-base.neu-debate  { stroke-width:2.5px; animation:neu-breathe-debate  2.5s ease-in-out infinite; }
+.neu-edge-base.neu-summary { stroke-width:2.2px; animation:neu-breathe-summary 4s   ease-in-out infinite; }
+
+/* ── B. 永驻脉冲层（CSS class 控制，不销毁 DOM）── */
+.neu-pulse-layer {
+  fill: none; stroke: #ffffff; stroke-width: 3px; stroke-linecap: round;
+  stroke-dasharray: 14 9999; opacity: 0; pointer-events: none;
+}
+/* 单次闪光（连接建立瞬间） */
+.neu-pulse-layer.pulse-active {
+  opacity: 1;
+  filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 8px #00e5ff);
+  animation: neu-dash-flow 0.65s cubic-bezier(.3,0,.7,1) forwards;
+}
+/* 持续脉冲（streaming 期间无限循环） */
+.neu-pulse-layer.pulse-streaming {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 10px #00e5ff);
+  animation: neu-pulse-flow 3s infinite linear;
+}
+/* 阶段转换覆盖层 */
+.phase-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,109,64,0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.phase-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+  animation: phaseIn 1.5s ease forwards;
+}
+@keyframes phaseIn {
+  0% { opacity: 0; transform: scale(1.1); }
+  15% { opacity: 1; transform: scale(1); }
+  85% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.95); pointer-events: none; }
+}
+.phase-overlay h2 { color: #fff; font-size: 1.8rem; font-weight: 800; margin-top: 12px; }
+.phase-overlay p { color: rgba(255,255,255,0.7); font-size: 0.9rem; margin-top: 4px; }
+.phase-overlay .material-symbols-outlined { font-size: 3rem; color: #83F6B2; }
+
+/* 气泡入场动画 */
+@keyframes bubbleSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.bubble-left, .bubble-right, .bubble-full {
+  animation: bubbleSlideIn 0.35s ease-out;
+}
+
+/* 工具调用卡片进入动画 */
+.tool-calls-card {
+  animation: bubbleSlideIn 0.3s ease-out;
+}
+
+/* 决策矩阵分数条动画 */
+.score-bar-fill {
+  animation: barGrow 0.8s ease-out;
+}
+@keyframes barGrow {
+  from { width: 0; }
+}
+
+/* 反思卡片脉冲 */
+.critique-card {
+  animation: bubbleSlideIn 0.4s ease-out;
+}
+
+/* 数据来源标签 */
+.data-source-tag {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-right: 4px;
+  margin-top: 6px;
+  transition: all 0.15s;
+  cursor: default;
+}
+.data-source-tag:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.data-source-tag.medical { background: #ecfdf5; color: #065f46; }
+.data-source-tag.nutrition { background: #eff6ff; color: #1e40af; }
+.data-source-tag.fridge { background: #fefce8; color: #854d0e; }
+
+/* 工具调用折叠卡 */
+.tool-calls-card {
+  background: rgba(0,109,64,0.04);
+  border: 1px solid rgba(0,109,64,0.12);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tool-calls-card:hover { background: rgba(0,109,64,0.08); }
+.tool-calls-detail { display: none; margin-top: 4px; }
+.tool-calls-detail.open { display: block; }
+.tool-call-item {
+  padding: 2px 0;
+  color: #3F4841;
+  border-bottom: 1px solid rgba(0,0,0,0.04);
+}
+.tool-call-item:last-child { border-bottom: none; }
+
+/* Intent标签 */
+.intent-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-weight: 700;
+  margin-left: 4px;
+  transition: all 0.2s;
+  cursor: default;
+}
+.intent-badge:hover {
+  transform: scale(1.08);
+  filter: brightness(0.95);
+}
+
+/* 反思结果卡片 */
+.critique-card {
+  background: linear-gradient(135deg, #fff5f5 0%, #fef2f2 100%);
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 8px 0;
+}
+.critique-card.passed {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border-color: #bbf7d0;
+}
+
+/* 决策矩阵卡片 */
+.matrix-card {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 1px solid #bae6fd;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 8px 0;
+}
+.score-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #E8EEE9;
+  overflow: hidden;
+  margin-top: 2px;
+}
+.score-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.8s ease;
+}
+
+/* 增强阶段指示器 */
+.phase-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.phase-dot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: #E8EEE9;
+  color: #6F796F;
+  transition: all 0.3s ease;
+  position: relative;
+}
+.phase-dot.active {
+  background: #006D40;
+  color: #fff;
+  box-shadow: 0 0 0 4px rgba(0,109,64,0.2);
+  animation: dotPulse 1.5s infinite;
+}
+.phase-dot.done {
+  background: #83F6B2;
+  color: #002111;
+}
+.phase-dot-line {
+  width: 16px; height: 2px;
+  background: #BFC9C0;
+  flex-shrink: 0;
+}
+.phase-dot-line.done { background: #006D40; }
+@keyframes dotPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(0,109,64,0.2); }
+  50% { box-shadow: 0 0 0 8px rgba(0,109,64,0.1); }
+}
+</style>
+</head>
+<body class="bg-surface text-on-surface">
+
+<div class="phase-overlay" id="phaseOverlay">
+  <span class="material-symbols-outlined" id="phaseIcon">psychology</span>
+  <h2 id="phaseTitle">Phase 1</h2>
+  <p id="phaseDesc">正在初始化...</p>
+</div>
+
+<!-- 顶部导航 -->
+<header class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl shadow-sm flex justify-between items-center px-6 h-16 font-['Manrope'] tracking-tight">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+      <span class="material-symbols-outlined text-white text-lg" style="font-variation-settings:'FILL' 1;">nutrition</span>
+    </div>
+    <span class="text-xl font-bold text-sky-900">FlavorFit 养老营养</span>
+  </div>
+  <div class="flex items-center gap-4">
+    <!-- 状态指示器 -->
+    <div id="statusBadge" class="hidden items-center gap-2 bg-primary/10 text-primary px-3 py-1.5 rounded-full text-xs font-bold">
+      <span class="w-2 h-2 bg-primary rounded-full pulse-dot inline-block"></span>
+      <span id="statusText">分析中...</span>
+    </div>
+    <button onclick="toggleHistoryDrawer()" class="material-symbols-outlined text-slate-600 hover:bg-slate-100 p-2 rounded-full cursor-pointer" title="历史分析">history</button>
+    <span class="material-symbols-outlined text-slate-600 hover:bg-slate-100 p-2 rounded-full cursor-pointer">notifications</span>
+    <div id="headerUserAvatar" class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm">?</div>
+  </div>
+</header>
+
+<!-- 侧边导航 -->
+<aside class="hidden lg:flex flex-col py-6 pr-4 h-screen w-60 fixed left-0 top-0 bg-slate-50 text-sm z-40 mt-16 border-r border-slate-100">
+  <div class="px-6 mb-6">
+    <div class="text-base font-black text-sky-900 mb-0.5">家庭健康中心</div>
+    <div class="text-xs text-slate-500">智能养老版</div>
+  </div>
+  <nav class="flex-1 space-y-0.5">
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="agent-home.html" onclick="return safeNavigate(event,'agent-home.html')">
+      <span class="material-symbols-outlined">home</span> 主页
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="health_plan.html" onclick="return safeNavigate(event,'health_plan.html')">
+      <span class="material-symbols-outlined">monitoring</span> 健康方案
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="shopping.html" onclick="return safeNavigate(event,'shopping.html')">
+      <span class="material-symbols-outlined">kitchen</span> 冰箱状态
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="community.html" onclick="return safeNavigate(event,'community.html')">
+      <span class="material-symbols-outlined">group</span> 社区食谱
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 bg-orange-50 text-orange-700 rounded-r-full font-semibold border-l-2 border-orange-400" href="analysis.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">smart_toy</span> AI 分析
+    </a>
+  </nav>
+  <div class="px-4 mt-auto">
+    <button onclick="sidebarAction()" id="sidebarStartBtn" class="w-full bg-primary text-on-primary py-2.5 rounded-xl font-semibold text-sm text-center hover:brightness-105 active:scale-95 transition-all">
+      开始 AI 分析
+    </button>
+    <div class="flex gap-2 mt-2">
+      <button onclick="restartAnalysis()" class="flex-1 flex items-center justify-center gap-1 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-200 active:scale-95 transition-all">
+        <span class="material-symbols-outlined text-sm">refresh</span> 重新分析
+      </button>
+      <button onclick="toggleHistoryDrawer()" class="flex-1 flex items-center justify-center gap-1 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-200 active:scale-95 transition-all">
+        <span class="material-symbols-outlined text-sm">history</span> 历史记录
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- 主内容 -->
+<main class="mt-16 flex overflow-hidden" style="height:calc(100vh - 4rem)">
+
+  <!-- ── 左列：内容区（聊天 or 气泡流） ── -->
+  <div class="flex-1 flex flex-col overflow-hidden min-w-0">
+
+  <!-- === 阶段一：预分析对话 === -->
+  <div id="chatPhase" class="flex-1 flex flex-col overflow-y-auto">
+   <div class="max-w-xl mx-auto w-full px-4 py-8 flex flex-col">
+
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined text-primary text-3xl" style="font-variation-settings:'FILL' 1;">chat</span>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight mb-2">AI 分析助手</h1>
+      <p class="text-slate-500">告诉我今天的饮食情况，我将启动六位专属顾问为您制定方案</p>
+      <button onclick="toggleHistoryDrawer()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 text-slate-600 rounded-full text-xs font-semibold hover:bg-slate-200 active:scale-95 transition-all">
+        <span class="material-symbols-outlined text-sm">history</span> 查看历史分析
+      </button>
+    </div>
+
+    <!-- 对话历史 -->
+    <div id="chatHistory" class="flex-1 space-y-4 overflow-y-auto max-h-80 mb-4 pr-1">
+      <!-- 初始欢迎消息 -->
+      <div class="flex gap-3 items-start">
+        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+          <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+        </div>
+        <div class="bg-primary/5 border border-primary/10 rounded-xl p-4 max-w-sm">
+          <p class="text-sm text-slate-700">您好！我是 FlavorFit 分析助手 🤖</p>
+          <p class="text-sm text-slate-700 mt-2">请告诉我今天想吃什么，或者描述一下您的健康状况（如血糖控制、高血压等），我将为您启动 AI 分析。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快速预设按钮 -->
+    <div class="flex flex-wrap gap-2 mb-4" id="quickReplies">
+      <button onclick="sendQuick('我今天想吃清淡的，最近血糖偏高')" class="px-3 py-1.5 bg-surface-container rounded-full text-xs font-semibold text-slate-600 hover:bg-primary hover:text-on-primary transition-all">
+        血糖偏高，想吃清淡 🥗
+      </button>
+      <button onclick="sendQuick('我想尽量利用冰箱里的剩余食材，不浪费')" class="px-3 py-1.5 bg-surface-container rounded-full text-xs font-semibold text-slate-600 hover:bg-primary hover:text-on-primary transition-all">
+        利用剩余食材 ♻️
+      </button>
+      <button onclick="sendQuick('我有高血压，需要低盐饮食，但也要注意营养均衡')" class="px-3 py-1.5 bg-surface-container rounded-full text-xs font-semibold text-slate-600 hover:bg-primary hover:text-on-primary transition-all">
+        高血压，低盐饮食 💊
+      </button>
+      <button onclick="sendQuick('我牙齿不好，需要软烂易消化的食物')" class="px-3 py-1.5 bg-surface-container rounded-full text-xs font-semibold text-slate-600 hover:bg-primary hover:text-on-primary transition-all">
+        需要软烂易消化 🍲
+      </button>
+    </div>
+
+    <!-- 输入框 -->
+    <div class="flex gap-3 items-end">
+      <textarea id="chatInput" rows="2"
+        class="flex-1 px-4 py-3 bg-surface-container-highest rounded-2xl border-none text-sm focus:ring-2 focus:ring-primary/40 resize-none"
+        placeholder="描述您的需求、健康状况或饮食偏好..."
+        onkeydown="handleChatKeydown(event)"></textarea>
+      <button onclick="sendChat()" id="sendBtn"
+        class="w-10 h-10 bg-primary text-on-primary rounded-full flex items-center justify-center hover:brightness-105 active:scale-95 transition-all flex-shrink-0">
+        <span class="material-symbols-outlined text-lg" style="font-variation-settings:'FILL' 1;">send</span>
+      </button>
+    </div>
+
+    <!-- 准备好了卡片（收集足够信息后显示） -->
+    <div id="readyCard" class="hidden mt-6 bg-primary text-on-primary rounded-2xl p-6 text-center">
+      <span class="material-symbols-outlined text-3xl mb-3 block" style="font-variation-settings:'FILL' 1;">rocket_launch</span>
+      <h3 class="text-lg font-bold mb-2">准备就绪！</h3>
+      <p class="text-sm opacity-80 mb-5">六位 AI 顾问已了解您的需求，即将开始协作分析</p>
+      <button onclick="startAnalysis()" class="bg-white text-primary px-8 py-3 rounded-xl font-bold hover:bg-surface-container transition-colors active:scale-95">
+        启动 AI 分析 🚀
+      </button>
+    </div>
+
+    <!-- 直接开始按钮（任何时候都可用，从已有对话中提取信息） -->
+    <div class="mt-4 text-center">
+      <button onclick="forceStartAnalysis()" class="text-sm text-slate-400 hover:text-primary font-medium">
+        基于当前对话，直接开始分析 →
+      </button>
+    </div>
+
+
+   </div><!-- /max-w-xl -->
+  </div><!-- /chatPhase -->
+
+  <!-- === 阶段二：实时分析视图 === -->
+  <div id="analysisPhase" class="hidden flex-1 flex flex-col overflow-hidden">
+
+      <!-- 当前状态栏 -->
+      <div class="px-5 py-3 bg-surface-container-lowest border-b border-outline-variant/10 flex items-center justify-between flex-shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 bg-primary rounded-full pulse-dot" id="liveIndicator"></span>
+          <span class="text-sm font-semibold text-on-surface" id="currentStatusText">等待启动</span>
+        </div>
+        <div class="flex gap-2 items-center">
+          <button id="abortBtn" onclick="abortAnalysis()" class="hidden px-3 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-bold hover:bg-red-100 active:scale-95 transition-all flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">stop_circle</span> 中断分析
+          </button>
+          <span class="text-xs text-slate-400" id="messageCount">0 条消息</span>
+          <button onclick="clearBubbles()" class="text-xs text-slate-400 hover:text-slate-600 transition-colors">清空</button>
+        </div>
+      </div>
+
+      <!-- 增强阶段进度指示器 -->
+      <div class="phase-dots bg-surface-container-lowest border-b border-outline-variant/10 flex-shrink-0" id="phaseDotsBar">
+        <div class="phase-dot" id="phaseDot-0">1</div>
+        <div class="phase-dot-line" id="phaseLine-0"></div>
+        <div class="phase-dot" id="phaseDot-1">2</div>
+        <div class="phase-dot-line" id="phaseLine-1"></div>
+        <div class="phase-dot" id="phaseDot-2">3</div>
+        <div class="phase-dot-line" id="phaseLine-2"></div>
+        <div class="phase-dot" id="phaseDot-3">4</div>
+        <div class="phase-dot-line" id="phaseLine-3"></div>
+        <div class="phase-dot" id="phaseDot-4">5</div>
+        <div class="phase-dot-line" id="phaseLine-4"></div>
+        <div class="phase-dot" id="phaseDot-5">6</div>
+        <div class="phase-dot-line" id="phaseLine-5"></div>
+        <div class="phase-dot" id="phaseDot-6">7</div>
+      </div>
+
+      <!-- 气泡流区域 -->
+      <div id="bubbleStream" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- 等待提示 -->
+        <div id="waitingHint" class="text-center py-16">
+          <span class="material-symbols-outlined text-6xl text-slate-200 mb-4 block">neurology</span>
+          <p class="text-slate-400 font-medium">分析启动后，六位 AI 顾问的对话将实时显示在这里</p>
+          <div class="flex justify-center gap-6 mt-6 text-xs text-slate-300">
+            <span>🏥 健康顾问</span>
+            <span>♻️ 节约顾问</span>
+            <span>🧠 心理顾问</span>
+            <span>📋 主持人</span>
+            <span>🍽️ 食谱顾问</span>
+            <span>🛒 购物助手</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分析完成横幅 -->
+      <div id="doneBanner" class="hidden px-5 py-4 bg-secondary/10 border-t border-secondary/20">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-secondary">check_circle</span>
+            <span class="font-bold text-secondary">AI 分析已完成！</span>
+          </div>
+          <div class="flex gap-3 flex-wrap">
+            <button onclick="restartAnalysis()" class="px-5 py-2 bg-secondary text-white rounded-xl text-xs font-bold hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm">chat</span> 回到对话
+            </button>
+            <button onclick="toggleHistoryDrawer()" class="px-4 py-2 bg-surface-container text-slate-600 rounded-xl text-xs font-bold hover:bg-surface-container-high active:scale-95 transition-all flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm">history</span> 历史记录
+            </button>
+            <a href="health_plan.html" class="px-4 py-2 bg-primary text-on-primary rounded-xl text-xs font-bold hover:brightness-105 transition-all">查看健康方案</a>
+            <a href="shopping.html" class="px-4 py-2 bg-surface-container text-primary rounded-xl text-xs font-bold hover:bg-surface-container-high transition-all">查看购物清单</a>
+            <button onclick="openDashboard()" class="px-4 py-2 bg-tertiary text-white rounded-xl text-xs font-bold hover:brightness-105 active:scale-95 transition-all flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm">dashboard</span> 结果仪表盘
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /analysisPhase -->
+
+  </div><!-- /左列 -->
+
+  <!-- ── 右列：Cytoscape 逻辑链路（聊天 & 分析全程持久） ── -->
+  <div id="cy-panel" class="w-1/2 border-l border-slate-800 flex flex-col flex-shrink-0" style="background:#080c14">
+    <!-- 顶部标题栏 -->
+    <div class="px-3 pt-2.5 pb-2 flex-shrink-0 flex items-center justify-between" style="border-bottom:1px solid #1a2640">
+      <div class="flex items-center gap-1.5">
+        <span class="material-symbols-outlined" style="font-size:14px;color:#00d4ff">device_hub</span>
+        <span class="text-xs font-bold" style="color:#7dd3fc;letter-spacing:.04em">逻辑链路</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="phaseLabel" class="text-[10px] max-w-[160px] truncate" style="color:#475569">等待启动</span>
+        <button onclick="cyRunForceLayout()" title="力导向布局" class="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold" style="background:#0d1f3c;color:#00e5ff;border:1px solid #1a3a5c" onmouseenter="this.style.background='#0f2a50'" onmouseleave="this.style.background='#0d1f3c'">
+          <span class="material-symbols-outlined" style="font-size:12px">hub</span> 整理
+        </button>
+      </div>
+    </div>
+    <!-- Cytoscape 画布 -->
+    <div id="cy-container" class="flex-1 min-h-0"></div>
+    <!-- 进度条 -->
+    <div class="px-3 py-2.5 flex-shrink-0" style="border-top:1px solid #1a2640">
+      <div class="flex justify-between text-[10px] mb-1" style="color:#334155">
+        <span>总进度</span><span id="progressPct" style="color:#00d4ff">0%</span>
+      </div>
+      <div class="w-full rounded-full h-1.5 overflow-hidden" style="background:#0d1929">
+        <div id="progressBar" class="h-full rounded-full transition-all duration-500" style="width:0%;background:linear-gradient(90deg,#0066ff,#00d4ff)"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- 移动底部导航 -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-xl border-t border-slate-100 flex justify-around items-center h-16 z-50">
+  <a class="flex flex-col items-center text-slate-400" href="agent-home.html" onclick="return safeNavigate(event,'agent-home.html')"><span class="material-symbols-outlined">home</span><span class="text-[10px] mt-0.5 font-bold">主页</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="flavorfit.html" onclick="return safeNavigate(event,'flavorfit.html')"><span class="material-symbols-outlined">restaurant_menu</span><span class="text-[10px] mt-0.5 font-bold">食谱</span></a>
+  <a class="flex flex-col items-center text-orange-600" href="analysis.html"><span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">smart_toy</span><span class="text-[10px] mt-0.5 font-bold">AI分析</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="shopping.html" onclick="return safeNavigate(event,'shopping.html')"><span class="material-symbols-outlined">shopping_cart</span><span class="text-[10px] mt-0.5 font-bold">清单</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="health_plan.html" onclick="return safeNavigate(event,'health_plan.html')"><span class="material-symbols-outlined">monitoring</span><span class="text-[10px] mt-0.5 font-bold">健康</span></a>
+</nav>
+
+<script>
+const API_BASE = '';
+
+// ===== 当前用户姓氏（头像显示） =====
+const _userSurname = (function() {
+  try {
+    const info = JSON.parse(localStorage.getItem('food_ai_user_info') || '{}');
+    return (info.name || '?')[0];
+  } catch(e) { return '?'; }
+})();
+// 初始化所有用户头像
+document.addEventListener('DOMContentLoaded', function() {
+  const hdr = document.getElementById('headerUserAvatar');
+  if (hdr) hdr.textContent = _userSurname;
+  document.querySelectorAll('.user-surname-avatar').forEach(el => { el.textContent = _userSurname; });
+});
+
+// ===== 智能体配置 =====
+const AGENT_CFG = {
+  health:    { label:'健康顾问 🏥', color:'#16a34a', side:'left',  bg:'#f0fdf4', borderColor:'#16a34a' },
+  frugal:    { label:'节约顾问 ♻️', color:'#d97706', side:'right', bg:'#fffbeb', borderColor:'#d97706' },
+  psychology:{ label:'心理顾问 🧠', color:'#7c3aed', side:'left',  bg:'#faf5ff', borderColor:'#7c3aed' },
+  host:      { label:'主持人 📋',   color:'#dc6803', side:'full',  bg:'#fff7ed', borderColor:'#dc6803' },
+  recipe:    { label:'食谱顾问 🍽️', color:'#0891b2', side:'full',  bg:'#f0f9ff', borderColor:'#0891b2' },
+  shopping:  { label:'购物助手 🛒', color:'#be185d', side:'full',  bg:'#fdf2f8', borderColor:'#be185d' },
+  blackboard:{ label:'黑板',        color:'#64748b', side:'sys',   bg:'#f8fafc', borderColor:'#64748b' },
+  system:    { label:'系统',        color:'#64748b', side:'sys',   bg:'#f8fafc', borderColor:'#64748b' },
+  user:      { label:'您',          color:'#006D40', side:'right', bg:'#f0fdf4', borderColor:'#006D40' },
+};
+
+// 阶段节点映射
+const PHASE_NODES = {
+  1: ['fn-health-proposal','fn-frugal-proposal'],
+  2: ['fn-debate','fn-health-debate','fn-psych-debate','fn-frugal-debate'],
+  3: ['fn-psych-final'],
+  4: ['fn-host-matrix'],
+  5: ['fn-letter'],
+  6: ['fn-recipe'],
+  7: ['fn-shopping'],
+};
+
+// ===== 认证辅助 =====
+function _authHeaders(extra = {}) {
+  const token = localStorage.getItem('auth_token') || '';
+  const h = { ...extra };
+  if (token) h['Authorization'] = `Bearer ${token}`;
+  return h;
+}
+
+// ===== 状态 =====
+let eventSource = null;
+let currentQuery = '';
+let chatHistory = [{ role: 'assistant', content: '您好！我是 FlavorFit 分析助手 🤖\n请告诉我今天想吃什么，或者描述一下您的健康状况，我将为您启动 AI 分析。' }];
+let readySummary = null;  // { wish, health_info, spending_info, psychology_info }
+let msgCount = 0;
+let progress = 0;
+let streamBuffers = {}; // { sender: { el, text } }
+let isAnalysisRunning = false; // 分析进行中标记
+let tracerSteps = [];  // 收集所有 step 事件，用于存档
+let currentAnalysisId = null; // 当前加载的历史分析 ID
+
+// ===== 对话区逻辑 =====
+function handleChatKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+function sendQuick(text) {
+  document.getElementById('chatInput').value = text;
+  sendChat();
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  // 追加用户消息到历史并显示
+  chatHistory.push({ role: 'user', content: text });
+  appendChatMsg('user', text);
+  currentQuery = text;
+
+  // 隐藏快速回复
+  document.getElementById('quickReplies').style.display = 'none';
+
+  try {
+    const res = await fetch(`${API_BASE}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        history: chatHistory,
+        user_name: (() => { try { return JSON.parse(localStorage.getItem('food_ai_user_info') || '{}').name || '' } catch(e) { return '' } })()
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const reply = data.reply || '好的，我已了解您的情况。';
+      chatHistory.push({ role: 'assistant', content: reply });
+      appendChatMsg('ai', reply);
+
+      // 如果 server 判断信息已充分
+      // 前端强制：至少2轮用户消息后才显示"准备就绪"
+      const userMsgCount = chatHistory.filter(m => m.role === 'user').length;
+      if (data.ready && data.summary) {
+        readySummary = data.summary;
+        if (userMsgCount >= 2) {
+          setTimeout(() => {
+            document.getElementById('readyCard').classList.remove('hidden');
+          }, 600);
+        }
+        // 不足2轮时静默存储 readySummary，但不显示卡片
+      }
+    } else {
+      // 后端不可用时的 fallback —— 也受轮次限制
+      const userMsgCount2 = chatHistory.filter(m => m.role === 'user').length;
+      const fallback = `好的，已记录您的需求："${text.substring(0,30)}..."。`;
+      chatHistory.push({ role: 'assistant', content: fallback });
+      appendChatMsg('ai', fallback);
+      if (userMsgCount2 >= 2) {
+        setTimeout(() => document.getElementById('readyCard').classList.remove('hidden'), 800);
+      }
+    }
+  } catch(e) {
+    const fallback = '好的，已记录您的需求。点击下方按钮开始 AI 分析！';
+    chatHistory.push({ role: 'assistant', content: fallback });
+    appendChatMsg('ai', fallback);
+    setTimeout(() => document.getElementById('readyCard').classList.remove('hidden'), 800);
+  }
+
+  scrollChatToBottom();
+}
+
+function appendChatMsg(role, text) {
+  // 同步到逻辑链路图
+  cyAddChatNode(role === 'ai' ? 'assistant' : 'user', text);
+  const container = document.getElementById('chatHistory');
+  const isAI = role === 'ai';
+  const html = isAI
+    ? `<div class="flex gap-3 items-start">
+        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+          <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+        </div>
+        <div class="bg-primary/5 border border-primary/10 rounded-xl p-4 max-w-sm">
+          <p class="text-sm text-slate-700">${escapeHtml(text)}</p>
+        </div>
+       </div>`
+    : `<div class="flex gap-3 items-start justify-end">
+        <div class="bg-on-surface text-white rounded-xl p-4 max-w-sm">
+          <p class="text-sm">${escapeHtml(text)}</p>
+        </div>
+        <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0 text-slate-600 font-bold text-sm">${_userSurname}</div>
+       </div>`;
+  container.insertAdjacentHTML('beforeend', html);
+  scrollChatToBottom();
+}
+
+function scrollChatToBottom() {
+  const c = document.getElementById('chatHistory');
+  c.scrollTop = c.scrollHeight;
+}
+
+// ===== 分析启动 =====
+async function startAnalysis() {
+  // 清除上次分析的残留数据（气泡+流程图+进度条）
+  if (typeof clearBubbles === 'function') clearBubbles();
+  tracerSteps = [];
+  currentAnalysisId = null;
+  if (cy) { cy.elements().remove(); }
+  if (typeof neuReset === 'function') neuReset();
+  _cyLastId = null;
+  progress = 0;
+
+  // 切换视图
+  var _s;
+  _s = document.getElementById('chatPhase'); if (_s) _s.classList.add('hidden');
+  _s = document.getElementById('analysisPhase'); if (_s) _s.classList.remove('hidden');
+  _s = document.getElementById('sidebarStartBtn'); if (_s) { _s.disabled = true; _s.textContent = '分析中...'; }
+
+  // 显示状态徽章
+  _s = document.getElementById('statusBadge'); if (_s) { _s.classList.remove('hidden'); _s.classList.add('flex'); }
+  _s = document.getElementById('waitingHint'); if (_s) _s.classList.add('hidden');
+
+  updateStatus('正在启动分析...', 0);
+  updatePhaseLabel('阶段 0 / 7 · 初始化');
+
+  // 先连接 SSE
+  connectSSE();
+
+  // 然后 POST 启动
+  try {
+    // 优先使用对话提取的结构化数据，否则用原始输入
+    const body = readySummary
+      ? readySummary
+      : { input: currentQuery || '请为老年人制定今日营养方案，重点考虑健康、节约和心理需求' };
+
+    await fetch(`${API_BASE}/api/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  } catch(e) {
+    appendBubble('system', '后端服务未连接（localhost:8001），请先运行 python api.py', false);
+    updateStatus('连接失败', 0);
+  }
+}
+
+// ===== 直接开始分析（从已有对话提取信息） =====
+async function forceStartAnalysis() {
+  // 如果已经有 readySummary（Chat Agent 已解析），直接用
+  if (readySummary) {
+    startAnalysis();
+    return;
+  }
+  // 从对话历史中提取所有用户消息
+  const userMsgs = chatHistory.filter(m => m.role === 'user').map(m => m.content);
+  if (userMsgs.length === 0) {
+    // 完全没有对话，用默认输入
+    readySummary = null;
+    currentQuery = '请为我制定今日营养方案';
+    startAnalysis();
+    return;
+  }
+  // 调用后端让 Chat Agent 从已有历史中强制提取结构化信息
+  try {
+    appendChatMsg('ai', '正在整理您提供的信息...');
+    const res = await fetch(`${API_BASE}/api/chat/extract`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history: chatHistory })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.summary) {
+        readySummary = data.summary;
+      } else {
+        // 提取失败，用原始文本拼接
+        currentQuery = userMsgs.join('；');
+      }
+    } else {
+      currentQuery = userMsgs.join('；');
+    }
+  } catch(e) {
+    currentQuery = userMsgs.join('；');
+  }
+  startAnalysis();
+}
+
+// ===== SSE 连接 =====
+// 服务端发送的是通用 data: ... 事件（无 event 字段），
+// 必须用 onmessage / 'message' 监听，再按 msg.type 分发。
+function connectSSE() {
+  if (eventSource) { eventSource.close(); }
+
+  eventSource = new EventSource(`${API_BASE}/api/events`);
+
+  eventSource.onmessage = e => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch(_) { return; }
+
+    switch (msg.type) {
+      case 'connected':
+      case 'ping':
+        break;
+
+      case 'start':
+        clearBubbles();
+        streamBuffers = {};
+        tracerSteps = [];
+        cyResetAnalysis();
+        isAnalysisRunning = true;
+        analysisAborted = false;
+        updateStatus('分析已启动', 0);
+        // 新分析开始时隐藏旧的完成横幅
+        document.getElementById('doneBanner').classList.add('hidden');
+        document.getElementById('abortBtn').classList.remove('hidden');
+        document.getElementById('sidebarStartBtn').disabled = false;
+        document.getElementById('sidebarStartBtn').textContent = '⏹ 中断分析';
+        break;
+
+      case 'message':
+        if (msg.sender && msg.content) {
+          // 反思层消息用专用卡片渲染
+          if (msg.sender === 'system' && msg.content.includes('[反思层')) {
+            renderCritiqueResult(msg);
+            break;
+          }
+          const bubbleId = appendBubble(msg.sender, msg.content, false, msg.round_num);
+          updateProgressFromRound(msg.round_num);
+          // 追加 intent 标签和工具调用卡
+          if (bubbleId) {
+            const tagEl = document.getElementById(bubbleId);
+            if (tagEl) {
+              const extras = renderToolCallsCard(msg.tool_count, msg.sender) + renderIntentBadge(msg.intent);
+              if (extras) tagEl.insertAdjacentHTML('beforebegin', extras);
+            }
+          }
+          // 追加数据来源标签
+          if (msg.data_sources && msg.data_sources.length && bubbleId) {
+            const tagEl = document.getElementById(bubbleId);
+            if (tagEl) tagEl.insertAdjacentHTML('afterend', renderDataSourceTags(msg.data_sources));
+          }
+        }
+        break;
+
+      case 'token':
+        if (msg.sender && msg.token) appendStreamToken(msg.sender, msg.token);
+        break;
+
+      case 'stream_end':
+        if (msg.sender) finishStream(msg.sender);
+        break;
+
+      case 'status':
+        if (msg.text) updateStatus(msg.text, null);
+        break;
+
+      case 'step':
+        tracerSteps.push(msg);
+        handleStep(msg);
+        cyHandleStep(msg);
+        break;
+
+      case 'done':
+        handleDone();
+        break;
+
+      case 'aborted':
+        handleAborted();
+        break;
+
+      case 'tool_call':
+        // 收集工具调用详情，填充到最近的工具卡片
+        _lastToolCalls = _lastToolCalls || [];
+        _lastToolCalls.push(msg);
+        // 找到最近的工具详情面板并填充
+        var allDetails = document.querySelectorAll('[id^="td-"]');
+        if (allDetails.length) {
+          var lastDetail = allDetails[allDetails.length - 1];
+          var toolName = msg.tool || '';
+          var resultPreview = '';
+          try {
+            var r = msg.result || {};
+            if (r.matched_diseases) resultPreview = r.matched_diseases.length + '条规则匹配';
+            else if (r.found !== undefined) resultPreview = r.found ? '✅ 找到' : '❌ 未找到';
+            else if (r.risk_level) resultPreview = '风险:' + r.risk_level;
+            else if (r.total !== undefined) resultPreview = '共' + r.total + '种';
+            else if (r.expiring_count !== undefined) resultPreview = r.expiring_count + '种即将过期';
+            else if (r.bmi) resultPreview = 'BMI=' + r.bmi;
+            else if (r.utilization_pct !== undefined) resultPreview = '利用率' + r.utilization_pct + '%';
+            else resultPreview = JSON.stringify(r).slice(0, 60);
+          } catch(e) { resultPreview = '已完成'; }
+          var toolLabel = {
+            'query_diet_rules': '📋 饮食禁忌查询',
+            'query_nutrition': '📊 营养数据查询',
+            'check_sodium_risk': '🧂 钠风险评估',
+            'calculate_bmi': '⚖️ BMI计算',
+            'get_fridge_inventory': '🧊 冰箱库存查询',
+            'find_expiring_items': '⏰ 过期预警',
+            'calculate_utilization': '📈 利用率计算',
+            'query_nutrition_batch': '📊 批量营养查询',
+            'calculate_meal_nutrition': '🍽️ 单餐营养计算',
+          }[toolName] || ('🔧 ' + toolName);
+
+          // 替换"加载中"为实际内容
+          if (lastDetail.innerHTML.includes('加载中')) {
+            lastDetail.innerHTML = '';
+          }
+          lastDetail.innerHTML += `<div class="tool-call-item" style="display:flex;justify-content:space-between;align-items:center;padding:3px 0">
+            <span style="color:#006D40;font-size:11px">${toolLabel}</span>
+            <span style="color:#6F796F;font-size:10px">${resultPreview}</span>
+          </div>`;
+        }
+        break;
+      case 'decision_matrix':
+        renderDecisionMatrix(msg.data);
+        break;
+    }
+  };
+
+  eventSource.onerror = function(e) {
+    console.error('SSE连接异常:', e);
+    const statusEl = document.getElementById('statusText');
+    if (statusEl) statusEl.textContent = '网络波动，正在重连...';
+    setTimeout(() => {
+      if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+        connectSSE();
+      }
+    }, 3000);
+  };
+}
+
+// ===== 步骤事件处理（委托给 Cytoscape 引擎）=====
+function handleStep(msg) {
+  const event = msg.event || '';
+  const agent = msg.agent || '';
+  const phase = msg.phase || '';
+  const round = msg.round || msg.round_num || 0;
+
+  if (event === 'checklist') {
+    const satisfied = msg.satisfied ?? 0;
+    const total     = msg.total ?? 6;
+    const allDone   = msg.all_done ?? false;
+    updatePhaseLabel(`共识检查 · ${satisfied}/${total}${allDone ? ' ✅' : ''}`);
+    cyUpdateChecklist(msg.id, satisfied, total, allDone);
+    return;
+  }
+  if (event === 'phase') {
+    const lblMap = {
+      proposals:'阶段1·初始提案', debate:'阶段2·辩论',
+      psychology:'阶段3·心理整合', matrix:'阶段4·决策矩阵',
+      letter:'阶段5·家书', recipes:'阶段6·食谱', shopping:'阶段7·购物',
+    };
+    updatePhaseLabel(lblMap[phase] || phase);
+    const pctMap = { proposals:12, debate:30, psychology:55, matrix:65, letter:75, recipes:87, shopping:95 };
+    if (pctMap[phase]) updateStatus(lblMap[phase] || phase, pctMap[phase]);
+    // 阶段转换覆盖动画
+    showPhaseOverlay(phase);
+    // 增强阶段点指示器
+    updatePhaseDots(phase);
+    return;
+  }
+  if (event === 'thinking') {
+    const agentPct = { proposals:15, debate:35, psychology:55, matrix:65, letter:75, recipes:87, shopping:95 };
+    updateStatus(`${AGENT_CFG[agent]?.label || agent} 思考中…`, agentPct[phase] || null);
+  }
+}
+
+function handleDone() {
+  isAnalysisRunning = false;
+  cyMarkDone();
+  document.getElementById('abortBtn').classList.add('hidden');
+  updateStatus('分析完成', 100);
+  updatePhaseLabel('✅ 全部阶段完成');
+  document.getElementById('liveIndicator').classList.remove('pulse-dot');
+  document.getElementById('liveIndicator').style.background = '#16a34a';
+  document.getElementById('doneBanner').classList.remove('hidden');
+  document.getElementById('statusBadge').style.background = 'rgba(22,163,74,0.1)';
+  document.getElementById('statusBadge').style.color = '#16a34a';
+  document.getElementById('statusText').textContent = '分析完成';
+  // 重新启用侧边栏按钮，允许用户发起新一轮分析
+  document.getElementById('sidebarStartBtn').disabled = false;
+  document.getElementById('sidebarStartBtn').textContent = '新一轮分析';
+  if (eventSource) { eventSource.close(); eventSource = null; }
+
+  // ── 持久化分析结果到 localStorage（供其他页面读取）──
+  _persistResults();
+  // ── 持久化流程图（供返回时恢复）──
+  _persistGraph();
+  // 通知其他已打开的页面刷新数据
+  sessionStorage.setItem('ff_analysis_ts', Date.now().toString());
+  localStorage.setItem('ff_analysis_ts', Date.now().toString());
+
+  // ── 自动存档到服务端 SQLite ──
+  _saveAnalysisToServer();
+}
+
+// ── 将各 Agent 最终结果从 API 缓存到 localStorage ──
+async function _persistResults() {
+  const endpoints = ['matrix', 'letter', 'recipe', 'shopping', 'debate'];
+  for (const ep of endpoints) {
+    try {
+      const res = await fetch(`${API_BASE}/api/${ep}`);
+      if (res.ok) {
+        const data = await res.json();
+        sessionStorage.setItem(`ff_result_${ep}`, JSON.stringify(data));
+      }
+    } catch(e) {}
+  }
+}
+
+// ── 将 Cytoscape 图 + NEU 边状态序列化到 localStorage ──
+function _persistGraph() {
+  if (!cy) return;
+  try {
+    // Cytoscape 节点/边拓扑 + 位置
+    const cyData = cy.json();
+    // NEU 边语义状态（class + gradient stops）
+    const neuStates = [];
+    if (neuEdgesGroup) {
+      neuEdgesGroup.querySelectorAll('[data-eid]').forEach(p => {
+        const grad = document.getElementById(`neu-grad-${p.dataset.eid}`);
+        const stops = grad ? Array.from(grad.querySelectorAll('stop')).map(s => s.getAttribute('stop-color')) : [];
+        neuStates.push({
+          eid: p.dataset.eid,
+          src: p.dataset.src,
+          tgt: p.dataset.tgt,
+          cls: p.getAttribute('class'),
+          skeleton: p.dataset.skeleton,
+          stops,
+        });
+      });
+    }
+    sessionStorage.setItem('ff_cy_graph', JSON.stringify({ cyData, neuStates }));
+  } catch(e) {}
+}
+
+// ── 自动存档到服务端 ──
+async function _saveAnalysisToServer() {
+  try {
+    // 并行获取各结果（含增强的黑板全量 + 结构化矩阵）
+    const [debateR, matrixR, letterR, recipeR, shoppingR, healthR, bbFullR, matDictR, toolTraceR] = await Promise.allSettled([
+      fetch(`${API_BASE}/api/debate`).then(r => r.json()),
+      fetch(`${API_BASE}/api/matrix`).then(r => r.json()),
+      fetch(`${API_BASE}/api/letter`).then(r => r.json()),
+      fetch(`${API_BASE}/api/recipe`).then(r => r.json()),
+      fetch(`${API_BASE}/api/shopping`).then(r => r.json()),
+      fetch(`${API_BASE}/api/health-summary`).then(r => r.json()),
+      fetch(`${API_BASE}/api/blackboard-full`).then(r => r.json()),
+      fetch(`${API_BASE}/api/matrix-dict`).then(r => r.json()),
+      fetch(`${API_BASE}/api/tool-trace`).then(r => r.json()),
+    ]);
+
+    const graphState = _serializeGraph();
+    // 将增强数据注入 graph_state 供仪表盘使用
+    if (bbFullR.status === 'fulfilled' && bbFullR.value?.entries?.length) {
+      graphState.blackboard_full = bbFullR.value.entries;
+    }
+    if (matDictR.status === 'fulfilled' && matDictR.value?.data) {
+      graphState.matrix_dict = matDictR.value.data;
+    }
+    if (toolTraceR.status === 'fulfilled' && toolTraceR.value?.data) {
+      graphState.tool_trace = toolTraceR.value.data;
+    }
+
+    const payload = {
+      wish: readySummary?.wish || currentQuery || '',
+      user_input: currentQuery || '',
+      chat_history: chatHistory,
+      health_summary: healthR.status === 'fulfilled' ? (healthR.value?.content || '') : '',
+      debate: debateR.status === 'fulfilled' ? (debateR.value?.entries || []) : [],
+      matrix: matrixR.status === 'fulfilled' ? (matrixR.value?.content || '') : '',
+      letter: letterR.status === 'fulfilled' ? (letterR.value?.content || '') : '',
+      recipe: recipeR.status === 'fulfilled' ? (recipeR.value?.content || '') : '',
+      shopping: shoppingR.status === 'fulfilled' ? (shoppingR.value?.content || '') : '',
+      tracer_steps: tracerSteps,
+      graph_state: graphState,
+    };
+
+    const res = await fetch(`${API_BASE}/api/analysis/save`, {
+      method: 'POST',
+      headers: _authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      currentAnalysisId = data.id;
+      _refreshHistoryDrawer();
+    }
+  } catch(e) {
+    console.warn('存档失败:', e);
+  }
+}
+
+function openDashboard() {
+  if (currentAnalysisId) {
+    window.open(`dashboard.html?id=${currentAnalysisId}`, '_blank');
+  } else {
+    // 尝试获取最新分析
+    fetch(`${API_BASE}/api/analysis/latest`, { headers: _authHeaders() })
+    .then(r => r.json())
+    .then(d => {
+      if (d.ok && d.data && d.data.id) {
+        window.open(`dashboard.html?id=${d.data.id}`, '_blank');
+      } else {
+        alert('暂无分析记录');
+      }
+    })
+    .catch(() => alert('获取分析记录失败'));
+  }
+}
+
+// 序列化图状态（复用 _persistGraph 的逻辑，但返回对象而非直接存 sessionStorage）
+function _serializeGraph() {
+  if (!cy) return {};
+  try {
+    const cyData = cy.json();
+    const neuStates = [];
+    if (neuEdgesGroup) {
+      neuEdgesGroup.querySelectorAll('[data-eid]').forEach(p => {
+        const grad = document.getElementById(`neu-grad-${p.dataset.eid}`);
+        const stops = grad ? Array.from(grad.querySelectorAll('stop')).map(s => s.getAttribute('stop-color')) : [];
+        neuStates.push({
+          eid: p.dataset.eid, src: p.dataset.src, tgt: p.dataset.tgt,
+          cls: p.getAttribute('class'), skeleton: p.dataset.skeleton, stops,
+        });
+      });
+    }
+    return { cyData, neuStates };
+  } catch(e) { return {}; }
+}
+
+// ── 中断分析 ──
+let analysisAborted = false;
+
+async function abortAnalysis() {
+  analysisAborted = true;
+  isAnalysisRunning = false;
+  if (eventSource) { eventSource.close(); eventSource = null; }
+  try { await fetch(`${API_BASE}/api/abort`, { method: 'POST' }); } catch(e) {}
+  restartAnalysis();
+}
+
+function handleAborted() {
+  isAnalysisRunning = false;
+  analysisAborted = true;
+  if (eventSource) { eventSource.close(); eventSource = null; }
+  restartAnalysis();
+}
+
+// ── 阶段转换动画 ──
+const PHASE_META = {
+  'data_collect': { icon: 'database', title: 'Step 0 \u00b7 数据采集', desc: '正在采集冰箱库存与健康档案...' },
+  'proposals':    { icon: 'assignment', title: 'Step 1 \u00b7 初始提案', desc: '健康与节约顾问正在独立提案...' },
+  'debate':       { icon: 'forum', title: 'Step 2 \u00b7 动态辩论', desc: '多方观点激烈交锋中...' },
+  'psychology':   { icon: 'psychology', title: 'Step 3 \u00b7 心理介入', desc: '心理顾问正在整合意见...' },
+  'matrix':       { icon: 'grid_view', title: 'Step 4 \u00b7 决策矩阵', desc: '主持人正在撰写决策矩阵...' },
+  'letter':       { icon: 'mail', title: 'Step 5 \u00b7 温馨家书', desc: '心理顾问正在执笔家书...' },
+  'recipes':      { icon: 'restaurant', title: 'Step 6 \u00b7 食谱推荐', desc: '食谱顾问正在推荐食谱...' },
+  'shopping':     { icon: 'shopping_cart', title: 'Step 7 \u00b7 购物清单', desc: '购物助手正在生成清单...' },
+};
+
+function showPhaseOverlay(phaseKey) {
+  const meta = PHASE_META[phaseKey];
+  if (!meta) return;
+  const overlay = document.getElementById('phaseOverlay');
+  if (!overlay) return;
+  document.getElementById('phaseIcon').textContent = meta.icon;
+  document.getElementById('phaseTitle').textContent = meta.title;
+  document.getElementById('phaseDesc').textContent = meta.desc;
+  overlay.classList.remove('active');
+  void overlay.offsetWidth; // force reflow
+  overlay.classList.add('active');
+  setTimeout(() => overlay.classList.remove('active'), 1600);
+}
+
+// ── 增强阶段点指示器 ──
+const PHASE_ORDER = ['proposals','debate','psychology','matrix','letter','recipes','shopping'];
+
+function updatePhaseDots(currentPhase) {
+  const idx = PHASE_ORDER.indexOf(currentPhase);
+  if (idx < 0) return;
+  PHASE_ORDER.forEach((p, i) => {
+    const dot = document.getElementById('phaseDot-' + i);
+    const line = document.getElementById('phaseLine-' + i);
+    if (!dot) return;
+    dot.classList.remove('active', 'done');
+    if (i < idx) dot.classList.add('done');
+    else if (i === idx) dot.classList.add('active');
+    if (line) {
+      line.classList.toggle('done', i < idx);
+    }
+  });
+}
+
+// ── 数据来源标签渲染 ──
+function renderDataSourceTags(sources) {
+  if (!sources || !sources.length) return '';
+  const tagMap = {
+    '中国食物成分表第6版': { cls: 'nutrition', icon: '📊' },
+    '冰箱实时库存': { cls: 'fridge', icon: '🧊' },
+  };
+  return '<div class="flex flex-wrap gap-1 mt-2 pt-2 border-t border-slate-100">' +
+    sources.map(s => {
+      let cls = 'medical', icon = '📋';
+      for (const [key, val] of Object.entries(tagMap)) {
+        if (s.includes(key)) { cls = val.cls; icon = val.icon; break; }
+      }
+      return `<span class="data-source-tag ${cls}">${icon} ${s}</span>`;
+    }).join('') + '</div>';
+}
+
+// ── Intent颜色映射 ──
+const INTENT_COLORS = {
+  propose: '#006D40', object: '#ba1a1a', support: '#006688',
+  refine: '#87512A', commit: '#006D40', done: '#006688',
+  request_help: '#7c3aed', handoff: '#db2777',
+};
+const INTENT_LABELS = {
+  propose: '提案', object: '反对', support: '支持', refine: '修正',
+  commit: '承诺', done: '完成', request_help: '求助', handoff: '移交',
+};
+
+function renderIntentBadge(intent) {
+  if (!intent) return '';
+  const color = INTENT_COLORS[intent] || '#6F796F';
+  const label = INTENT_LABELS[intent] || intent;
+  return `<span class="intent-badge" style="background:${color}15;color:${color};border:1px solid ${color}30">${label}</span>`;
+}
+
+// ── 工具调用折叠卡 ──
+var _lastToolCalls = [];
+function renderToolCallsCard(toolCount, agentName, bubbleId) {
+  if (!toolCount) return '';
+  var detailId = 'td-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
+  return `<div class="tool-calls-card" id="tc-${detailId}">
+    <div style="display:flex;align-items:center;justify-content:space-between"
+         onclick="var d=document.getElementById('${detailId}');if(d){d.style.display=d.style.display==='none'?'block':'none';this.querySelector('.tc-arrow').textContent=d.style.display==='none'?'▸':'▾'}">
+      <span style="color:#006D40;font-weight:600">🔧 调用了 ${toolCount} 个工具</span>
+      <span class="tc-arrow" style="color:#6F796F;font-size:11px;transition:transform 0.2s">▸</span>
+    </div>
+    <div id="${detailId}" style="display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,109,64,0.1)">
+      <div class="text-[10px] text-on-surface-variant" style="opacity:0.7">工具调用详情加载中...</div>
+    </div>
+  </div>`;
+}
+
+// ── 决策矩阵渲染 ──
+function renderDecisionMatrix(data) {
+  if (!data || !data.ranking || !data.ranking.length) return;
+  const container = document.getElementById('bubbleStream');
+  const dims = Object.keys(data.weights || {});
+  const dimColors = ['#006D40','#006688','#87512A','#7c3aed','#0284c7'];
+
+  let html = `<div class="matrix-card">
+    <div class="font-bold text-sm text-on-surface mb-3">📊 量化决策矩阵</div>
+    <div class="text-[10px] text-on-surface-variant mb-2">维度权重：${
+      dims.map((d,i) => `<span style="color:${dimColors[i%5]}">${d}(${Math.round((data.weights[d]||0)*100)}%)</span>`).join(' · ')
+    }</div>`;
+
+  for (const item of data.ranking) {
+    const p = data.proposals[item.name];
+    if (!p) continue;
+    const isTop = item === data.ranking[0];
+    html += `<div class="mb-3 ${isTop?'bg-white/60 rounded-lg p-2':''}">
+      <div class="flex items-center gap-2 mb-1">
+        ${isTop?'<span>🏆</span>':''}
+        <span class="text-xs font-bold">${item.name}</span>
+        <span class="text-xs font-bold ml-auto" style="color:#006D40">${item.score.toFixed(1)}分</span>
+      </div>`;
+    const dimScores = {};
+    for (const s of (p.scores||[])) dimScores[s.dimension] = s.score;
+    dims.forEach((d,i) => {
+      const score = dimScores[d] || 0;
+      html += `<div class="flex items-center gap-2 mt-1">
+        <span class="text-[10px] w-16 text-right" style="color:${dimColors[i%5]}">${d.slice(0,4)}</span>
+        <div class="score-bar flex-1"><div class="score-bar-fill" style="width:${score}%;background:${dimColors[i%5]}"></div></div>
+        <span class="text-[10px] w-6">${score.toFixed(0)}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  html += `</div>`;
+  container.insertAdjacentHTML('beforeend', html);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── 反思结果渲染 ──
+function renderCritiqueResult(msg) {
+  const container = document.getElementById('bubbleStream');
+  const content = msg.content || '';
+  const passed = content.includes('✅');
+  const html = `<div class="critique-card ${passed?'passed':''}">
+    <div class="flex items-center gap-2 mb-1">
+      <span class="material-symbols-outlined text-sm">${passed?'verified':'warning'}</span>
+      <span class="text-xs font-bold">${passed?'反思层通过':'反思层发现问题'}</span>
+    </div>
+    <div class="text-xs text-on-surface-variant">${content.replace(/\n/g,'<br>')}</div>
+  </div>`;
+  container.insertAdjacentHTML('beforeend', html);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── 历史抽屉：刷新列表 ──
+async function _refreshHistoryDrawer() {
+  const list = document.getElementById('historyList');
+  if (!list) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/analysis/list?limit=10`, { headers: _authHeaders() });
+    const data = await res.json();
+    if (!data.ok || !data.items?.length) {
+      list.innerHTML = '<div class="text-center text-slate-400 py-8 text-sm">暂无历史记录</div>';
+      return;
+    }
+    list.innerHTML = data.items.map(item => {
+      const isActive = item.id === currentAnalysisId;
+      const date = item.created_at || '';
+      const wish = item.wish || '未命名分析';
+      const short = wish.length > 30 ? wish.slice(0, 30) + '…' : wish;
+      return `<button onclick="loadHistoryById(${item.id})" class="w-full text-left px-4 py-3 rounded-xl text-sm transition-all hover:bg-slate-100 ${isActive ? 'bg-primary/10 border border-primary/30' : 'bg-white border border-slate-100'}">
+        <div class="font-semibold text-on-surface truncate">${_escHtml(short)}</div>
+        <div class="text-xs text-slate-400 mt-0.5">${_escHtml(date)}${isActive ? ' · <span class=&quot;text-primary font-bold&quot;>当前</span>' : ''}</div>
+      </button>`;
+    }).join('');
+  } catch(e) {
+    list.innerHTML = '<div class="text-center text-red-400 py-8 text-sm">加载失败</div>';
+  }
+}
+function _escHtml(t) { return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── 按 ID 加载历史分析 ──
+async function loadHistoryById(id) {
+  console.log('[History] Loading analysis id=' + id);
+  try {
+    const res = await fetch(`${API_BASE}/api/analysis/${id}`, { headers: _authHeaders() });
+    const data = await res.json();
+    console.log('[History] API response:', data.ok, data.data ? 'has data' : 'no data');
+    if (!data.ok || !data.data) {
+      alert('历史记录加载失败（可能已被删除）');
+      return;
+    }
+    currentAnalysisId = id;
+    _restoreAnalysis(data.data);
+    console.log('[History] Restored, msgCount=' + msgCount);
+    // 关闭抽屉让用户看到内容
+    var drawer = document.getElementById('historyDrawer');
+    if (drawer) drawer.classList.add('translate-x-full');
+    // 刷新列表高亮
+    _refreshHistoryDrawer();
+  } catch(e) {
+    console.error('[History] loadHistoryById error:', e);
+    alert('加载历史记录失败: ' + e.message);
+  }
+}
+
+// ── 从服务端记录恢复完整分析（气泡 + 流程图）──
+function _restoreAnalysis(record) {
+  try { _restoreAnalysisInner(record); } catch(e) { console.error('_restoreAnalysis error:', e); }
+}
+function _restoreAnalysisInner(record) {
+  // 切换到分析视图
+  var _r;
+  _r = document.getElementById('chatPhase'); if (_r) _r.classList.add('hidden');
+  _r = document.getElementById('analysisPhase'); if (_r) _r.classList.remove('hidden');
+  _r = document.getElementById('waitingHint'); if (_r) _r.classList.add('hidden');
+  _r = document.getElementById('sidebarStartBtn'); if (_r) { _r.disabled = false; _r.textContent = '新一轮分析'; }
+
+  // 彻底清空：气泡 + 流程图
+  if (typeof clearBubbles === 'function') clearBubbles();
+  if (cy) { cy.elements().remove(); }
+  if (typeof neuReset === 'function') neuReset();
+  _cyLastId = null;
+
+  // 恢复聊天记录（对话收集阶段）
+  const chat = record.chat_history || [];
+  if (chat.length > 0) {
+    // 在气泡流顶部显示对话摘要
+    const userMsgs = chat.filter(m => m.role === 'user').map(m => m.content);
+    if (userMsgs.length > 0) {
+      appendBubble('system',
+        '📋 **对话收集摘要**\n\n' +
+        (record.wish ? '• 今日愿望：' + record.wish + '\n' : '') +
+        (record.health_summary ? '• 健康状况：' + record.health_summary.substring(0, 100) + '\n' : '') +
+        '• 用户原话：' + userMsgs.join('；').substring(0, 200),
+        false, 0
+      );
+    }
+  }
+
+  // 辩论气泡
+  const debate = record.debate || [];
+  const sorted = [...debate].sort((a,b) => (a.round_num||0)-(b.round_num||0));
+  sorted.forEach(e => appendBubble(e.agent, e.content, false, e.round_num));
+
+  // 决策矩阵 / 家书 / 食谱 / 购物
+  if (record.matrix) appendBubble('host', record.matrix, false, 4);
+  if (record.letter) appendBubble('psychology', record.letter, false, 5);
+  if (record.recipe) appendBubble('recipe', record.recipe, false, 6);
+  if (record.shopping) appendBubble('shopping', record.shopping, false, 7);
+
+  // 恢复流程图（先清再恢复）
+  if (record.graph_state && record.graph_state.cyData) {
+    try {
+      _restoreGraphFromState(record.graph_state);
+    } catch(e) {
+      console.warn('流程图恢复失败:', e);
+    }
+  }
+  // 无论是否有流程图数据，都标记节点为完成状态
+  document.querySelectorAll('.flow-node').forEach(el => {
+    el.classList.add('active', 'done');
+    el.classList.remove('pulsing');
+  });
+
+  // 完成态 UI
+  _r = document.getElementById('doneBanner'); if (_r) _r.classList.remove('hidden');
+  _r = document.getElementById('liveIndicator'); if (_r) { _r.classList.remove('pulse-dot'); _r.style.background = '#16a34a'; }
+  _r = document.getElementById('statusBadge');
+  if (_r) { _r.classList.remove('hidden'); _r.classList.add('flex'); _r.style.background = 'rgba(22,163,74,0.1)'; _r.style.color = '#16a34a'; }
+  _r = document.getElementById('statusText'); if (_r) _r.textContent = '历史结果';
+  if (typeof updatePhaseLabel === 'function') updatePhaseLabel('✅ 上次分析已完成');
+  if (typeof updateStatus === 'function') updateStatus('历史记录', 100);
+
+  // 空结果提示
+  if (msgCount === 0) {
+    _r = document.getElementById('bubbleStream');
+    if (_r) _r.innerHTML = '<div class="text-center py-16 text-slate-400 text-sm"><span class="material-symbols-outlined text-5xl text-slate-200 mb-3 block">inbox</span>暂无分析内容</div>';
+  }
+}
+
+// ── 从序列化状态恢复 Cytoscape 流程图 ──
+function _restoreGraphFromState(state) {
+  try {
+    if (cy && state.cyData) {
+      cy.json(state.cyData);
+    }
+    // 恢复 NEU SVG 边
+    if (state.neuStates && neuEdgesGroup) {
+      neuReset();
+      state.neuStates.forEach(ns => {
+        const srcNode = cy.$id(ns.src);
+        const tgtNode = cy.$id(ns.tgt);
+        if (srcNode.length && tgtNode.length) {
+          neuAddEdge(ns.src, ns.tgt);
+          const path = neuEdgesGroup.querySelector(`[data-eid="${ns.eid}"]`);
+          if (path && ns.cls) path.setAttribute('class', ns.cls);
+        }
+      });
+    }
+  } catch(e) {
+    console.warn('流程图恢复失败:', e);
+  }
+}
+
+// ── 历史抽屉开关 ──
+async function toggleHistoryDrawer() {
+  const drawer = document.getElementById('historyDrawer');
+  if (!drawer) return;
+  const isOpen = !drawer.classList.contains('translate-x-full');
+  if (isOpen) {
+    drawer.classList.add('translate-x-full');
+  } else {
+    drawer.classList.remove('translate-x-full');
+    await _refreshHistoryDrawer();
+  }
+}
+
+// ===== 气泡渲染 =====
+function appendBubble(sender, content, isStreaming = false, roundNum = 0) {
+  const stream = document.getElementById('bubbleStream');
+  const cfg = AGENT_CFG[sender] || { label: sender, color:'#64748b', side:'full', bg:'#f8fafc', borderColor:'#64748b' };
+
+  msgCount++;
+  document.getElementById('messageCount').textContent = `${msgCount} 条消息`;
+
+  const id = `bubble-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+  const isLeft = cfg.side === 'left';
+  const isRight = cfg.side === 'right';
+  const isFull = cfg.side === 'full';
+  const isSys = cfg.side === 'sys';
+
+  let phaseTag = '';
+  if (roundNum >= 1 && roundNum <= 7) {
+    const phases = ['','初始提案','辩论','心理整合','决策矩阵','家书','食谱','购物清单'];
+    phaseTag = `<span class="text-[9px] opacity-50 ml-2">阶段${roundNum}·${phases[roundNum]||''}</span>`;
+  }
+
+  let html = '';
+  if (isSys) {
+    html = `<div class="bubble-sys py-2 px-4 text-xs text-slate-400 mx-8">${escapeHtml(content)}</div>`;
+  } else if (isFull) {
+    html = `
+      <div class="bubble-full p-4 mx-0 relative" style="background:${cfg.bg}; --bubble-color:${cfg.borderColor}; border-top-color:${cfg.borderColor};">
+        <div class="text-xs font-black mb-1.5" style="color:${cfg.color}">${cfg.label}${phaseTag}</div>
+        <div class="text-sm text-slate-800 leading-relaxed md-render" id="${id}">${isStreaming ? '' : renderMd(content)}</div>
+      </div>`;
+  } else if (isLeft) {
+    html = `
+      <div class="flex gap-3 items-start">
+        <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold" style="background:${cfg.color}">
+          ${cfg.label.substring(0,1)}
+        </div>
+        <div class="max-w-[75%]">
+          <div class="text-xs font-black mb-1" style="color:${cfg.color}">${cfg.label}${phaseTag}</div>
+          <div class="bubble-left p-3.5 text-sm text-slate-800 leading-relaxed md-render" style="background:${cfg.bg}; --bubble-color:${cfg.borderColor}; border-left-color:${cfg.borderColor};" id="${id}">${isStreaming ? '' : renderMd(content)}</div>
+        </div>
+      </div>`;
+  } else { // right
+    html = `
+      <div class="flex gap-3 items-start justify-end">
+        <div class="max-w-[75%]">
+          <div class="text-xs font-black mb-1 text-right" style="color:${cfg.color}">${cfg.label}${phaseTag}</div>
+          <div class="bubble-right p-3.5 text-sm text-slate-800 leading-relaxed md-render" style="background:${cfg.bg}; --bubble-color:${cfg.borderColor}; border-right-color:${cfg.borderColor};" id="${id}">${isStreaming ? '' : renderMd(content)}</div>
+        </div>
+        <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold" style="background:${cfg.color}">
+          ${cfg.label.substring(0,1)}
+        </div>
+      </div>`;
+  }
+
+  stream.insertAdjacentHTML('beforeend', html);
+  stream.scrollTop = stream.scrollHeight;
+
+  if (isStreaming) {
+    streamBuffers[sender] = { id, text: '' };
+  }
+  return id;
+}
+
+// ── Markdown 流式缓冲：自动补全未闭合标记，防止渲染崩溃 ──
+function _mdStreamSanitize(text) {
+  let t = text;
+  // 剥离 [LLM_COMPLETED] 标识符（不显示给用户）
+  t = t.replace(/\[LLM_COMPLETED\]/g, '');
+  // 统计未闭合的 ** 对：奇数个则补全一个 **
+  const boldCount = (t.match(/\*\*/g) || []).length;
+  if (boldCount % 2 !== 0) t += '**';
+  // 移除 ** 后检查剩余孤立 *（斜体）
+  const afterBold = t.replace(/\*\*/g, '');
+  const italicCount = (afterBold.match(/\*/g) || []).length;
+  if (italicCount % 2 !== 0) t += '*';
+  // 清理末尾孤立的表格/列表分隔符
+  t = t.replace(/[|]+\s*$/, '').trimEnd();
+  return t;
+}
+
+function appendStreamToken(sender, token) {
+  if (!streamBuffers[sender]) {
+    // 首次 token，创建气泡
+    appendBubble(sender, '', true);
+  }
+  const buf = streamBuffers[sender];
+  if (!buf) return;
+  buf.text += token;
+  const el = document.getElementById(buf.id);
+  if (el) {
+    // 显示层用清洗后的文本渲染 Markdown，原始文本保留在 buf.text
+    el.innerHTML = renderMd(_mdStreamSanitize(buf.text));
+    el.classList.add('typing-cursor');
+    document.getElementById('bubbleStream').scrollTop = document.getElementById('bubbleStream').scrollHeight;
+  }
+}
+
+function finishStream(sender) {
+  const buf = streamBuffers[sender];
+  if (buf) {
+    const el = document.getElementById(buf.id);
+    if (el) {
+      el.classList.remove('typing-cursor');
+      // 终态清理：剥离 [LLM_COMPLETED] + 清除尾部孤立 Markdown 符号
+      let final = buf.text.replace(/\[LLM_COMPLETED\]/g, '');
+      final = final.replace(/[*_~`|]+$/, '').trimEnd();
+      el.innerHTML = renderMd(final);
+    }
+    delete streamBuffers[sender];
+  }
+}
+
+// ===== 流程图工具（旧 fn-* 节点已移除，由 Cytoscape 替代）=====
+
+// ===== UI 工具 =====
+function updateStatus(text, pct) {
+  document.getElementById('currentStatusText').textContent = text;
+  document.getElementById('statusText').textContent = text;
+  if (pct !== null) {
+    progress = pct;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '%';
+  }
+}
+
+function updatePhaseLabel(text) {
+  document.getElementById('phaseLabel').textContent = text;
+}
+
+function updateProgressFromRound(roundNum) {
+  if (!roundNum) return;
+  const pcts = { 1:15, 2:35, 3:55, 4:65, 5:75, 6:87, 7:95 };
+  if (pcts[roundNum] && pcts[roundNum] > progress) {
+    updateStatus(document.getElementById('currentStatusText').textContent, pcts[roundNum]);
+  }
+}
+
+function clearBubbles() {
+  const stream = document.getElementById('bubbleStream');
+  stream.innerHTML = '';
+  msgCount = 0;
+  document.getElementById('messageCount').textContent = '0 条消息';
+  streamBuffers = {};
+}
+
+// ===== 侧边栏按钮智能路由 =====
+function sidebarAction() {
+  const btn = document.getElementById('sidebarStartBtn');
+  const txt = btn.textContent.trim();
+  if (txt.includes('中断')) {
+    abortAnalysis();
+  } else if (txt === '新一轮分析' || txt === '重新分析') {
+    restartAnalysis();
+  } else {
+    startAnalysis();
+  }
+}
+
+function restartAnalysis() {
+  clearBubbles();
+  tracerSteps = [];
+  currentAnalysisId = null;
+  // 完整重置 Cytoscape（包括旧的 chat 节点）
+  if (cy) { cy.elements().remove(); }
+  neuReset();
+  _cyLastId = null;
+  var _el;
+  _el = document.getElementById('doneBanner'); if (_el) _el.classList.add('hidden');
+  _el = document.getElementById('abortBtn'); if (_el) _el.classList.add('hidden');
+  _el = document.getElementById('waitingHint');
+  if (_el) {
+    _el.classList.remove('hidden');
+    _el.innerHTML = '<span class="material-symbols-outlined text-6xl text-slate-200 mb-4 block">neurology</span><p class="text-slate-400 font-medium">分析启动后，六位 AI 顾问的对话将实时显示在这里</p>';
+  }
+  progress = 0;
+  _el = document.getElementById('progressBar'); if (_el) _el.style.width = '0%';
+  _el = document.getElementById('progressPct'); if (_el) _el.textContent = '0%';
+  if (typeof updatePhaseLabel === 'function') updatePhaseLabel('等待启动...');
+  _el = document.getElementById('liveIndicator'); if (_el) { _el.classList.add('pulse-dot'); _el.style.background = ''; }
+  _el = document.getElementById('chatPhase'); if (_el) _el.classList.remove('hidden');
+  _el = document.getElementById('analysisPhase'); if (_el) _el.classList.add('hidden');
+  _el = document.getElementById('sidebarStartBtn'); if (_el) { _el.disabled = false; _el.textContent = '开始 AI 分析'; }
+  _el = document.getElementById('statusBadge'); if (_el) { _el.classList.add('hidden'); _el.classList.remove('flex'); }
+  if (typeof updatePhaseDots === 'function') updatePhaseDots('');
+  currentQuery = '';
+  readySummary = null;
+  chatHistory = [{ role: 'assistant', content: '您好！我是 FlavorFit 分析助手 🤖\n请告诉我今天想吃什么，或者描述一下您的健康状况，我将为您启动 AI 分析。' }];
+  _el = document.getElementById('chatHistory'); if (_el) _el.innerHTML = '';
+  if (typeof appendChatMsg === 'function') appendChatMsg('ai', chatHistory[0].content);
+  _el = document.getElementById('readyCard'); if (_el) _el.classList.add('hidden');
+  _el = document.getElementById('quickReplies'); if (_el) _el.style.display = '';
+}
+
+function escapeHtml(t) {
+  if (!t) return '';
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderMd(text) {
+  if (!text) return '';
+  if (typeof marked !== 'undefined') {
+    marked.setOptions({ breaks: true, gfm: true });
+    return marked.parse(text);
+  }
+  return escapeHtml(text);
+}
+
+// ═══════════════════════════════════════════════════════════
+// CYTOSCAPE LOGIC MAP ENGINE
+// 动态逻辑链路图：聊天阶段和分析阶段共用同一实例
+// ═══════════════════════════════════════════════════════════
+
+// ── 常量 ──
+const CY_COLORS = {
+  health:'#00ff88', frugal:'#ffaa00', psychology:'#cc44ff',
+  host:'#ff6600', recipe:'#00ccff', shopping:'#ff44aa',
+  user:'#3b82f6', assistant:'#475569', system:'#1e3a5f',
+};
+const CY_BG = {
+  health:'#f0fdf4', frugal:'#fffbeb', psychology:'#faf5ff',
+  host:'#fff7ed', recipe:'#ecfeff', shopping:'#fdf2f8',
+  user:'#f0fdf4', assistant:'#f8fafc', system:'#f8fafc',
+};
+const CY_ICONS = {
+  health:'🏥', frugal:'♻️', psychology:'🧠', host:'📋',
+  recipe:'🍽️', shopping:'🛒', user:'👤', assistant:'🤖',
+};
+// 骨架阶段节点（预设 Y，X=280 中心；阶段间距 180px）
+const CY_SKEL = [
+  { id:'sk-proposals',  label:'📝 初始提案',  phase:'proposals',  y:80   },
+  { id:'sk-debate',     label:'⚔️ 辩论阶段',  phase:'debate',     y:260  },
+  { id:'sk-checklist',  label:'📊 共识检查',  phase:'checklist',  y:440  },
+  { id:'sk-psychology', label:'🧠 心理整合',  phase:'psychology', y:620  },
+  { id:'sk-matrix',     label:'📋 决策矩阵',  phase:'matrix',     y:800  },
+  { id:'sk-letter',     label:'💌 家书',       phase:'letter',     y:980  },
+  { id:'sk-recipes',    label:'🍽️ 食谱',      phase:'recipes',    y:1160 },
+  { id:'sk-shopping',   label:'🛒 购物清单',  phase:'shopping',   y:1340 },
+];
+// （布局现由 dagre 自动计算）
+let _cyLastId  = null;      // 上一个 chat 节点 id（连线用）
+let cy = null;
+
+// ── Cytoscape stylesheet（科技黑 + 激光效果）──
+function _cyStyle() {
+  return [
+    // ── 默认节点（深色底板）
+    {
+      selector: 'node',
+      style: {
+        'shape': 'round-rectangle',
+        'label': 'data(label)',
+        'text-valign': 'center', 'text-halign': 'center',
+        'font-size': '13px', 'font-weight': '700',
+        'font-family': '"Inter",sans-serif',
+        'text-wrap': 'wrap', 'text-max-width': '100px',
+        'text-outline-color': '#000000', 'text-outline-width': 1.5,
+        'width': 110, 'height': 48,
+        'background-color': '#0d1929',
+        'border-color': '#1e3a5f', 'border-width': 1.5,
+        'color': '#ffffff', 'opacity': 0.5,
+      }
+    },
+    // ── Agent 节点（深色底 + 霓虹边 + 白色高对比文字）
+    { selector: 'node.a-health',
+      style: { 'background-color':'#051508','border-color':'#00ff88','border-width':2,'color':'#ffffff',
+               'text-outline-color':'#003318','text-outline-width':1.5,
+               'shadow-blur':20,'shadow-color':'#00ff88','shadow-opacity':0.6,'shadow-offset-x':0,'shadow-offset-y':0,'opacity':1 } },
+    { selector: 'node.a-frugal',
+      style: { 'background-color':'#140d00','border-color':'#ffcc00','border-width':2,'color':'#ffffff',
+               'text-outline-color':'#3d2e00','text-outline-width':1.5,
+               'shadow-blur':20,'shadow-color':'#ffcc00','shadow-opacity':0.6,'shadow-offset-x':0,'shadow-offset-y':0,'opacity':1 } },
+    { selector: 'node.a-psychology',
+      style: { 'background-color':'#0d0414','border-color':'#dd55ff','border-width':2,'color':'#ffffff',
+               'text-outline-color':'#2a0040','text-outline-width':1.5,
+               'shadow-blur':20,'shadow-color':'#dd55ff','shadow-opacity':0.6,'shadow-offset-x':0,'shadow-offset-y':0,'opacity':1 } },
+    { selector: 'node.a-host',
+      style: { 'background-color':'#140800','border-color':'#ff7700','border-width':2,'color':'#ffffff',
+               'text-outline-color':'#3d1f00','text-outline-width':1.5,
+               'shadow-blur':20,'shadow-color':'#ff7700','shadow-opacity':0.6,'shadow-offset-x':0,'shadow-offset-y':0,'opacity':1 } },
+    { selector: 'node.a-recipe',
+      style: { 'background-color':'#001214','border-color':'#00e5ff','border-width':2,'color':'#ffffff',
+               'text-outline-color':'#003340','text-outline-width':1.5,
+               'shadow-blur':20,'shadow-color':'#00e5ff','shadow-opacity':0.6,'shadow-offset-x':0,'shadow-offset-y':0,'opacity':1 } },
+    { selector: 'node.a-shopping',
+      style: { 'background-color':'#140014','border-color':'#ff44bb','border-width':2,'color':'#ffffff',
+               'text-outline-color':'#400035','text-outline-width':1.5,
+               'shadow-blur':20,'shadow-color':'#ff44bb','shadow-opacity':0.6,'shadow-offset-x':0,'shadow-offset-y':0,'opacity':1 } },
+    { selector: 'node.a-user',
+      style: { 'background-color':'#000a1a','border-color':'#4d9fff','border-width':2,'color':'#ffffff',
+               'text-outline-color':'#001040','text-outline-width':1.5,
+               'shadow-blur':18,'shadow-color':'#4d9fff','shadow-opacity':0.5,'shadow-offset-x':0,'shadow-offset-y':0,'opacity':1 } },
+    { selector: 'node.a-assistant',
+      style: { 'background-color':'#0a0e18','border-color':'#6a7d99','border-width':1.5,'color':'#ffffff',
+               'text-outline-color':'#111827','text-outline-width':1.5,'opacity':1 } },
+    // 状态
+    { selector: 'node.thinking', style: { 'border-style':'dashed','border-width':2 } },
+    { selector: 'node.pass',     style: { 'opacity':0.22, 'shadow-blur':0 } },
+    // ── 所有 Cytoscape 边均不可见（视觉完全由 SVG neu-overlay 接管）──
+    { selector: 'edge', style: { 'opacity': 0, 'events': 'no' } },
+  ];
+}
+
+// ── 初始化 ──
+function cyInit() {
+  if (typeof cytoscape === 'undefined') return;
+  cy = cytoscape({
+    container: document.getElementById('cy-container'),
+    style: _cyStyle(),
+    layout: { name: 'preset' },
+    userZoomingEnabled: true,
+    userPanningEnabled: true,
+    minZoom: 0.25, maxZoom: 4,
+    boxSelectionEnabled: false,
+  });
+  neuInit();
+  _cyBuildSkeleton();
+
+  // ── 尝试从 localStorage 恢复上次的流程图 ──
+  _restoreGraph();
+}
+
+function _restoreGraph() {
+  try {
+    const raw = sessionStorage.getItem('ff_cy_graph');
+    if (!raw) return;
+    const { cyData, neuStates } = JSON.parse(raw);
+    if (!cyData || !cyData.elements) return;
+
+    // 恢复 Cytoscape 节点和边（保留样式表，只恢复 elements）
+    cy.json({ elements: cyData.elements });
+    cy.fit(cy.nodes(), 20);
+
+    // 恢复 NEU SVG 边（语义状态 + 渐变色）
+    if (neuStates && neuStates.length > 0) {
+      neuStates.forEach(st => {
+        neuAddEdge(st.src, st.tgt, null, st.skeleton === 'true');
+        const pathEl = neuEdgesGroup?.querySelector(`[data-eid="${st.eid}"]`);
+        if (pathEl) {
+          pathEl.setAttribute('class', st.cls || 'neu-edge-base neu-idle');
+          const grad = document.getElementById(`neu-grad-${st.eid}`);
+          if (grad && st.stops && st.stops.length >= 2) {
+            const stops = grad.querySelectorAll('stop');
+            if (stops[0]) stops[0].setAttribute('stop-color', st.stops[0]);
+            if (stops[1]) stops[1].setAttribute('stop-color', st.stops[1]);
+          }
+        }
+      });
+      requestAnimationFrame(neuSyncPaths);
+    }
+  } catch(e) {}
+}
+
+function _cyBuildSkeleton() {
+  // 骨架节点已从画布移除（Bug 1 修复）
+  // 阶段信息通过 updatePhaseLabel() 和 Agent 节点 label 传达
+}
+
+// ── 安全 ID（过滤非法字符）──
+function _cyEscId(id) { return (id || '').replace(/[^a-zA-Z0-9_-]/g, '_'); }
+
+// ── 添加一个节点（带淡入）──
+function _cyAddNode(id, agent, label, cls, pos) {
+  const eid = _cyEscId(id);
+  if (cy.$(`#${eid}`).length) return cy.$(`#${eid}`);
+  const node = cy.add({ group:'nodes', data:{ id:eid, label, _origId:id }, classes:`a-${agent} ${cls}` });
+  node.position(pos);
+  node.style('opacity', 0);
+  setTimeout(() => { if (cy && cy.$(`#${eid}`).length) cy.$(`#${eid}`).animate({ style:{ opacity: cls.includes('pass') ? 0.28 : 1 } }, { duration:380 }); }, 10);
+  return node;
+}
+
+// ── 添加一条边（Cy 拓扑边不可见，视觉由 SVG neu 层接管）──
+function _cyAddEdge(srcOrigId, tgtOrigId, color) {
+  if (!cy) return;
+  const src = _cyEscId(srcOrigId), tgt = _cyEscId(tgtOrigId);
+  if (!cy.$(`#${src}`).length || !cy.$(`#${tgt}`).length) return;
+  const eid = `e-${src}-${tgt}`;
+  if (cy.$(`#${eid}`).length) return;
+  cy.add({ group:'edges', data:{ id:eid, source:src, target:tgt } });
+  neuAddEdge(srcOrigId, tgtOrigId, color, false);
+  // dagre layout 会统一处理路径同步
+}
+
+// ── 聊天阶段：每个气泡产生一个节点 ──
+function cyAddChatNode(role, text) {
+  if (!cy) return;
+  const id = `chat-${role}-${Date.now()}`;
+  const isUser = role === 'user';
+  const agent  = isUser ? 'user' : 'assistant';
+  const icon   = CY_ICONS[agent] || '💬';
+  const preview = text.length > 16 ? text.slice(0, 16) + '…' : text;
+  const label  = `${icon}\n${preview}`;
+  // 初始坐标 (0,0)：dagre 会自动计算最终位置
+  _cyAddNode(id, agent, label, 'done', { x: 0, y: 0 });
+  if (_cyLastId) {
+    _cyAddEdge(_cyLastId, id, CY_COLORS[agent]);
+    neuEdgeFire(_cyLastId, id);
+  }
+  _cyLastId = id;
+  cyDagreLayout();
+}
+
+// ── 分析阶段：SSE step 事件 ──
+function cyHandleStep(ev) {
+  if (!cy) return;
+  const { id, event, agent, phase, action, round, triggered_by, content_preview } = ev;
+  const color = CY_COLORS[agent] || '#94a3b8';
+
+  if (event === 'phase') {
+    // 阶段推进：仅更新状态栏，不操作骨架节点
+    return;
+  }
+  if (event === 'checklist') return; // 在 handleStep 中已处理标签
+
+  if (event === 'thinking') {
+    const icon = CY_ICONS[agent] || '⚙️';
+    const actLbl = { proposal:'提案', rebuttal:'反驳', compromise:'修正', intervene:'介入', summary:'汇总', evaluate:'评估' }[action] || '';
+    const rTag = round > 0 ? ` R${round}` : '';
+    const label = `${icon}${actLbl ? '\n'+actLbl : ''}${rTag}`;
+    // 初始坐标 (0,0)：dagre 会自动计算最终位置
+    _cyAddNode(id, agent, label, 'thinking', { x: 0, y: 0 });
+
+    // 语义边状态：辩论=冲突色，其余=共识色
+    const edgeState = (phase === 'debate') ? 'debate' : 'summary';
+
+    // 连接 triggered_by 来源（Agent→Agent 直接连线）
+    if (triggered_by && triggered_by.length) {
+      for (const src of triggered_by) {
+        _cyAddEdge(src, id, color);
+        neuEdgeSetState(src, id, edgeState);
+        neuEdgeFire(src, id);
+        // 启动持续脉冲（streaming 期间循环闪烁，直到 done/pass）
+        neuEdgeStartStream(src, id, id);
+      }
+    }
+    // dagre 自动重排��防抖 80ms，自带 fit + neuSyncPaths）
+    cyDagreLayout();
+    return;
+  }
+
+  if (event === 'done' || event === 'pass') {
+    const eid = _cyEscId(id);
+    const node = cy.$(`#${eid}`);
+    if (!node.length) return;
+    node.removeClass('thinking').addClass(event);
+    // 脉冲持久保留：不调用 neuEdgeStopStream，连线永久保持流动感
+    if (event === 'done' && content_preview) {
+      const prev = content_preview.slice(0, 18) + (content_preview.length > 18 ? '…' : '');
+      node.data('label', (node.data('label') || '') + '\n' + prev);
+    }
+    return;
+  }
+}
+
+
+// ── Dagre 层次化自动布局 ──────────────────────────────────
+// TB（自上而下）分层：dagre 根据边拓扑自动推导层级
+//   第一层（无入边）：health / frugal 初始提案
+//   中间层：host 汇总、psychology 介入
+//   最下层：recipe / shopping 输出
+let _cyDagreTimer = null;
+
+function cyDagreLayout() {
+  if (!cy || cy.nodes().length < 2) return;
+  // 防抖：连续添加多个节点时只跑一次布局
+  clearTimeout(_cyDagreTimer);
+  _cyDagreTimer = setTimeout(() => {
+    const layout = cy.layout({
+      name: 'dagre',
+      rankDir: 'TB',
+      nodeSep: 200,          // 同层横向间距
+      rankSep: 150,          // 层间纵向间距
+      edgeSep: 60,
+      animate: true,
+      animationDuration: 400,
+      animationEasing: 'ease-out-cubic',
+      fit: true,
+      padding: 30,
+    });
+    layout.run();
+    layout.on('layoutstop', () => {
+      requestAnimationFrame(neuSyncPaths);
+    });
+  }, 80);
+}
+
+// 兼容旧按钮调用
+function cyRunForceLayout() { cyDagreLayout(); }
+
+// ── 分析完成：所有骨架变绿 ──
+function cyMarkDone() {
+  // 骨架节点已移除，无需操作
+}
+
+// ── 重置分析（chat 节点保留，分析节点清除）──
+function cyResetAnalysis() {
+  if (!cy) return;
+  cy.nodes().not('[id^="chat-"]').remove();
+  cy.edges().not('[id^="e-chat"]').remove();
+  neuReset();
+}
+
+// ═══════════════════════════════════════════════════════════
+// NEURAL EDGE SYSTEM — SVG Overlay
+// ═══════════════════════════════════════════════════════════
+
+const _NEU_NS    = 'http://www.w3.org/2000/svg';
+const _NEU_XLINK = 'http://www.w3.org/1999/xlink';
+let neuSvg = null, neuDefs = null, neuEdgesGroup = null, neuParticlesGroup = null;
+
+// ── 贝塞尔路径（轻微弯曲，避免硬直线）──
+function _neuPath(sx, sy, tx, ty) {
+  const dx = tx-sx, dy = ty-sy;
+  const dist = Math.sqrt(dx*dx+dy*dy) || 1;
+  const bend = Math.min(dist * 0.22, 55);
+  const nx = -dy/dist, ny = dx/dist;
+  const c1x = (sx+dx*.35+nx*bend).toFixed(1), c1y = (sy+dy*.35+ny*bend).toFixed(1);
+  const c2x = (sx+dx*.65+nx*bend).toFixed(1), c2y = (sy+dy*.65+ny*bend).toFixed(1);
+  return `M${sx.toFixed(1)},${sy.toFixed(1)} C${c1x},${c1y} ${c2x},${c2y} ${tx.toFixed(1)},${ty.toFixed(1)}`;
+}
+
+// ── 初始化 SVG 覆盖层 ──
+function neuInit() {
+  const cont = document.getElementById('cy-container');
+  if (!cont || !cy) return;
+
+  neuSvg = document.createElementNS(_NEU_NS, 'svg');
+  neuSvg.id = 'neu-overlay';
+  neuSvg.setAttribute('xmlns', _NEU_NS);
+
+  neuDefs = document.createElementNS(_NEU_NS, 'defs');
+  neuDefs.id = 'neu-defs';
+  neuDefs.innerHTML = `
+    <filter id="neu-glow-sharp" x="-400%" y="-400%" width="900%" height="900%">
+      <feDropShadow dx="0" dy="0" stdDeviation="1.5" flood-color="#ffffff"  flood-opacity="1.0"/>
+      <feDropShadow dx="0" dy="0" stdDeviation="4"   flood-color="#00e5ff"  flood-opacity="0.9"/>
+      <feDropShadow dx="0" dy="0" stdDeviation="9"   flood-color="#0055ff"  flood-opacity="0.45"/>
+    </filter>
+    <filter id="neu-glow-soft" x="-200%" y="-200%" width="500%" height="500%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#00d4ff" flood-opacity="0.65"/>
+    </filter>`;
+  neuSvg.appendChild(neuDefs);
+
+  neuEdgesGroup = document.createElementNS(_NEU_NS, 'g');
+  neuEdgesGroup.id = 'neu-edges';
+  neuParticlesGroup = document.createElementNS(_NEU_NS, 'g');
+  neuParticlesGroup.id = 'neu-particles';
+  neuSvg.appendChild(neuEdgesGroup);
+  neuSvg.appendChild(neuParticlesGroup);
+  cont.appendChild(neuSvg);
+
+  // 每次 cy 重绘（平移/缩放/布局）都同步 SVG 路径
+  cy.on('render', neuSyncPaths);
+}
+
+// ── 添加一条 SVG 边 ──
+function neuAddEdge(srcOrig, tgtOrig, color, isSkeleton) {
+  if (!neuSvg) return;
+  const src = _cyEscId(srcOrig), tgt = _cyEscId(tgtOrig);
+  const eid = `e-${src}-${tgt}`;
+  if (neuEdgesGroup.querySelector(`[data-eid="${eid}"]`)) return;
+
+  // 每边独立渐变（userSpaceOnUse，坐标由 neuSyncPaths 实时更新）
+  const grad = document.createElementNS(_NEU_NS, 'linearGradient');
+  grad.id = `neu-grad-${eid}`;
+  grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+  grad.setAttribute('data-eid', eid);
+  ['0%','100%'].forEach((off, i) => {
+    const s = document.createElementNS(_NEU_NS, 'stop');
+    s.setAttribute('offset', off);
+    s.setAttribute('stop-color', 'rgba(170,190,210,0.42)');
+    grad.appendChild(s);
+  });
+  neuDefs.appendChild(grad);
+
+  const path = document.createElementNS(_NEU_NS, 'path');
+  path.id = `neu-path-${eid}`;
+  path.setAttribute('data-eid', eid);
+  path.setAttribute('data-src', srcOrig);
+  path.setAttribute('data-tgt', tgtOrig);
+  path.setAttribute('data-skeleton', isSkeleton ? 'true' : 'false');
+  path.setAttribute('class', 'neu-edge-base neu-idle');
+  path.setAttribute('stroke', `url(#neu-grad-${eid})`);
+  path.setAttribute('d', 'M0,0 C0,0 0,0 0,0');
+  neuEdgesGroup.appendChild(path);
+
+  // 永驻脉冲层（CSS class 控制动画，不创建/销毁 DOM）
+  const pp = document.createElementNS(_NEU_NS, 'path');
+  pp.id = `neu-pulse-${eid}`;
+  pp.setAttribute('d', 'M0,0 C0,0 0,0 0,0');
+  pp.setAttribute('class', 'neu-pulse-layer');
+  pp.setAttribute('data-eid', eid);
+  pp.setAttribute('data-src', srcOrig);
+  pp.setAttribute('data-tgt', tgtOrig);
+  neuParticlesGroup.appendChild(pp);
+
+  neuSyncEdgePath(path);
+}
+
+// ── 同步单条边路径坐标 ──
+function neuSyncEdgePath(pathEl) {
+  if (!cy) return;
+  const src = _cyEscId(pathEl.dataset.src), tgt = _cyEscId(pathEl.dataset.tgt);
+  const sn = cy.$(`#${src}`), tn = cy.$(`#${tgt}`);
+  if (!sn.length || !tn.length) return;
+  const sp = sn.renderedPosition(), tp = tn.renderedPosition();
+  pathEl.setAttribute('d', _neuPath(sp.x, sp.y, tp.x, tp.y));
+  const grad = document.getElementById(`neu-grad-${pathEl.dataset.eid}`);
+  if (grad) {
+    grad.setAttribute('x1', sp.x.toFixed(1)); grad.setAttribute('y1', sp.y.toFixed(1));
+    grad.setAttribute('x2', tp.x.toFixed(1)); grad.setAttribute('y2', tp.y.toFixed(1));
+  }
+}
+
+// ── 全量同步（cy render 事件触发）──
+function neuSyncPaths() {
+  if (!neuEdgesGroup) return;
+  neuEdgesGroup.querySelectorAll('[data-eid]').forEach(neuSyncEdgePath);
+  // 同步永驻脉冲层路径坐标
+  if (neuParticlesGroup) neuParticlesGroup.querySelectorAll('[data-eid]').forEach(neuSyncEdgePath);
+}
+
+// ── 切换语义状态 ──
+function neuEdgeSetState(srcOrig, tgtOrig, state) {
+  if (!neuEdgesGroup) return;
+  const eid = `e-${_cyEscId(srcOrig)}-${_cyEscId(tgtOrig)}`;
+  const pathEl = neuEdgesGroup.querySelector(`[data-eid="${eid}"]`);
+  if (!pathEl) return;
+  pathEl.setAttribute('class', `neu-edge-base neu-${state}`);
+  const grad = document.getElementById(`neu-grad-${eid}`);
+  if (!grad) return;
+  const stops = grad.querySelectorAll('stop');
+  const COLORS = {
+    debate:  ['#ff6600', '#aa0018'],
+    summary: ['#00ff88', '#00d4ff'],
+    idle:    ['rgba(170,190,210,.42)', 'rgba(140,165,195,.42)'],
+  };
+  const [c0, c1] = COLORS[state] || COLORS.idle;
+  stops[0].setAttribute('stop-color', c0);
+  stops[1].setAttribute('stop-color', c1);
+}
+
+// ── 辅助：同步脉冲层 dasharray ──
+function _neuSyncPulseDash(eid) {
+  const pp = document.getElementById(`neu-pulse-${eid}`);
+  const bp = document.getElementById(`neu-path-${eid}`);
+  if (!pp || !bp) return;
+  try {
+    const len = bp.getTotalLength();
+    pp.style.setProperty('--pulse-len', `${len}px`);
+    pp.setAttribute('stroke-dasharray', `14 ${len + 14}`);
+  } catch(e) {}
+}
+
+// ── 单次脉冲闪光（连接建���瞬间）──
+function neuEdgeFire(srcOrig, tgtOrig) {
+  const eid = `e-${_cyEscId(srcOrig)}-${_cyEscId(tgtOrig)}`;
+  const pp = document.getElementById(`neu-pulse-${eid}`);
+  if (!pp) return;
+  _neuSyncPulseDash(eid);
+  pp.classList.remove('pulse-active', 'pulse-streaming');
+  void pp.offsetWidth;
+  pp.classList.add('pulse-active');
+  setTimeout(() => { pp.classList.remove('pulse-active'); }, 2000);
+}
+
+// ── 流式持续脉冲管理（streaming 期间无限循环）──
+const _neuStreamEdges = {};   // nodeId → [eid1, eid2, ...]
+
+function neuEdgeStartStream(srcOrig, tgtOrig, nodeId) {
+  const eid = `e-${_cyEscId(srcOrig)}-${_cyEscId(tgtOrig)}`;
+  const pp = document.getElementById(`neu-pulse-${eid}`);
+  if (!pp) return;
+  _neuSyncPulseDash(eid);
+  pp.classList.remove('pulse-active');
+  pp.classList.add('pulse-streaming');
+  if (!_neuStreamEdges[nodeId]) _neuStreamEdges[nodeId] = [];
+  _neuStreamEdges[nodeId].push(eid);
+}
+
+function neuEdgeStopStream(nodeId) {
+  const eids = _neuStreamEdges[nodeId];
+  if (!eids) return;
+  eids.forEach(eid => {
+    const pp = document.getElementById(`neu-pulse-${eid}`);
+    if (pp) pp.classList.remove('pulse-streaming');
+  });
+  delete _neuStreamEdges[nodeId];
+}
+
+// ── 重置 SVG 层（保留骨架边，清除分析边）──
+function neuReset() {
+  if (!neuEdgesGroup) return;
+  neuEdgesGroup.querySelectorAll('[data-skeleton="false"]').forEach(pathEl => {
+    document.getElementById(`neu-grad-${pathEl.dataset.eid}`)?.remove();
+    // 同时移除对应的永驻脉冲层
+    document.getElementById(`neu-pulse-${pathEl.dataset.eid}`)?.remove();
+    pathEl.remove();
+  });
+  // 脉冲层：清除所有 class，保留骨架边 DOM
+  if (neuParticlesGroup) {
+    neuParticlesGroup.querySelectorAll('.pulse-active, .pulse-streaming').forEach(pp => {
+      pp.classList.remove('pulse-active', 'pulse-streaming');
+    });
+  }
+  // 清空流式脉冲追踪
+  Object.keys(_neuStreamEdges).forEach(k => delete _neuStreamEdges[k]);
+  // 骨架边恢复 idle
+  neuEdgesGroup.querySelectorAll('[data-skeleton="true"]').forEach(pathEl => {
+    pathEl.setAttribute('class', 'neu-edge-base neu-idle');
+    const grad = document.getElementById(`neu-grad-${pathEl.dataset.eid}`);
+    if (grad) grad.querySelectorAll('stop').forEach(s => s.setAttribute('stop-color','rgba(170,190,210,.42)'));
+  });
+}
+
+// ── 共识检查（骨架节点已移除，由状态栏展示）──
+function cyUpdateChecklist(id, satisfied, total, allDone) {
+  // 骨架节点已移除；共识进度已通过 updatePhaseLabel() 在 handleStep 中显示
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  // 初始化 Cytoscape
+  cyInit();
+
+  // 页面加载时重置到聊天界面（清除 DOM 残留）
+  restartAnalysis();
+
+  // 检查后端状态 → 正在分析则恢复，否则保持聊天界面
+  initPage();
+});
+
+// ═══════════════════════════════════════════════════════════
+
+// ===== 页面加载：仅当分析正在运行时才恢复 =====
+async function initPage() {
+  try {
+    const res = await fetch(`${API_BASE}/api/status`);
+    if (!res.ok) throw new Error('status unavailable');
+    const status = await res.json();
+
+    if (status.running) {
+      // 分析正在进行 → 切换到 analysisPhase 并重连 SSE
+      document.getElementById('chatPhase').classList.add('hidden');
+      document.getElementById('analysisPhase').classList.remove('hidden');
+      document.getElementById('statusBadge').classList.remove('hidden');
+      document.getElementById('statusBadge').classList.add('flex');
+      document.getElementById('waitingHint').classList.add('hidden');
+      document.getElementById('sidebarStartBtn').disabled = true;
+      document.getElementById('sidebarStartBtn').textContent = '分析中...';
+      isAnalysisRunning = true;
+      updateStatus('重新连接中...', null);
+      updatePhaseLabel('重新连接至分析流...');
+      connectSSE();
+    }
+    // 不再自动加载历史结果 — 始终显示聊天界面
+  } catch(e) {
+    // 后端不可用 → 保持在聊天界面
+  }
+}
+
+async function _tryLoadLatestFromDB() {
+  try {
+    const res = await fetch(`${API_BASE}/api/analysis/latest`, { headers: _authHeaders() });
+    const data = await res.json();
+    if (data.ok && data.data) {
+      currentAnalysisId = data.data.id;
+      _restoreAnalysis(data.data);
+      return;
+    }
+  } catch(e) {}
+  // 确实无历史 → 清缓存，显示聊天阶段
+  sessionStorage.removeItem('ff_cy_graph');
+  ['matrix','letter','recipe','shopping','debate'].forEach(k => sessionStorage.removeItem(`ff_result_${k}`));
+  sessionStorage.removeItem('ff_analysis_ts');
+}
+
+// ===== 历史结果回放 =====
+async function loadHistory() {
+  document.getElementById('chatPhase').classList.add('hidden');
+  document.getElementById('analysisPhase').classList.remove('hidden');
+  document.getElementById('waitingHint').classList.add('hidden');
+  document.getElementById('sidebarStartBtn').disabled = false;
+  document.getElementById('sidebarStartBtn').textContent = '新一轮分析';
+
+  // 所有流程节点标为已完成（不脉冲）
+  document.querySelectorAll('.flow-node').forEach(el => {
+    el.classList.add('active', 'done');
+    el.classList.remove('pulsing');
+  });
+  updatePhaseLabel('✅ 上次分析已完成');
+  updateStatus('历史记录', 100);
+
+  const stream = document.getElementById('bubbleStream');
+  stream.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">
+    <span class="material-symbols-outlined text-4xl text-slate-200 mb-2 block">history</span>
+    正在加载上次分析记录...
+  </div>`;
+
+  const [debateR, matrixR, letterR, recipeR, shoppingR] = await Promise.allSettled([
+    fetch(`${API_BASE}/api/debate`).then(r => r.json()),
+    fetch(`${API_BASE}/api/matrix`).then(r => r.json()),
+    fetch(`${API_BASE}/api/letter`).then(r => r.json()),
+    fetch(`${API_BASE}/api/recipe`).then(r => r.json()),
+    fetch(`${API_BASE}/api/shopping`).then(r => r.json()),
+  ]);
+
+  clearBubbles();
+
+  // 辩论气泡（按 round_num 升序）
+  if (debateR.status === 'fulfilled' && debateR.value?.entries?.length) {
+    const sorted = [...debateR.value.entries].sort((a,b) => (a.round_num||0)-(b.round_num||0));
+    sorted.forEach(e => appendBubble(e.agent, e.content, false, e.round_num));
+  }
+  if (matrixR.status === 'fulfilled' && matrixR.value?.content)
+    appendBubble('host', matrixR.value.content, false, 4);
+  if (letterR.status === 'fulfilled' && letterR.value?.content)
+    appendBubble('psychology', letterR.value.content, false, 5);
+  if (recipeR.status === 'fulfilled' && recipeR.value?.content)
+    appendBubble('recipe', recipeR.value.content, false, 6);
+  if (shoppingR.status === 'fulfilled' && shoppingR.value?.content)
+    appendBubble('shopping', shoppingR.value.content, false, 7);
+
+  if (msgCount === 0) {
+    stream.innerHTML = `<div class="text-center py-16 text-slate-400 text-sm">
+      <span class="material-symbols-outlined text-5xl text-slate-200 mb-3 block">inbox</span>
+      暂无历史记录
+    </div>`;
+  }
+
+  // 尝试恢复流程图
+  try {
+    const cached = sessionStorage.getItem('ff_cy_graph');
+    if (cached) {
+      const state = JSON.parse(cached);
+      _restoreGraphFromState(state);
+    }
+  } catch(e) {}
+
+  // 完成态 UI
+  document.getElementById('doneBanner').classList.remove('hidden');
+  document.getElementById('liveIndicator').classList.remove('pulse-dot');
+  document.getElementById('liveIndicator').style.background = '#16a34a';
+  document.getElementById('statusBadge').classList.remove('hidden');
+  document.getElementById('statusBadge').classList.add('flex');
+  document.getElementById('statusBadge').style.background = 'rgba(22,163,74,0.1)';
+  document.getElementById('statusBadge').style.color = '#16a34a';
+  document.getElementById('statusText').textContent = '历史结果';
+}
+
+// ===== 导航保护 =====
+function safeNavigate(event, url) {
+  if (!isAnalysisRunning) return true; // 未分析，正常跳转
+  event.preventDefault();
+  // 显示确认弹窗
+  showNavWarning(url);
+  return false;
+}
+
+function showNavWarning(url) {
+  // 如果已存在弹窗则移除
+  const old = document.getElementById('navWarningModal');
+  if (old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'navWarningModal';
+  modal.className = 'fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 text-center">
+      <span class="material-symbols-outlined text-orange-500 text-5xl mb-3 block" style="font-variation-settings:'FILL' 1;">warning</span>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-2">AI 分析正在进行中</h3>
+      <p class="text-sm text-slate-500 mb-5">离开后将错过实时对话流，但后台分析仍会继续运行。<br>返回此页面可查看最终结果。</p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="document.getElementById('navWarningModal').remove()"
+          class="px-5 py-2.5 rounded-xl bg-surface-container text-slate-700 font-semibold text-sm hover:bg-slate-200 transition-colors">
+          继续分析
+        </button>
+        <button onclick="window.location.href='${url}'"
+          class="px-5 py-2.5 rounded-xl bg-red-500 text-white font-semibold text-sm hover:bg-red-600 transition-colors">
+          离开页面
+        </button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  // 点击背景关闭
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+}
+
+// 浏览器后退/前进/关闭标签也拦截
+window.addEventListener('beforeunload', e => {
+  if (isAnalysisRunning) {
+    e.preventDefault();
+    e.returnValue = 'AI 分析正在后台运行，离开将错过实时讨论。';
+  }
+});
+
+</script>
+<!-- 历史分析抽屉（从右侧滑入） -->
+<div id="historyDrawer" class="fixed top-16 right-0 h-[calc(100vh-4rem)] w-80 bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-primary">history</span>
+      <span class="font-bold text-on-surface">历史分析</span>
+    </div>
+    <button onclick="toggleHistoryDrawer()" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 transition-colors">
+      <span class="material-symbols-outlined text-slate-400">close</span>
+    </button>
+  </div>
+  <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-2">
+    <div class="text-center text-slate-400 py-8 text-sm">加载中...</div>
+  </div>
+</div>
+
+<script src="../static/js/nav.js"></script>
+</body>
+</html>

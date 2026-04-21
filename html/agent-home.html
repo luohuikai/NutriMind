@@ -1,0 +1,2685 @@
+/*AI辅助生成：Deepseek,2026-3-11*/
+<!DOCTYPE html>
+<html class="light" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FlavorFit | 今日概览</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+<link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+<script src="/static/js/tailwind-config.js"></script>
+<style>
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+body { font-family: 'Inter', sans-serif; }
+h1, h2, h3, h4 { font-family: 'Manrope', sans-serif; }
+.ai-bubble-left { border-radius: 0.5rem 0.5rem 0.5rem 0; }
+.ai-bubble-right { border-radius: 0.5rem 0.5rem 0 0.5rem; }
+/* 补货提醒 */
+.restock-item { transition: opacity 0.2s, background 0.15s; }
+.restock-item:hover .restock-delete { opacity: 1; pointer-events: auto; }
+.restock-delete { opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.restock-done .restock-label { text-decoration: line-through; opacity: 0.4; }
+.restock-done .restock-check { color: #16a34a !important; font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+/* undo toast */
+#undoToast { transition: transform 0.25s ease, opacity 0.25s ease; transform: translateY(100%); opacity: 0; }
+#undoToast.show { transform: translateY(0); opacity: 1; }
+/* 营养图表标签 */
+.nut-tab { color: #64748b; }
+.nut-tab.active { background: white; color: #006D40; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+/* Markdown 渲染样式 */
+#letterText p { margin: 0.25em 0; }
+#letterText strong { font-weight: 700; }
+</style>
+</head>
+<body class="bg-surface text-on-surface">
+
+<!-- 顶部导航 -->
+<header class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl shadow-sm flex justify-between items-center px-6 h-16 font-['Manrope'] tracking-tight">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+      <span class="material-symbols-outlined text-white text-lg" style="font-variation-settings:'FILL' 1;">nutrition</span>
+    </div>
+    <span class="text-xl font-bold text-sky-900">FlavorFit 养老营养</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <div class="relative hidden sm:block">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+      <input class="pl-9 pr-4 py-1.5 bg-slate-100 border-none rounded-full text-sm focus:ring-2 focus:ring-primary/20 w-44 lg:w-56" placeholder="搜索食谱、营养..." type="text"/>
+    </div>
+    <span class="material-symbols-outlined text-slate-600 hover:bg-slate-100 p-2 rounded-full cursor-pointer transition-colors">notifications</span>
+    <span class="material-symbols-outlined text-slate-600 hover:bg-slate-100 p-2 rounded-full cursor-pointer transition-colors">settings</span>
+    <div id="agentUserAvatar" class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm">?</div>
+  </div>
+</header>
+
+<!-- 侧边导航 -->
+<aside class="hidden lg:flex flex-col py-6 pr-4 h-screen w-60 fixed left-0 top-0 bg-slate-50 font-['Inter'] text-sm z-40 mt-16 border-r border-slate-100">
+  <div class="px-6 mb-6">
+    <div class="text-base font-black text-sky-900 mb-0.5">家庭健康中心</div>
+    <div class="text-xs text-slate-500">智能养老版</div>
+  </div>
+  <nav class="flex-1 space-y-0.5">
+    <a class="flex items-center gap-3 px-6 py-3 bg-white text-sky-700 shadow-sm rounded-r-full font-semibold" href="agent-home.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">home</span> 主页
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="health_plan.html">
+      <span class="material-symbols-outlined">monitoring</span> 健康方案
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="shopping.html">
+      <span class="material-symbols-outlined">kitchen</span> 冰箱状态
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="community.html">
+      <span class="material-symbols-outlined">group</span> 社区食谱
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 bg-orange-50 text-orange-700 rounded-r-full font-semibold border-l-2 border-orange-400" href="analysis.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">smart_toy</span> AI 分析
+    </a>
+  </nav>
+  <div class="px-4 mt-auto">
+    <a href="analysis.html" class="w-full bg-primary text-on-primary py-2.5 rounded-xl font-semibold text-sm text-center block hover:brightness-105 active:scale-95 transition-all">
+      开始 AI 分析
+    </a>
+  </div>
+</aside>
+
+<!-- 主内容区 -->
+<main class="mt-16 p-6 lg:p-8 min-h-screen">
+
+  <!-- 欢迎头部 -->
+  <section class="mb-10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-4xl lg:text-5xl font-extrabold tracking-tight text-on-surface mb-2" id="greetingText">早上好，用户。</h1>
+        <p class="text-lg text-slate-500" id="greetingDate">正在加载今日信息...</p>
+      </div>
+      <div id="weatherWidget" class="flex items-center gap-4 bg-surface-container-lowest px-5 py-4 rounded-xl border border-outline-variant/10 min-w-56">
+        <span class="material-symbols-outlined text-5xl flex-shrink-0 transition-colors duration-500" id="weatherIcon"
+              style="font-variation-settings:'FILL' 1; color:#006D40;">wb_sunny</span>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-black leading-none" id="weatherTemp">--°</span>
+            <span class="text-sm text-slate-500 truncate" id="weatherDesc">加载中</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
+            <span class="material-symbols-outlined text-xs">location_on</span>
+            <span id="weatherCity">定位中...</span>
+          </p>
+        </div>
+        <div class="text-right flex-shrink-0 space-y-0.5">
+          <p class="text-sm font-bold text-on-surface" id="weatherSuggestion">--</p>
+          <p class="text-[10px] text-slate-400">
+            湿度 <span class="font-bold" id="weatherHumidity">--%</span>
+            &nbsp;体感 <span class="font-bold" id="weatherFeels">--°</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bento 布局 -->
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+
+    <!-- 左列：日程 + 补货 -->
+    <div class="md:col-span-4 space-y-6">
+
+      <!-- 冰箱状态 -->
+      <div class="bg-surface-container-low p-6 rounded-xl flex flex-col">
+        <div class="flex justify-between items-start mb-6">
+          <div>
+            <h3 class="text-xl font-bold flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary">kitchen</span> 冰箱状态
+            </h3>
+            <p class="text-sm text-on-surface-variant">实时监控</p>
+          </div>
+          <span class="material-symbols-outlined text-secondary" style="font-variation-settings:'FILL' 1;">sensors</span>
+        </div>
+        <div class="flex flex-col justify-center items-center gap-6">
+          <div class="relative w-32 h-32 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full border-4 border-surface-container shadow-lg"></div>
+            <svg class="absolute inset-0 w-full h-full -rotate-90">
+              <circle id="liveTempArc" class="text-secondary" cx="64" cy="64" fill="transparent" r="60" stroke="currentColor" stroke-dasharray="377" stroke-dashoffset="90" stroke-width="4" style="transition:stroke-dashoffset 0.8s ease"></circle>
+            </svg>
+            <div class="text-center">
+              <span id="liveTempVal" class="text-3xl font-bold block" style="transition:color 0.4s">3.4°</span>
+              <span class="text-xs font-semibold text-on-surface-variant uppercase tracking-widest">摄氏度</span>
+            </div>
+          </div>
+          <div class="w-full grid grid-cols-2 gap-3">
+            <div class="bg-surface-container-lowest p-3.5 rounded-xl text-center">
+              <span class="material-symbols-outlined text-primary text-2xl mb-1">humidity_low</span>
+              <span id="liveHumidityVal" class="block text-lg font-bold" style="transition:color 0.4s">42%</span>
+              <span class="text-[10px] text-on-surface-variant uppercase font-bold">湿度</span>
+            </div>
+            <div class="bg-surface-container-lowest p-3.5 rounded-xl text-center">
+              <span class="material-symbols-outlined text-secondary text-2xl mb-1">nest_eco_leaf</span>
+              <span class="block text-lg font-bold text-secondary">节能</span>
+              <span class="text-[10px] text-on-surface-variant uppercase font-bold">模式</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 补货提醒 —— 由今日计划差集自动生成的待办列表 -->
+      <div class="bg-surface-container-high p-6 rounded-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-bold">补货提醒</h3>
+          <span id="todoBadge" class="text-xs font-bold bg-white px-2 py-1 rounded text-primary">--</span>
+        </div>
+        <ul id="todoList" class="space-y-2 max-h-72 overflow-y-auto">
+          <li class="text-center text-sm text-slate-400 py-4">加载中...</li>
+        </ul>
+        <a href="shopping.html" class="mt-4 w-full text-center text-sm font-bold text-primary hover:underline block">查看完整冰箱清单 →</a>
+      </div>
+    </div>
+
+    <!-- 右列：AI面板 + 健康指标 + 图表 -->
+    <div class="md:col-span-8 space-y-6">
+
+      <!-- 健康指标行 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- 今日水分 -->
+        <div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/10 flex items-center gap-4">
+          <div class="relative flex-shrink-0 w-14 h-14">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 56 56">
+              <circle cx="28" cy="28" r="22" fill="none" stroke="#e2e8f0" stroke-width="5"/>
+              <circle id="hydrationRing" cx="28" cy="28" r="22" fill="none" stroke="#006D40" stroke-width="5"
+                      stroke-dasharray="138" stroke-dashoffset="138" stroke-linecap="round"
+                      style="transition:stroke-dashoffset 0.8s ease"/>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <span class="text-[10px] font-black text-primary" id="hydrationPct">--%</span>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[10px] font-black text-primary uppercase tracking-wider mb-0.5">今日水分</p>
+            <p class="text-2xl font-black text-on-surface leading-none">
+              <span id="hydrationVal">--</span><span class="text-sm font-normal text-slate-400 ml-1">L</span>
+            </p>
+            <p class="text-[10px] text-slate-400 mt-1" id="hydrationTarget">目标 2.5L</p>
+          </div>
+        </div>
+
+        <!-- 热量摄入 -->
+        <div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/10">
+          <p class="text-[10px] font-black text-tertiary uppercase tracking-wider mb-1.5">热量摄入</p>
+          <div class="flex items-end justify-between mb-3">
+            <p class="text-2xl font-black text-on-surface leading-none">
+              <span id="caloriesVal">--</span><span class="text-sm font-normal text-slate-400 ml-1">千卡</span>
+            </p>
+            <span class="text-[10px] text-slate-400 font-bold" id="caloriesGoal">/ 2100 千卡</span>
+          </div>
+          <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden flex">
+            <div id="calBreakfastBar" class="h-full bg-amber-400 transition-all duration-700" style="width:0%"></div>
+            <div id="calLunchBar"     class="h-full bg-primary   transition-all duration-700" style="width:0%"></div>
+            <div id="calDinnerBar"    class="h-full bg-violet-400 transition-all duration-700" style="width:0%"></div>
+          </div>
+          <div class="flex gap-3 mt-1.5 text-[10px] font-bold text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 bg-amber-400 rounded-sm inline-block"></span>早餐</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 bg-primary   rounded-sm inline-block"></span>午餐</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 bg-violet-400 rounded-sm inline-block"></span>晚餐</span>
+          </div>
+        </div>
+
+        <!-- 健康评分 -->
+        <div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/10 flex items-center gap-4">
+          <div class="relative flex-shrink-0 w-14 h-14">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 56 56">
+              <circle cx="28" cy="28" r="22" fill="none" stroke="#e2e8f0" stroke-width="5"/>
+              <circle id="healthScoreRing" cx="28" cy="28" r="22" fill="none" stroke="#006d40" stroke-width="5"
+                      stroke-dasharray="138" stroke-dashoffset="138" stroke-linecap="round"
+                      style="transition:stroke-dashoffset 0.8s ease, stroke 0.5s ease"/>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <span class="text-[10px] font-black" id="healthScoreRingVal">--</span>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">健康评分</p>
+            <p class="text-2xl font-black text-on-surface leading-none">
+              <span id="healthScore">--</span><span class="text-sm font-normal text-slate-400 ml-1">/100</span>
+            </p>
+            <p class="text-[10px] text-slate-400 mt-1" id="healthScoreNote">待分析</p>
+          </div>
+        </div>
+
+        <!-- 今日摄入食物 -->
+        <div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/10 flex items-center gap-4">
+          <div class="relative flex-shrink-0 w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary text-2xl" style="font-variation-settings:'FILL' 1;">restaurant</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[10px] font-black text-primary uppercase tracking-wider mb-0.5">今日摄入食物</p>
+            <p class="text-2xl font-black text-on-surface leading-none">
+              <span id="foodCountVal">0</span><span class="text-sm font-normal text-slate-400 ml-1">种</span>
+            </p>
+            <button onclick="openFoodLogModal()"
+                    class="mt-1.5 text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-0.5">
+              查看详情 <span class="material-symbols-outlined" style="font-size:14px;">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 今日计划 -->
+      <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-xl font-bold flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">event_note</span>
+              今日计划
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">来自社区食谱「加入计划」或手动添加，每天零点自动归零</p>
+          </div>
+          <span class="text-xs font-bold bg-primary/10 text-primary px-3 py-1 rounded-full">
+            <span id="planCountVal">0</span> 项
+          </span>
+        </div>
+
+        <!-- 手动添加输入 -->
+        <div class="flex gap-2 mb-4">
+          <input type="text" id="planInput" placeholder="想吃什么？输入食物名（如 番茄炒蛋），系统会自动获取营养"
+                 class="flex-1 px-4 py-2.5 rounded-xl bg-surface-container border-none text-sm focus:ring-2 focus:ring-primary/40"
+                 onkeydown="if(event.key==='Enter') addPlanManual()"/>
+          <button onclick="addPlanManual()" id="planAddBtn"
+                  class="px-4 py-2.5 bg-primary text-on-primary rounded-xl text-sm font-bold hover:brightness-105 active:scale-95 transition-all flex items-center gap-1">
+            <span class="material-symbols-outlined" style="font-size:16px;">add</span>
+            <span id="planAddBtnTxt">添加</span>
+          </button>
+        </div>
+
+        <!-- 计划列表 -->
+        <div id="planList" class="space-y-2">
+          <p class="text-center text-sm text-slate-400 py-6">
+            今日还没有计划，可以从「社区食谱」加入或在上方手动输入想吃的食物。
+          </p>
+        </div>
+      </div>
+
+      <!-- 今日摄入食物弹窗 -->
+      <div id="foodLogOverlay" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-[92%] max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+          <!-- 头部 -->
+          <div class="px-6 py-4 bg-primary text-on-primary flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-bold flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">restaurant_menu</span>
+                今日摄入食物明细
+              </h3>
+              <p class="text-xs opacity-80 mt-0.5"><span id="foodLogTotalCount">0</span> 种食物 · 总热量 <span id="foodLogTotalKcal">0</span> 千卡</p>
+            </div>
+            <button onclick="closeFoodLogModal()" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+
+          <!-- 操作工具栏 -->
+          <div class="px-6 py-3 border-b border-outline-variant/10 flex flex-wrap items-center gap-3 bg-surface-container-low">
+            <label class="flex items-center gap-2 text-sm font-bold text-slate-600 cursor-pointer">
+              <input type="checkbox" id="foodLogSelectAll" class="w-4 h-4 accent-primary" onchange="toggleFoodLogSelectAll(this.checked)"/>
+              全选
+            </label>
+            <span class="text-xs text-slate-400">已选 <span id="foodLogSelectedCount">0</span> 项</span>
+            <div class="ml-auto flex flex-wrap gap-2">
+              <button onclick="deleteFoodLogSelected()"
+                      class="px-3 py-1.5 bg-amber-100 text-amber-700 text-xs font-bold rounded-lg hover:bg-amber-200 transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined" style="font-size:14px;">delete_sweep</span>
+                批量删除
+              </button>
+              <button onclick="deleteFoodLogAll()"
+                      class="px-3 py-1.5 bg-rose-100 text-rose-700 text-xs font-bold rounded-lg hover:bg-rose-200 transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined" style="font-size:14px;">delete_forever</span>
+                一键清空
+              </button>
+            </div>
+          </div>
+
+          <!-- 食物卡片列表 -->
+          <div id="foodLogList" class="flex-1 overflow-y-auto p-6 space-y-3">
+            <p class="text-center text-slate-400 text-sm py-8">加载中...</p>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- AI 智能体分析面板 -->
+      <div class="bg-surface-container-lowest rounded-2xl overflow-hidden border border-outline-variant/10 shadow-sm">
+        <div class="p-5 bg-primary text-on-primary flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-bold flex items-center gap-2">
+              <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">smart_toy</span> 智能体协作分析
+            </h3>
+            <p class="text-sm opacity-80 mt-0.5">六位专属顾问正为您制定个性化健康方案</p>
+          </div>
+          <a href="analysis.html" class="bg-white text-primary px-4 py-2 rounded-xl text-sm font-bold hover:bg-slate-50 transition-colors whitespace-nowrap">
+            查看详情 →
+          </a>
+        </div>
+
+        <!-- 无分析结果状态 -->
+        <div id="noAnalysisState" class="p-8 text-center">
+          <span class="material-symbols-outlined text-5xl text-slate-200 mb-4 block">neurology</span>
+          <p class="text-slate-500 font-medium mb-5">尚未进行AI分析，点击下方按钮开始</p>
+          <a href="analysis.html" class="inline-flex items-center gap-2 bg-primary text-on-primary px-8 py-3.5 rounded-xl font-bold hover:brightness-105 active:scale-95 transition-all shadow-sm">
+            <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">play_circle</span>
+            开始 AI 分析
+          </a>
+        </div>
+
+        <!-- 有分析结果状态（默认隐藏） -->
+        <div id="analysisResultState" class="hidden p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- 健康顾问 -->
+          <div class="flex gap-3">
+            <div class="flex-shrink-0 w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-700">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1;">health_and_safety</span>
+            </div>
+            <div>
+              <p class="text-xs font-black text-green-700 uppercase mb-1">健康顾问 🏥</p>
+              <p class="text-sm text-slate-700 italic" id="healthBubble">"正在分析..."</p>
+            </div>
+          </div>
+          <!-- 节约顾问 -->
+          <div class="flex gap-3">
+            <div class="flex-shrink-0 w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center text-amber-700">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1;">recycling</span>
+            </div>
+            <div>
+              <p class="text-xs font-black text-amber-700 uppercase mb-1">节约顾问 ♻️</p>
+              <p class="text-sm text-slate-700 italic" id="frugalBubble">"正在分析..."</p>
+            </div>
+          </div>
+          <!-- 心理顾问 -->
+          <div class="flex gap-3">
+            <div class="flex-shrink-0 w-10 h-10 bg-violet-100 rounded-full flex items-center justify-center text-violet-700">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1;">psychology</span>
+            </div>
+            <div>
+              <p class="text-xs font-black text-violet-700 uppercase mb-1">心理顾问 🧠</p>
+              <p class="text-sm text-slate-700 italic" id="psychBubble">"正在分析..."</p>
+            </div>
+          </div>
+          <!-- 主持人 -->
+          <div class="flex gap-3">
+            <div class="flex-shrink-0 w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center text-orange-700">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1;">gavel</span>
+            </div>
+            <div>
+              <p class="text-xs font-black text-orange-700 uppercase mb-1">主持人 📋</p>
+              <p class="text-sm text-slate-700 italic" id="hostBubble">"正在生成决策矩阵..."</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分析完成提示条 -->
+        <div id="analysisCompleteBanner" class="hidden px-6 py-3 bg-secondary/10 border-t border-secondary/20 flex items-center justify-between">
+          <span class="text-sm text-secondary font-semibold flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">check_circle</span> 分析已完成
+          </span>
+          <div class="flex gap-3">
+            <a href="health_plan.html" class="text-xs text-primary font-bold hover:underline">查看方案</a>
+            <a href="shopping.html" class="text-xs text-primary font-bold hover:underline">查看冰箱</a>
+            <a href="shopping.html" class="text-xs text-primary font-bold hover:underline">查看清单</a>
+            <a id="dashboardLink" href="#" onclick="openDashboard()" class="text-xs text-secondary font-bold hover:underline flex items-center gap-1">📊 查看结果仪表盘</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 致老人家书 -->
+      <div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/10">
+        <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+          <span class="material-symbols-outlined text-violet-600" style="font-variation-settings:'FILL' 1;">mail</span> 致您的一封信
+          <span class="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full font-semibold">心理顾问</span>
+        </h3>
+        <div id="noLetterState">
+          <blockquote class="border-l-4 border-violet-200 pl-4 text-slate-600 leading-relaxed text-sm space-y-2">
+            <p><span id="letterUserName">用户</span>，您好！欢迎来到 <strong class="text-violet-700">FlavorFit 智能营养</strong>。</p>
+            <p>这里有六位专属 AI 顾问，随时守护您的饮食与健康——营养师为您搭配每日食谱，节约顾问帮您合理利用冰箱里的食材，心理顾问则时常关心您的心情与状态。</p>
+            <p>您可以点击左侧菜单中的 <strong>「AI 分析」</strong>，告诉顾问们今天的饮食或身体情况，他们就会开始为您制定专属方案。</p>
+            <p class="text-violet-500 font-medium">分析完成后，心理顾问会在这里为您写一封温暖的家书，每次都是专属于您的话语，请期待。</p>
+          </blockquote>
+        </div>
+        <div id="letterContent" class="hidden">
+          <blockquote class="border-l-4 border-violet-300 pl-4 italic text-slate-700 leading-relaxed text-sm" id="letterText"></blockquote>
+          <a href="health_plan.html#letter" class="mt-3 text-xs text-violet-600 font-bold hover:underline inline-block">阅读完整家书 →</a>
+        </div>
+      </div>
+
+      <!-- 营养趋势总览卡片已按需求删除 -->
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       冰箱智能监控 — 五大板块
+  ═══════════════════════════════════════ -->
+  <section class="mt-10">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-9 h-9 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">kitchen</span>
+      </div>
+      <div>
+        <h2 class="text-2xl font-bold">冰箱智能监控</h2>
+        <p class="text-sm text-slate-400">实时感知 · 智能预警 · 数据追踪</p>
+      </div>
+      <span class="ml-auto text-xs text-secondary font-bold flex items-center gap-1.5">
+        <span class="w-2 h-2 bg-secondary rounded-full animate-pulse inline-block"></span>在线
+      </span>
+    </div>
+
+    <!-- 第一行：分区地图 + 食材生命周期 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+      <!-- 方案1：分区可视化地图 -->
+      <div class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/10">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold flex items-center gap-2">
+            <span class="material-symbols-outlined text-sky-500">grid_view</span> 分区状态地图
+          </h3>
+          <div class="flex items-center gap-3">
+            <span id="agentFridgeMode" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-600">智能模式</span>
+            <span class="text-xs text-slate-400">点击分区查看食材</span>
+          </div>
+        </div>
+        <!-- 冰箱示意图：高度调大并允许内容撑开，避免分区卡片被裁剪 -->
+        <div class="flex gap-2" style="min-height:340px">
+          <!-- 主腔体 -->
+          <div class="flex-1 flex flex-col gap-2">
+            <!-- 冷藏室 -->
+            <div class="flex-[3] bg-sky-50 border-2 border-sky-100 hover:border-sky-300 rounded-xl p-3 cursor-pointer transition-all"
+                 onclick="toggleZoneDetail('fridge')">
+              <div class="flex justify-between items-start">
+                <span class="text-[10px] font-black text-sky-500 uppercase tracking-wider">冷藏室</span>
+                <span class="text-[10px] font-bold text-sky-300" id="zone-fridge-count"></span>
+              </div>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span class="text-2xl font-black text-sky-700" id="zone-fridge-temp">3.4°</span>
+                <span class="text-xs text-sky-400" id="zone-fridge-humidity">42%</span>
+              </div>
+              <div class="flex flex-wrap gap-1 mt-1.5" id="zone-fridge-dots"></div>
+            </div>
+            <!-- 蔬果层 + 冰温层 -->
+            <div class="flex gap-2 flex-1">
+              <div class="flex-1 bg-green-50 border-2 border-green-100 hover:border-green-300 rounded-xl p-3 cursor-pointer transition-all"
+                   onclick="toggleZoneDetail('veggie')">
+                <span class="text-[10px] font-black text-green-500 uppercase">蔬果层</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span class="text-xl font-black text-green-700" id="zone-veggie-temp">8°</span>
+                  <span class="text-[10px] text-green-400" id="zone-veggie-humidity">85%</span>
+                </div>
+                <div class="flex flex-wrap gap-1 mt-1" id="zone-veggie-dots"></div>
+              </div>
+              <div class="flex-1 bg-violet-50 border-2 border-violet-100 hover:border-violet-300 rounded-xl p-3 cursor-pointer transition-all"
+                   onclick="toggleZoneDetail('zero')">
+                <span class="text-[10px] font-black text-violet-500 uppercase">冰温层</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span class="text-xl font-black text-violet-700" id="zone-zero-temp">0°</span>
+                  <span class="text-[10px] text-violet-400" id="zone-zero-humidity">50%</span>
+                </div>
+                <div class="flex flex-wrap gap-1 mt-1" id="zone-zero-dots"></div>
+              </div>
+            </div>
+            <!-- 冷冻室 -->
+            <div class="flex-[1] bg-indigo-50 border-2 border-indigo-100 hover:border-indigo-300 rounded-xl p-3 cursor-pointer transition-all"
+                 onclick="toggleZoneDetail('freezer')">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black text-indigo-500 uppercase">冷冻室</span>
+                <span class="text-[10px] text-indigo-300" id="zone-freezer-count"></span>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-xl font-black text-indigo-700" id="zone-freezer-temp">-18°</span>
+                <span class="text-[10px] text-indigo-400" id="zone-freezer-humidity">15%</span>
+              </div>
+            </div>
+          </div>
+          <!-- 门架 -->
+          <div class="w-16 bg-amber-50 border-2 border-amber-100 hover:border-amber-300 rounded-xl p-2 cursor-pointer transition-all flex flex-col items-center"
+               onclick="toggleZoneDetail('door')">
+            <span class="text-[9px] font-black text-amber-500 uppercase text-center">门架</span>
+            <div class="text-lg font-black text-amber-700 mt-1" id="zone-door-temp">6°</div>
+            <div class="text-[9px] text-amber-400 mt-0.5" id="zone-door-humidity">30%</div>
+            <div class="flex-1 flex flex-col justify-center gap-1 w-full mt-1" id="zone-door-dots"></div>
+          </div>
+        </div>
+      </div>
+      <!-- 旧的内联分区详情容器（保留 id 防其它代码引用，但永远隐藏；新版统一改为弹窗 #zoneDetailModal） -->
+      <div id="zone-detail" class="hidden"></div>
+
+      <!-- 方案2：食材生命周期看板 -->
+      <div class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/10">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-bold flex items-center gap-2">
+            <span class="material-symbols-outlined text-rose-500">timer</span> 食材生命周期
+          </h3>
+          <div class="flex items-center gap-1.5 text-[10px] font-bold">
+            <span class="bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">已过期</span>
+            <span class="bg-amber-100 text-amber-600 px-1.5 py-0.5 rounded-full">5日内</span>
+            <span class="bg-green-100 text-green-600 px-1.5 py-0.5 rounded-full">新鲜</span>
+          </div>
+        </div>
+        <!-- 顶部操作栏：删除按钮 -->
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <button id="lc-toggle-select-btn" type="button"
+              onclick="toggleLifecycleSelectMode()"
+              class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-outline-variant/30 bg-surface-container hover:bg-surface-container-high text-on-surface-variant flex items-center gap-1 transition-colors">
+              <span class="material-symbols-outlined" style="font-size:14px;">checklist</span>
+              <span id="lc-toggle-select-label">删除食材</span>
+            </button>
+            <button id="lc-bulk-delete-btn" type="button"
+              onclick="confirmBulkDeleteSelected()"
+              class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-red-500 hover:bg-red-600 text-white items-center gap-1 transition-colors">
+              <span class="material-symbols-outlined" style="font-size:14px;">delete</span>
+              <span>删除选中 (<span id="lc-selected-count">0</span>)</span>
+            </button>
+          </div>
+          <button type="button"
+            onclick="confirmDeleteAllItems()"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-red-300 text-red-600 bg-red-50 hover:bg-red-100 flex items-center gap-1 transition-colors">
+            <span class="material-symbols-outlined" style="font-size:14px;">delete_forever</span>
+            一键删除所有食材
+          </button>
+        </div>
+        <div class="space-y-2 max-h-72 overflow-y-auto pr-1" id="lifecycle-list"></div>
+        <div id="expiry-suggestion" class="hidden mt-3 p-3 bg-rose-50 border border-rose-100 rounded-xl flex gap-2 items-start">
+          <span class="material-symbols-outlined text-rose-500 text-base flex-shrink-0" style="font-variation-settings:'FILL' 1;">auto_awesome</span>
+          <p class="text-xs text-rose-700 leading-relaxed" id="expiry-suggestion-text"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 第二行：环境历史 + 开门统计 + 能耗监控 -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <!-- 方案3：环境历史曲线 -->
+      <div class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/10">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-bold flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">show_chart</span> 环境趋势
+          </h3>
+          <div class="flex gap-0.5 bg-surface-container rounded-lg p-0.5 text-[10px] font-bold">
+            <button id="env-tab-24h" class="env-tab-btn px-2 py-1 rounded bg-white text-primary shadow-sm transition-all">24小时</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 text-[10px] font-bold mb-2">
+          <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-sky-400 inline-block"></span>温度</span>
+          <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-teal-400 inline-block" style="border-top:2px dashed #2dd4bf;height:0"></span>湿度</span>
+        </div>
+        <svg id="envChart" viewBox="0 0 260 75" class="w-full h-20" style="overflow:visible"></svg>
+        <div class="relative w-full mt-1 h-4" id="envChartLabels"></div>
+        <div id="envAnomalies" class="mt-3 space-y-1.5"></div>
+      </div>
+
+      <!-- 方案4：开门行为统计 -->
+      <div class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/10">
+        <h3 class="text-lg font-bold flex items-center gap-2 mb-3">
+          <span class="material-symbols-outlined text-amber-500">sensor_door</span> 开门行为
+        </h3>
+        <div class="flex items-end gap-4 mb-4">
+          <div>
+            <span class="text-4xl font-black" id="door-total">0</span>
+            <span class="text-sm text-slate-400 ml-1">次 / 今日</span>
+          </div>
+          <div class="text-xs text-slate-400 pb-1">
+            峰值 <span class="font-bold text-amber-500" id="door-peak-hour">--</span>
+          </div>
+        </div>
+        <div class="h-20 flex items-end gap-px" id="doorChart"></div>
+        <div class="flex justify-between mt-1 text-[10px] text-slate-300 font-bold">
+          <span>0时</span><span>6时</span><span>12时</span><span>18时</span><span>23时</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-3 pt-3 border-t border-outline-variant/10" id="door-tip"></p>
+      </div>
+
+      <!-- 方案5：能耗监控 -->
+      <div class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/10">
+        <h3 class="text-lg font-bold flex items-center gap-2 mb-4">
+          <span class="material-symbols-outlined text-secondary">bolt</span> 能耗监控
+        </h3>
+        <div class="flex items-end justify-between mb-3">
+          <div>
+            <span class="text-4xl font-black" id="energy-today">0.85</span>
+            <span class="text-sm text-slate-400 ml-1">kWh 今日</span>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-1 rounded-full" id="energy-badge"></span>
+        </div>
+        <div class="space-y-2 mb-4">
+          <div>
+            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+              <span>今日用量</span><span id="energy-today-val">--</span>
+            </div>
+            <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-700" id="energy-today-bar" style="width:0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+              <span>节能标准</span><span>0.80 kWh</span>
+            </div>
+            <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-secondary/30 rounded-full" style="width:67%"></div>
+            </div>
+          </div>
+        </div>
+        <p class="text-[10px] font-black text-slate-400 uppercase mb-2">本周趋势</p>
+        <div class="h-12 flex items-end gap-1" id="energyWeekChart"></div>
+        <div class="flex justify-between mt-1" id="energyWeekLabels"></div>
+        <p class="text-xs text-slate-400 mt-3 pt-3 border-t border-outline-variant/10" id="energy-tip"></p>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<!-- 移动底部导航 -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-xl border-t border-slate-100 flex justify-around items-center h-16 px-4 z-50">
+  <a class="flex flex-col items-center text-primary" href="agent-home.html">
+    <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">home</span>
+    <span class="text-[10px] mt-0.5 font-bold">主页</span>
+  </a>
+  <a class="flex flex-col items-center text-slate-400" href="flavorfit.html">
+    <span class="material-symbols-outlined">restaurant_menu</span>
+    <span class="text-[10px] mt-0.5 font-bold">食谱</span>
+  </a>
+  <a class="flex flex-col items-center text-slate-400" href="analysis.html">
+    <span class="material-symbols-outlined">smart_toy</span>
+    <span class="text-[10px] mt-0.5 font-bold">AI分析</span>
+  </a>
+  <a class="flex flex-col items-center text-slate-400" href="shopping.html">
+    <span class="material-symbols-outlined">shopping_cart</span>
+    <span class="text-[10px] mt-0.5 font-bold">清单</span>
+  </a>
+  <a class="flex flex-col items-center text-slate-400" href="health_plan.html">
+    <span class="material-symbols-outlined">monitoring</span>
+    <span class="text-[10px] mt-0.5 font-bold">健康</span>
+  </a>
+</nav>
+
+<!-- 必须先加载 FFStore，下面的内联脚本依赖 window.FFStore 做缓存渲染和跨页同步 -->
+<script src="../static/js/global-state.js"></script>
+
+<script>
+const API_BASE = '';
+
+/* 提前发起 fridge_items 请求：在脚本一开始就发出网络请求，
+   让分区状态地图 / 食材生命周期能尽快拿到数据，
+   避免页面进入后等待几百毫秒才显示已过期 / 即将过期食材 */
+const _initialFridgeItemsPromise = (function () {
+  try {
+    return fetch(`${API_BASE}/api/vision/items`).then(r => r.ok ? r.json() : null).catch(() => null);
+  } catch (e) {
+    return Promise.resolve(null);
+  }
+})();
+
+/* 立刻从 localStorage（FFStore 的存储底层）读出上次缓存的食材库存，
+   在 DOM 准备好后立即把"分区状态地图"和"食材生命周期"渲染出来，
+   避免任何感知延迟。后面的网络请求只是用最新数据覆盖这一帧。*/
+function _immediateRenderFromCache() {
+  try {
+    const raw = localStorage.getItem('ff_global_state');
+    if (!raw) return [];
+    const state = JSON.parse(raw);
+    return Array.isArray(state.fridgeInventory) ? state.fridgeInventory : [];
+  } catch (e) { return []; }
+}
+const _CACHED_INVENTORY = _immediateRenderFromCache();
+
+/* ── 天气 API 配置（填入您的服务商信息）──
+   默认兼容 OpenWeatherMap /data/2.5/weather 格式。
+   若使用其他服务商，修改 WEATHER_API_BASE 并重写 parseWeatherResponse()。  */
+const WEATHER_API_KEY  = 'SR0Jm0VdA6xiS66YA';
+const WEATHER_API_BASE = 'https://api.openweathermap.org/data/2.5';
+
+/* ─── 补货提醒：来自 shopping_todo（今日计划与冰箱差集自动生成） ─── */
+async function loadRestockText() {
+  const list = document.getElementById('todoList');
+  const badge = document.getElementById('todoBadge');
+  if (!list) return;
+  try {
+    const uid = parseInt(localStorage.getItem('food_ai_user_db_id') || '0', 10) || 0;
+    const r = await fetch(`${API_BASE}/api/shopping_todo/today?user_id=${uid}`);
+    if (!r.ok) throw new Error('http ' + r.status);
+    const d = await r.json();
+    const todos = d.todos || [];
+    const open = todos.filter(t => !t.done).length;
+    if (badge) badge.textContent = todos.length === 0 ? '无待办' : `${open}/${todos.length} 待办`;
+
+    if (todos.length === 0) {
+      list.innerHTML = `
+        <li class="text-center text-sm text-slate-400 py-6">
+          目前没有补货待办。<br>
+          <span class="text-xs">在「今日计划」中添加食物后，所需食材会自动出现在这里。</span>
+        </li>`;
+      return;
+    }
+    list.innerHTML = todos.map(t => `
+      <li class="flex items-center justify-between p-3 bg-white rounded-lg group ${t.done ? 'opacity-60' : ''}">
+        <button onclick="toggleTodo(${t.id})" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+          <span class="material-symbols-outlined text-${t.done ? 'green-600' : 'slate-300'} flex-shrink-0"
+                style="${t.done ? "font-variation-settings:'FILL' 1;" : ''}">
+            ${t.done ? 'check_box' : 'check_box_outline_blank'}
+          </span>
+          <span class="text-sm font-medium truncate ${t.done ? 'line-through' : ''}">${_escape(t.ingredient)}</span>
+          ${t.from_food ? `<span class="text-[10px] text-slate-400 truncate">来自 ${_escape(t.from_food)}</span>` : ''}
+        </button>
+        <button onclick="deleteTodo(${t.id}, '${_escape(t.ingredient)}')"
+                class="ml-2 p-1 rounded-full hover:bg-rose-50 text-slate-300 hover:text-rose-500 transition-colors flex-shrink-0">
+          <span class="material-symbols-outlined text-base">delete</span>
+        </button>
+      </li>
+    `).join('');
+  } catch (e) {
+    list.innerHTML = '<li class="text-center text-sm text-slate-400 py-4">无法加载待办，请检查后端服务</li>';
+  }
+}
+
+async function toggleTodo(id) {
+  try {
+    await fetch(`${API_BASE}/api/shopping_todo/${id}/toggle`, { method: 'PATCH' });
+    loadRestockText();
+  } catch (e) {}
+}
+window.toggleTodo = toggleTodo;
+
+async function deleteTodo(id, name) {
+  if (!window.confirm(`从补货提醒中移除「${name}」？`)) return;
+  try {
+    await fetch(`${API_BASE}/api/shopping_todo/${id}`, { method: 'DELETE' });
+    loadRestockText();
+  } catch (e) {}
+}
+window.deleteTodo = deleteTodo;
+
+// 问候语 + 致信欢迎语：用当前登录用户名替代之前硬编码的"王爷爷"
+(function() {
+  const h = new Date().getHours();
+  const greet = h < 12 ? '早上好' : h < 18 ? '下午好' : '晚上好';
+  // 读出当前登录用户名（未登录时显示"用户"）
+  function _getUserName() {
+    try {
+      const raw = sessionStorage.getItem('food_ai_session_user') || localStorage.getItem('food_ai_user_info');
+      if (raw) {
+        const u = JSON.parse(raw);
+        if (u && u.name) return u.name;
+      }
+    } catch (e) {}
+    return '用户';
+  }
+  function _applyUserName(n) {
+    const greetEl = document.getElementById('greetingText');
+    if (greetEl) greetEl.textContent = `${greet}，${n}。`;
+    // "致您的一封信" 模块的称呼也同步替换
+    const letterNameEl = document.getElementById('letterUserName');
+    if (letterNameEl) letterNameEl.textContent = n;
+  }
+  _applyUserName(_getUserName());
+
+  const days = ['周日','周一','周二','周三','周四','周五','周六'];
+  const d = new Date();
+  const dateEl = document.getElementById('greetingDate');
+  if (dateEl) dateEl.textContent =
+    `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${days[d.getDay()]} · 今日健康日程已就绪`;
+
+  // 跨标签页登录态变化时实时更新问候语 + 致信欢迎语
+  window.addEventListener('storage', (e) => {
+    if (e.key !== 'food_ai_user_info' && e.key !== 'food_ai_session_user') return;
+    _applyUserName(_getUserName());
+  });
+})();
+
+/* ══════════════════════════════════════
+   健康指标数据接口（供外部模块调用）
+   调用示例：
+   window.updateHealthData({
+     hydration:   { current: 1.8, target: 2.5 },
+     calories:    { current: 1200, target: 2100, breakfast: 400, lunch: 580, dinner: 220 },
+     healthScore: { value: 85, note: '状态良好' }
+   });
+══════════════════════════════════════ */
+function updateHealthData(data) {
+  if (data.hydration) {
+    const { current, target = 2.5 } = data.hydration;
+    const pct = Math.min(current / target, 1);
+    document.getElementById('hydrationVal').textContent    = current.toFixed(1);
+    document.getElementById('hydrationPct').textContent    = Math.round(pct * 100) + '%';
+    document.getElementById('hydrationTarget').textContent = `目标 ${target}L`;
+    document.getElementById('hydrationRing').style.strokeDashoffset = (138 * (1 - pct)).toFixed(1);
+    // 颜色：充足绿，偏低橙，严重缺水红
+    document.getElementById('hydrationRing').style.stroke =
+      pct >= 0.8 ? '#006d40' : pct >= 0.5 ? '#d97706' : '#e11d48';
+  }
+  if (data.calories) {
+    const { current, target = 2100, breakfast = 0, lunch = 0, dinner = 0 } = data.calories;
+    if (current !== undefined) document.getElementById('caloriesVal').textContent = current;
+    document.getElementById('caloriesGoal').textContent = `/ ${target} 千卡`;
+    setTimeout(() => {
+      document.getElementById('calBreakfastBar').style.width = `${(breakfast / target * 100).toFixed(1)}%`;
+      document.getElementById('calLunchBar').style.width     = `${(lunch    / target * 100).toFixed(1)}%`;
+      document.getElementById('calDinnerBar').style.width    = `${(dinner   / target * 100).toFixed(1)}%`;
+    }, 100);
+  }
+  if (data.healthScore) {
+    const { value, note = '' } = data.healthScore;
+    document.getElementById('healthScore').textContent      = value;
+    document.getElementById('healthScoreRingVal').textContent = value;
+    document.getElementById('healthScoreNote').textContent  = note;
+    const ring  = document.getElementById('healthScoreRing');
+    const color = value >= 80 ? '#006d40' : value >= 60 ? '#d97706' : '#e11d48';
+    setTimeout(() => {
+      ring.style.strokeDashoffset = (138 * (1 - value / 100)).toFixed(1);
+      ring.style.stroke = color;
+      document.getElementById('healthScoreRingVal').style.color = color;
+    }, 100);
+  }
+}
+window.updateHealthData = updateHealthData;
+
+/* ══════════════════════════════════════
+   今日水分/热量/健康评分 —— 从后端 daily_nutrition 拉取
+   后端按 (user_id, date) 累计；零点后自动归零（新一天没行就返回 0）
+   健康评分由后端基于当日累计重新计算（不会累加）
+══════════════════════════════════════ */
+async function updateMetricsFromFoodAnalysis(target = 2100) {
+  const uid = parseInt(localStorage.getItem('food_ai_user_db_id') || '0', 10) || 0;
+  let resp = null;
+  try {
+    const r = await fetch(`${API_BASE}/api/daily_nutrition/today?user_id=${uid}`);
+    if (r.ok) resp = await r.json();
+  } catch (e) {}
+
+  if (!resp || !resp.ok || !resp.totals || resp.food_count === 0) {
+    // 待分析占位
+    document.getElementById('hydrationVal').textContent     = '--';
+    document.getElementById('hydrationPct').textContent     = '--';
+    document.getElementById('hydrationTarget').textContent  = '请先分析食物';
+    document.getElementById('caloriesVal').textContent      = '--';
+    document.getElementById('caloriesGoal').textContent     = `/ ${target} 千卡（待分析）`;
+    document.getElementById('healthScore').textContent      = '--';
+    document.getElementById('healthScoreRingVal').textContent = '--';
+    document.getElementById('healthScoreNote').textContent  = '请上传食物图片分析';
+    return;
+  }
+
+  const t = resp.totals;
+  const score = resp.health_score?.value || 0;
+  const note  = resp.health_score?.note  || '';
+
+  updateHealthData({
+    hydration: { current: t.hydration_l || 0, target: 2.5 },
+    calories:  {
+      current:   Math.round(t.kcal || 0),
+      target:    target,
+      breakfast: Math.round((t.kcal || 0) * 0.25),
+      lunch:     Math.round((t.kcal || 0) * 0.40),
+      dinner:    Math.round((t.kcal || 0) * 0.35),
+    },
+    healthScore: { value: score, note: note },
+  });
+}
+window.updateMetricsFromFoodAnalysis = updateMetricsFromFoodAnalysis;
+
+// 标签页重新可见时刷新一次（其他页面完成分析/加计划后能拿到最新数据）
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    updateMetricsFromFoodAnalysis();
+    refreshFoodLogCount();
+    if (typeof loadDailyPlan === 'function')   loadDailyPlan();
+    if (typeof loadRestockText === 'function') loadRestockText();
+  }
+});
+
+/* ══════════════════════════════════════
+   今日摄入食物 —— 列表 + 弹窗 + 删除
+══════════════════════════════════════ */
+let _foodLogs = [];
+
+function _userId() {
+  return parseInt(localStorage.getItem('food_ai_user_db_id') || '0', 10) || 0;
+}
+function _escape(t) {
+  return String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function refreshFoodLogCount() {
+  try {
+    const r = await fetch(`${API_BASE}/api/daily_food_log/today?user_id=${_userId()}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    _foodLogs = d.logs || [];
+    const el = document.getElementById('foodCountVal');
+    if (el) el.textContent = _foodLogs.length;
+  } catch (e) {}
+}
+
+async function openFoodLogModal() {
+  await refreshFoodLogCount();
+  document.getElementById('foodLogOverlay').classList.remove('hidden');
+  document.getElementById('foodLogOverlay').classList.add('flex');
+  document.body.style.overflow = 'hidden';
+  renderFoodLogList();
+}
+window.openFoodLogModal = openFoodLogModal;
+
+function closeFoodLogModal() {
+  document.getElementById('foodLogOverlay').classList.add('hidden');
+  document.getElementById('foodLogOverlay').classList.remove('flex');
+  document.body.style.overflow = '';
+}
+window.closeFoodLogModal = closeFoodLogModal;
+
+document.getElementById('foodLogOverlay')?.addEventListener('click', e => {
+  if (e.target.id === 'foodLogOverlay') closeFoodLogModal();
+});
+
+function renderFoodLogList() {
+  const list = document.getElementById('foodLogList');
+  const totalKcal = _foodLogs.reduce((s, l) => s + (l.kcal || 0), 0);
+  document.getElementById('foodLogTotalCount').textContent = _foodLogs.length;
+  document.getElementById('foodLogTotalKcal').textContent  = Math.round(totalKcal);
+  document.getElementById('foodLogSelectedCount').textContent = 0;
+  document.getElementById('foodLogSelectAll').checked = false;
+
+  if (_foodLogs.length === 0) {
+    list.innerHTML = `
+      <div class="text-center py-12">
+        <span class="material-symbols-outlined text-5xl text-slate-200 block mb-3">no_meals</span>
+        <p class="text-sm text-slate-400">今日还没有上传任何食物</p>
+        <p class="text-xs text-slate-300 mt-1">前往「食物分析」上传食物图片后将自动显示在此处</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = _foodLogs.map(l => {
+    const n = l.nutrition || {};
+    const time = (l.created_at || '').split('T')[1]?.substring(0, 5) || '';
+    return `
+      <div class="bg-surface-container-low rounded-xl p-4 border border-outline-variant/10 flex gap-3 hover:border-primary/30 transition-colors" data-log-id="${l.id}">
+        <input type="checkbox" class="food-log-check w-4 h-4 mt-1 accent-primary cursor-pointer flex-shrink-0" data-id="${l.id}" onchange="updateFoodLogSelectedCount()"/>
+        <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+          <span class="material-symbols-outlined text-primary">restaurant</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm text-on-surface truncate">${_escape(l.food_name)}</h4>
+              <p class="text-[10px] text-slate-400">${time ? '上传时间 ' + time : ''}</p>
+            </div>
+            <button onclick="deleteFoodLogOne(${l.id}, '${_escape(l.food_name)}')"
+                    class="flex-shrink-0 w-7 h-7 rounded-full hover:bg-rose-50 text-rose-500 flex items-center justify-center transition-colors"
+                    title="删除">
+              <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div class="bg-white rounded px-2 py-1.5">
+              <div class="text-slate-400">热量</div>
+              <div class="font-bold text-on-surface">${(l.kcal || 0).toFixed(1)} <span class="font-normal text-slate-400">kcal</span></div>
+            </div>
+            <div class="bg-white rounded px-2 py-1.5">
+              <div class="text-slate-400">蛋白质</div>
+              <div class="font-bold text-sky-600">${(l.protein_g || 0).toFixed(1)} <span class="font-normal text-slate-400">g</span></div>
+            </div>
+            <div class="bg-white rounded px-2 py-1.5">
+              <div class="text-slate-400">碳水</div>
+              <div class="font-bold text-emerald-600">${(l.carb_g || 0).toFixed(1)} <span class="font-normal text-slate-400">g</span></div>
+            </div>
+            <div class="bg-white rounded px-2 py-1.5">
+              <div class="text-slate-400">脂肪</div>
+              <div class="font-bold text-amber-600">${(l.fat_g || 0).toFixed(1)} <span class="font-normal text-slate-400">g</span></div>
+            </div>
+            <div class="bg-white rounded px-2 py-1.5">
+              <div class="text-slate-400">膳食纤维</div>
+              <div class="font-bold text-lime-600">${(l.fiber_g || 0).toFixed(1)} <span class="font-normal text-slate-400">g</span></div>
+            </div>
+            <div class="bg-white rounded px-2 py-1.5">
+              <div class="text-slate-400">钠</div>
+              <div class="font-bold text-violet-600">${(l.sodium_mg || 0).toFixed(0)} <span class="font-normal text-slate-400">mg</span></div>
+            </div>
+            <div class="bg-white rounded px-2 py-1.5">
+              <div class="text-slate-400">钙</div>
+              <div class="font-bold text-rose-500">${(l.calcium_mg || 0).toFixed(0)} <span class="font-normal text-slate-400">mg</span></div>
+            </div>
+            <div class="bg-white rounded px-2 py-1.5">
+              <div class="text-slate-400">水分</div>
+              <div class="font-bold text-cyan-600">${(l.water_g || 0).toFixed(0)} <span class="font-normal text-slate-400">g</span></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleFoodLogSelectAll(checked) {
+  document.querySelectorAll('.food-log-check').forEach(cb => cb.checked = checked);
+  updateFoodLogSelectedCount();
+}
+window.toggleFoodLogSelectAll = toggleFoodLogSelectAll;
+
+function updateFoodLogSelectedCount() {
+  const n = document.querySelectorAll('.food-log-check:checked').length;
+  document.getElementById('foodLogSelectedCount').textContent = n;
+  const total = document.querySelectorAll('.food-log-check').length;
+  document.getElementById('foodLogSelectAll').checked = total > 0 && n === total;
+}
+window.updateFoodLogSelectedCount = updateFoodLogSelectedCount;
+
+async function _deleteFoodLogIds(ids, label) {
+  if (!ids.length) return;
+  const ok = window.confirm(`确认删除${label}（共 ${ids.length} 项）？此操作不可恢复。`);
+  if (!ok) return;
+  try {
+    await fetch(`${API_BASE}/api/daily_food_log/delete_batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+  } catch (e) {
+    alert('删除失败：' + (e.message || e));
+    return;
+  }
+  await refreshFoodLogCount();
+  renderFoodLogList();
+  updateMetricsFromFoodAnalysis();
+}
+
+async function deleteFoodLogOne(id, name) {
+  await _deleteFoodLogIds([id], `「${name}」`);
+}
+window.deleteFoodLogOne = deleteFoodLogOne;
+
+async function deleteFoodLogSelected() {
+  const ids = Array.from(document.querySelectorAll('.food-log-check:checked'))
+    .map(cb => parseInt(cb.dataset.id, 10))
+    .filter(Boolean);
+  if (ids.length === 0) {
+    alert('请先勾选要删除的食物');
+    return;
+  }
+  await _deleteFoodLogIds(ids, '所选食物');
+}
+window.deleteFoodLogSelected = deleteFoodLogSelected;
+
+async function deleteFoodLogAll() {
+  if (_foodLogs.length === 0) {
+    alert('今日没有可清空的食物');
+    return;
+  }
+  const ok = window.confirm(`确认清空今日全部 ${_foodLogs.length} 项食物记录？此操作不可恢复。`);
+  if (!ok) return;
+  try {
+    await fetch(`${API_BASE}/api/daily_food_log/today/all?user_id=${_userId()}`, { method: 'DELETE' });
+  } catch (e) {
+    alert('清空失败：' + (e.message || e));
+    return;
+  }
+  await refreshFoodLogCount();
+  renderFoodLogList();
+  updateMetricsFromFoodAnalysis();
+}
+window.deleteFoodLogAll = deleteFoodLogAll;
+
+// 页面加载完成后拉取一次食物数量
+refreshFoodLogCount();
+
+// 监听 nav.js 用户登录事件 / storage 变化 → 重新加载所有用户相关数据
+function _reloadUserScopedData() {
+  refreshFoodLogCount();
+  if (typeof updateMetricsFromFoodAnalysis === 'function') updateMetricsFromFoodAnalysis();
+  if (typeof loadDailyPlan          === 'function') loadDailyPlan();
+  if (typeof loadRestockText        === 'function') loadRestockText();
+}
+window.addEventListener('userInfoSaved', _reloadUserScopedData);
+window.addEventListener('storage', e => {
+  if (e.key === 'food_ai_user_db_id' || e.key === 'food_ai_user_info') _reloadUserScopedData();
+});
+// nav.js 异步自动登录可能晚于本脚本，这里再延迟兜底刷新一次
+setTimeout(_reloadUserScopedData, 800);
+
+/* ══════════════════════════════════════
+   今日计划 —— 列表 / 添加 / 删除
+══════════════════════════════════════ */
+let _dailyPlans = [];
+
+async function loadDailyPlan() {
+  try {
+    const r = await fetch(`${API_BASE}/api/daily_plan/today?user_id=${_userId()}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    _dailyPlans = d.plans || [];
+    renderDailyPlanList();
+  } catch (e) {}
+}
+
+function renderDailyPlanList() {
+  const list = document.getElementById('planList');
+  document.getElementById('planCountVal').textContent = _dailyPlans.length;
+  if (_dailyPlans.length === 0) {
+    list.innerHTML = `<p class="text-center text-sm text-slate-400 py-6">
+      今日还没有计划，可以从「社区食谱」加入或在上方手动输入想吃的食物。
+    </p>`;
+    return;
+  }
+  list.innerHTML = _dailyPlans.map(p => {
+    const sourceTag = p.source === 'community'
+      ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-600">社区</span>'
+      : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-600">手动</span>';
+    const kcal = p.kcal ? `${Math.round(p.kcal)} kcal` : '热量未知';
+    return `
+      <div class="bg-surface-container-low rounded-xl p-3 flex items-center gap-3 hover:border-primary/30 border border-transparent transition-colors">
+        <div class="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+          <span class="material-symbols-outlined text-primary">restaurant_menu</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm text-on-surface truncate">${_escape(p.food_name)}</span>
+            ${sourceTag}
+          </div>
+          <p class="text-[11px] text-slate-400">${kcal}</p>
+        </div>
+        <button onclick="deletePlanOne(${p.id}, '${_escape(p.food_name)}')"
+                class="w-7 h-7 rounded-full hover:bg-rose-50 text-rose-500 flex items-center justify-center transition-colors flex-shrink-0"
+                title="移除">
+          <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+        </button>
+      </div>`;
+  }).join('');
+}
+
+async function addPlanManual() {
+  const input = document.getElementById('planInput');
+  const name = (input.value || '').trim();
+  if (!name) {
+    input.focus();
+    return;
+  }
+  const btn = document.getElementById('planAddBtn');
+  const btnTxt = document.getElementById('planAddBtnTxt');
+  btn.disabled = true;
+  btnTxt.textContent = '获取营养中…';
+  try {
+    const r = await fetch(`${API_BASE}/api/daily_plan/add`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: _userId(),
+        food_name: name,
+        source: 'manual',
+        auto_analyze: true
+      })
+    });
+    if (r.ok) {
+      input.value = '';
+      await loadDailyPlan();
+    } else {
+      alert('添加失败，请重试');
+    }
+  } catch (e) {
+    alert('添加失败：' + (e.message || e));
+  } finally {
+    btn.disabled = false;
+    btnTxt.textContent = '添加';
+  }
+}
+window.addPlanManual = addPlanManual;
+
+async function deletePlanOne(id, name) {
+  if (!window.confirm(`从今日计划中移除「${name}」？`)) return;
+  try {
+    await fetch(`${API_BASE}/api/daily_plan/${id}`, { method: 'DELETE' });
+    // 后端会级联删除该计划衍生的补货待办，前端同步刷新两个面板
+    await loadDailyPlan();
+    if (typeof loadRestockText === 'function') await loadRestockText();
+  } catch (e) {}
+}
+window.deletePlanOne = deletePlanOne;
+
+loadDailyPlan();
+
+/* ══════════════════════════════════════
+   天气 API
+══════════════════════════════════════ */
+const WEATHER_ICON_MAP = {
+  thunder: 'thunderstorm', rain: 'rainy', snow: 'weather_snowy',
+  fog: 'foggy', clear: 'wb_sunny', cloudy1: 'partly_cloudy_day', cloudy: 'cloud',
+};
+
+function _weatherIconFromCode(id) {
+  if (id >= 200 && id < 300) return WEATHER_ICON_MAP.thunder;
+  if (id >= 300 && id < 600) return WEATHER_ICON_MAP.rain;
+  if (id >= 600 && id < 700) return WEATHER_ICON_MAP.snow;
+  if (id >= 700 && id < 800) return WEATHER_ICON_MAP.fog;
+  if (id === 800)             return WEATHER_ICON_MAP.clear;
+  if (id === 801)             return WEATHER_ICON_MAP.cloudy1;
+  return WEATHER_ICON_MAP.cloudy;
+}
+function _weatherColor(id, temp) {
+  if (id >= 200 && id < 300) return '#6366f1';
+  if (id >= 300 && id < 600) return '#3b82f6';
+  if (id >= 600 && id < 700) return '#93c5fd';
+  if (id >= 700 && id < 800) return '#94a3b8';
+  if (id === 800) return temp > 32 ? '#f59e0b' : '#006D40';
+  return '#64748b';
+}
+function _weatherSuggestion(id, temp) {
+  if (id >= 200 && id < 300) return '有雷雨，请留在室内';
+  if (id >= 300 && id < 600) return '今日有雨，建议带伞出门';
+  if (id >= 600 && id < 700) return '路面湿滑，注意出行安全';
+  if (id >= 700 && id < 800) return '能见度低，减少户外活动';
+  if (temp > 35) return '高温预警，避免正午外出';
+  if (temp > 28) return '天气炎热，注意防暑补水';
+  if (temp < 5)  return '天气寒冷，外出注意保暖';
+  if (temp < 15) return '天气凉爽，可适当添衣';
+  return '天气宜人，适合外出散步';
+}
+
+// 若您的服务商返回格式不同，在此函数中做转换，输出统一格式
+function parseWeatherResponse(raw) {
+  return {
+    temp:        Math.round(raw.main.temp),
+    feelsLike:   Math.round(raw.main.feels_like),
+    humidity:    raw.main.humidity,
+    desc:        raw.weather[0].description,
+    city:        raw.name,
+    conditionId: raw.weather[0].id,
+  };
+}
+
+function renderWeatherData(w) {
+  const icon  = document.getElementById('weatherIcon');
+  icon.textContent = _weatherIconFromCode(w.conditionId);
+  icon.style.color = _weatherColor(w.conditionId, w.temp);
+  document.getElementById('weatherTemp').textContent        = `${w.temp}°`;
+  document.getElementById('weatherDesc').textContent        = w.desc;
+  document.getElementById('weatherCity').textContent        = w.city;
+  document.getElementById('weatherHumidity').textContent    = `${w.humidity}%`;
+  document.getElementById('weatherFeels').textContent       = `${w.feelsLike}°`;
+  document.getElementById('weatherSuggestion').textContent  = _weatherSuggestion(w.conditionId, w.temp);
+}
+// 外部也可直接调用此接口注入天气数据
+window.renderWeatherData = renderWeatherData;
+
+/* 把 wttr.in / WWO 天气代码大致映射到 OpenWeatherMap conditionId，复用现有 icon/color 逻辑 */
+function _wttrCodeToOwm(code) {
+  code = parseInt(code, 10) || 113;
+  if ([200, 386, 389, 392, 395].includes(code)) return 211; // 雷雨
+  if ([176,179,182,185,263,266,281,284,293,296,299,302,305,308,311,314,353,356,359,362,365,368,374,377].includes(code)) return 500; // 雨
+  if ([227,230,323,326,329,332,335,338,371].includes(code)) return 600; // 雪
+  if ([143, 248, 260].includes(code)) return 741; // 雾
+  if (code === 113) return 800; // 晴
+  if (code === 116) return 801; // 少云
+  return 803; // 多云/阴
+}
+
+/* 用 wttr.in 拉天气：IP 定位，无需浏览器定位权限，无需 API Key，开箱即用 */
+async function loadWeather() {
+  const setLoading = () => {
+    const c = document.getElementById('weatherCity');
+    const s = document.getElementById('weatherSuggestion');
+    if (c) c.textContent = '正在加载…';
+    if (s) s.textContent = '正在获取本地天气';
+  };
+  setLoading();
+  try {
+    const r = await fetch('https://wttr.in/?format=j1&lang=zh-cn', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const cur  = (j.current_condition && j.current_condition[0]) || {};
+    const area = (j.nearest_area && j.nearest_area[0]) || {};
+    const descCN = (cur['lang_zh-cn'] && cur['lang_zh-cn'][0] && cur['lang_zh-cn'][0].value)
+                || (cur['lang_zh']    && cur['lang_zh'][0]    && cur['lang_zh'][0].value)
+                || (cur.weatherDesc   && cur.weatherDesc[0]   && cur.weatherDesc[0].value)
+                || '—';
+    const cityName = (area.areaName && area.areaName[0] && area.areaName[0].value) || '本地';
+    renderWeatherData({
+      temp:        parseInt(cur.temp_C    || '0', 10),
+      feelsLike:   parseInt(cur.FeelsLikeC || '0', 10),
+      humidity:    parseInt(cur.humidity   || '0', 10),
+      desc:        descCN,
+      city:        cityName,
+      conditionId: _wttrCodeToOwm(cur.weatherCode),
+    });
+  } catch (e) {
+    console.warn('[Weather] wttr.in 失败，回退兜底数据', e && e.message);
+    // 回退：填充一组合理静态值，至少让面板不空着
+    renderWeatherData({
+      temp: 22, feelsLike: 21, humidity: 55, desc: '多云', city: '本地', conditionId: 802
+    });
+  }
+}
+
+// 加载仪表板数据
+async function loadDashboard() {
+  // 补货提醒纯文字（与冰箱状态页"库存不足提醒"一致）
+  loadRestockText();
+  try {
+    // 加载食谱
+    const recipeRes = await fetch(`${API_BASE}/api/recipe`);
+    if (recipeRes.ok) {
+      const data = await recipeRes.json();
+      if (data && data.content) {
+        const firstLine = data.content.split('\n').find(l => l.trim()) || '';
+        document.getElementById('dinnerItem').textContent = firstLine.replace(/^#+\s*/, '').substring(0, 20) || '清蒸鱼 & 时蔬';
+      }
+    }
+  } catch(e) {}
+
+  try {
+    // 加载家书
+    const letterRes = await fetch(`${API_BASE}/api/letter`);
+    if (letterRes.ok) {
+      const data = await letterRes.json();
+      if (data && data.content) {
+        const snippet = data.content.substring(0, 120) + (data.content.length > 120 ? '……' : '');
+        const el = document.getElementById('letterText');
+        if (typeof marked !== 'undefined') {
+          marked.setOptions({ breaks: true, gfm: true });
+          el.innerHTML = marked.parse(snippet);
+        } else {
+          el.textContent = snippet;
+        }
+        document.getElementById('noLetterState').classList.add('hidden');
+        document.getElementById('letterContent').classList.remove('hidden');
+      }
+    }
+  } catch(e) {}
+
+  try {
+    // 加载健康摘要（提取热量目标 + 上次食物分析数据 → 计算今日指标）
+    const healthRes = await fetch(`${API_BASE}/api/health-summary`);
+    let target = 2100;
+    if (healthRes.ok) {
+      const data = await healthRes.json();
+      if (data && data.content) {
+        const calMatch = data.content.match(/(\d{3,4})\s*(千卡|kcal|卡)/i);
+        if (calMatch) target = parseInt(calMatch[1]);
+      }
+    }
+    updateMetricsFromFoodAnalysis(target);
+  } catch(e) {
+    updateMetricsFromFoodAnalysis(2100);
+  }
+
+  try {
+    // 加载辩论摘要 —— 显示智能体面板
+    let debateEntries = null;
+    // 1. 优先从实时 orchestrator 获取
+    const debateRes = await fetch(`${API_BASE}/api/debate`);
+    if (debateRes.ok) {
+      const data = await debateRes.json();
+      if (data && data.entries && data.entries.length > 0) {
+        debateEntries = data.entries;
+      }
+    }
+    // 2. 回退：从 DB 最新分析记录获取
+    if (!debateEntries) {
+      const token = localStorage.getItem('auth_token') || '';
+      const latestRes = await fetch(`${API_BASE}/api/analysis/latest`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      });
+      if (latestRes.ok) {
+        const latestData = await latestRes.json();
+        if (latestData.ok && latestData.data && latestData.data.debate && latestData.data.debate.length > 0) {
+          debateEntries = latestData.data.debate;
+        }
+      }
+    }
+    if (debateEntries) {
+      await showAnalysisPanel(debateEntries);
+    }
+  } catch(e) {}
+
+  // 补货提醒已改为后端 stock_alert 文本端点（loadRestockText 已在最前调用）
+}
+
+function _stripMd(text) {
+  // 去除 markdown 语法标记，只保留纯文本用于摘要预览
+  return text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1')
+    .replace(/^#+\s*/gm, '').replace(/^[-*]\s+/gm, '').replace(/\n+/g, ' ').trim();
+}
+
+async function showAnalysisPanel(entries) {
+  document.getElementById('noAnalysisState').classList.add('hidden');
+  document.getElementById('analysisResultState').classList.remove('hidden');
+  document.getElementById('analysisCompleteBanner').classList.remove('hidden');
+
+  const byAgent = {};
+  entries.forEach(e => { if (!byAgent[e.agent]) byAgent[e.agent] = e.content; });
+
+  if (byAgent.health) document.getElementById('healthBubble').textContent = `"${_stripMd(byAgent.health).substring(0, 60)}..."`;
+  if (byAgent.frugal) document.getElementById('frugalBubble').textContent = `"${_stripMd(byAgent.frugal).substring(0, 60)}..."`;
+  if (byAgent.psychology) document.getElementById('psychBubble').textContent = `"${_stripMd(byAgent.psychology).substring(0, 60)}..."`;
+  if (byAgent.host) document.getElementById('hostBubble').textContent = `"${_stripMd(byAgent.host).substring(0, 60)}..."`;
+
+  // 如果 debate 数据中缺少某些 agent，尝试从专属 API 补充
+  try {
+    if (!byAgent.psychology) {
+      const res = await fetch(`${API_BASE}/api/letter`);
+      if (res.ok) { const d = await res.json(); if (d && d.content) document.getElementById('psychBubble').textContent = `"${_stripMd(d.content).substring(0, 60)}..."`; }
+    }
+    if (!byAgent.host) {
+      const res = await fetch(`${API_BASE}/api/matrix`);
+      if (res.ok) { const d = await res.json(); if (d && d.content) document.getElementById('hostBubble').textContent = `"${_stripMd(d.content).substring(0, 60)}..."`; }
+    }
+  } catch(e) {}
+}
+
+/* ── 结果仪表盘入口 ── */
+function openDashboard() {
+  // 尝试获取最新分析 ID
+  const token = localStorage.getItem('auth_token') || '';
+  fetch(`${API_BASE}/api/analysis/latest`, {
+    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok && d.data && d.data.id) {
+      window.open(`dashboard.html?id=${d.data.id}`, '_blank');
+    } else {
+      alert('暂无分析记录，请先运行一次 AI 分析');
+    }
+  })
+  .catch(() => alert('获取分析记录失败'));
+}
+
+/* 营养趋势总览相关代码已按需求删除 */
+
+/* ══════════════════════════════════════
+   冰箱实时温度/湿度模拟器
+   在合理范围内不定期波动，模拟真实传感器读数
+══════════════════════════════════════ */
+(function startFridgeLiveSimulator() {
+  // 冷藏室合理范围：温度 2.5°C ~ 5.0°C，湿度 35% ~ 50%
+  const TEMP_MIN = 2.5, TEMP_MAX = 5.0;
+  const HUM_MIN = 35,   HUM_MAX = 50;
+  let temp = 3.4;
+  let humidity = 42;
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function _rand(min, max) { return Math.random() * (max - min) + min; }
+
+  function updateUI() {
+    const tEl = document.getElementById('liveTempVal');
+    const hEl = document.getElementById('liveHumidityVal');
+    const arc = document.getElementById('liveTempArc');
+    if (tEl) tEl.textContent = temp.toFixed(1) + '°';
+    if (hEl) hEl.textContent = Math.round(humidity) + '%';
+    // 圆弧偏移：温度越接近 TEMP_MAX 圆环越满
+    if (arc) {
+      const ratio = (temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN);
+      const offset = 377 * (1 - clamp(ratio, 0, 1));
+      arc.setAttribute('stroke-dashoffset', offset.toFixed(0));
+    }
+  }
+
+  function tick() {
+    // 随机游走：每次小幅变化，偶尔大幅波动
+    const tDelta = _rand(-0.25, 0.25) + (Math.random() < 0.1 ? _rand(-0.4, 0.4) : 0);
+    const hDelta = _rand(-1.2, 1.2) + (Math.random() < 0.1 ? _rand(-2, 2) : 0);
+    temp = +clamp(temp + tDelta, TEMP_MIN, TEMP_MAX).toFixed(2);
+    humidity = clamp(humidity + hDelta, HUM_MIN, HUM_MAX);
+    updateUI();
+    // 不定期：2.5~6 秒后再次更新
+    setTimeout(tick, _rand(2500, 6000));
+  }
+
+  updateUI();
+  setTimeout(tick, _rand(2500, 6000));
+})();
+
+loadDashboard();
+loadFridgeData();
+loadWeather();
+
+/* ══════════════════════════════════════
+   冰箱智能监控 — 五大板块
+══════════════════════════════════════ */
+const MOCK_FRIDGE = {
+  // 不再内置任何示例数据：分区/生命周期/环境/开门/能耗 都只显示真实数据，第一次进系统全部为空/0
+  zones: {
+    fridge:  { name:'冷藏室', temp:3.4,  humidity:42, items:[] },
+    freezer: { name:'冷冻室', temp:-18,  humidity:15, items:[] },
+    veggie:  { name:'蔬果层', temp:8,    humidity:85, items:[] },
+    door:    { name:'门架',   temp:6,    humidity:38, items:[] },
+    zero:    { name:'冰温层', temp:0,    humidity:90, items:[] },
+  },
+  foods: [],
+  env: {
+    temp:     new Array(24).fill(3.5),
+    humidity: new Array(24).fill(42),
+    anomalies: [],
+  },
+  door:   { counts: new Array(24).fill(0) },
+  energy: {
+    today:    0,
+    standard: 0.80,
+    weekly:   [0,0,0,0,0,0,0],
+    weekDays: ['周一','周二','周三','周四','周五','周六','周日'],
+  },
+};
+
+let _fridgeData = MOCK_FRIDGE;
+window._fridgeData = _fridgeData;
+
+/* 从冰箱环境引擎 API 拉取实时温度/湿度，合并到 _fridgeData.zones */
+async function _refreshFridgeEnvironment() {
+  try {
+    const r = await fetch('/api/fridge/environment');
+    if (!r.ok) return;
+    const env = await r.json();
+    if (env && env.zones) {
+      for (const [key, zData] of Object.entries(env.zones)) {
+        if (_fridgeData.zones[key]) {
+          _fridgeData.zones[key].temp = zData.temp;
+          _fridgeData.zones[key].humidity = zData.humidity;
+        }
+      }
+      // 更新环境历史曲线的最新值
+      const hour = new Date().getHours();
+      if (_fridgeData.env && _fridgeData.env.temp) {
+        _fridgeData.env.temp[hour] = env.zones.fridge?.temp || 3.5;
+        _fridgeData.env.humidity[hour] = env.zones.fridge?.humidity || 42;
+      }
+      // 刷新分区温度显示
+      renderFridgeZones(_fridgeData);
+      if (typeof window._syncInventoryToZones === 'function') window._syncInventoryToZones();
+      // 更新模式标签
+      var modeEl = document.getElementById('agentFridgeMode');
+      if (modeEl && env.mode) {
+        modeEl.textContent = env.mode.name || '智能模式';
+        var modeColors = { smart:'bg-sky-100 text-sky-600', eco:'bg-green-100 text-green-600',
+                           rapid:'bg-blue-100 text-blue-600', holiday:'bg-amber-100 text-amber-600' };
+        modeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full ' + (modeColors[env.mode.mode] || modeColors.smart);
+      }
+    }
+  } catch(e) {}
+}
+
+function renderAllFridgePanels(data) {
+  _fridgeData = data;
+  window._fridgeData = data;
+  renderFridgeZones(data);
+  renderFoodLifecycle(data);
+  renderEnvHistory(data);
+  renderDoorStats(data);
+  renderEnergyMonitor(data);
+  if (typeof window._syncInventoryToZones === 'function') {
+    window._syncInventoryToZones();
+  }
+  // 首次加载后立即用真实环境数据覆盖静态温度
+  _refreshFridgeEnvironment();
+}
+
+// 每15秒刷新一次冰箱环境数据（与shopping页同步）
+setInterval(_refreshFridgeEnvironment, 15000);
+
+// 跨页同步：shopping页操作食材/切换模式后通知本页刷新
+window.addEventListener('storage', function(e) {
+  if (e.key === 'ff_fridge_changed') {
+    _refreshFridgeEnvironment();
+    // 同时刷新食材列表
+    if (typeof window._syncInventoryToZones === 'function') {
+      setTimeout(function() {
+        // 重新从API加载食材
+        fetch('/api/vision/items').then(r => r.json()).then(d => {
+          if (d.items && window.FFStore) {
+            var inv = d.items.map(function(it) {
+              return { name: it.name, category: it.category || '', zone: it.zone || 'fridge',
+                       expirationDate: it.expiration_date || '' };
+            });
+            FFStore.set('fridgeInventory', inv);
+          }
+        }).catch(function(){});
+      }, 300);
+    }
+  }
+});
+
+/* ── 方案1：分区地图 ── */
+function renderFridgeZones(data) {
+  Object.entries(data.zones).forEach(([key, z]) => {
+    const t = document.getElementById(`zone-${key}-temp`);
+    const h = document.getElementById(`zone-${key}-humidity`);
+    const c = document.getElementById(`zone-${key}-count`);
+    const d = document.getElementById(`zone-${key}-dots`);
+    if (t) t.textContent = `${z.temp}°`;
+    if (h) h.textContent = `${z.humidity}%`;
+    if (c) c.textContent = `${z.items.length} 件`;
+    if (d) d.innerHTML = z.items.slice(0, 4).map(item =>
+      `<span class="text-[9px] bg-white/80 px-1.5 py-0.5 rounded-full text-slate-500">${item}</span>`
+    ).join('') + (z.items.length > 4 ? `<span class="text-[9px] text-slate-300">+${z.items.length-4}</span>` : '');
+  });
+}
+
+function closeZoneDetailModal() {
+  const m = document.getElementById('zoneDetailModal');
+  if (m) { m.classList.add('hidden'); m.dataset.zone = ''; }
+}
+
+/* 内部渲染函数：用任意食材数组（已经过滤好该分区）刷新弹窗内容 */
+function _renderZoneDetailBody(key, zone, items) {
+  document.getElementById('zoneDetailName').textContent     = zone.name || '—';
+  document.getElementById('zoneDetailTemp').textContent     = (zone.temp != null ? zone.temp + '°' : '—');
+  document.getElementById('zoneDetailHumidity').textContent = (zone.humidity != null ? zone.humidity + '%' : '—');
+
+  const statusOrder = { expired: 0, expiring: 1, fresh: 2 };
+  // 优先用 window._itemStatus（IIFE 内定义的同名函数已暴露到 window），fallback 自己计算
+  const _statusOf = window._itemStatus || function (item) {
+    if (!item || !item.expirationDate) return { status: 'fresh', diffDays: null };
+    const exp = new Date(item.expirationDate);
+    if (isNaN(exp.getTime())) return { status: 'fresh', diffDays: null };
+    const now = new Date(); now.setHours(0,0,0,0); exp.setHours(0,0,0,0);
+    const diff = Math.ceil((exp - now) / 86400000);
+    if (diff < 0)  return { status: 'expired',  diffDays: diff };
+    if (diff <= 5) return { status: 'expiring', diffDays: diff };
+    return { status: 'fresh', diffDays: diff };
+  };
+  const enriched = items.map(function (item) {
+    return { item: item, st: _statusOf(item) };
+  });
+  enriched.sort(function (a, b) {
+    const d = statusOrder[a.st.status] - statusOrder[b.st.status];
+    if (d !== 0) return d;
+    return ((a.st.diffDays == null ? 9999 : a.st.diffDays)) - ((b.st.diffDays == null ? 9999 : b.st.diffDays));
+  });
+
+  document.getElementById('zoneDetailCount').textContent = enriched.length;
+  const body = document.getElementById('zoneDetailBody');
+
+  if (enriched.length === 0) {
+    body.innerHTML = '<p class="text-sm text-center text-slate-400 py-8">该分区暂无食材</p>';
+    return;
+  }
+
+  body.innerHTML = enriched.map(function (e) {
+    const item = e.item, st = e.st;
+    const name = item.name || '未知食材';
+    const cat  = item.category || '未分类';
+    const safeName = String(name).replace(/"/g, '&quot;').replace(/'/g, "\\'");
+    // 截止日期：始终从食材对象上读（数据源最终是数据库 fridge_items.expiration_date）
+    const expDate = item.expirationDate || '—';
+
+    // 卡片样式 / 标签 / 内容颜色 全部由状态决定（已过期 / 即将过期 / 新鲜）
+    let statusBadge, cardCls, accentText;
+    if (st.status === 'expired') {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">⚠ 已过期</span>';
+      cardCls     = 'border-2 border-red-500 bg-red-50';
+      accentText  = '#dc2626';
+    } else if (st.status === 'expiring') {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">⏰ 即将过期</span>';
+      cardCls     = 'border-2 border-amber-500 bg-amber-50';
+      accentText  = '#d97706';
+    } else {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-600 text-white">✓ 新鲜</span>';
+      cardCls     = 'border-2 border-green-500 bg-green-50/60';
+      accentText  = '#15803d';
+    }
+
+    return ''
+      + '<div class="' + cardCls + ' rounded-xl p-3 mb-2 flex items-center justify-between gap-3 transition-all">'
+      +   '<div class="flex-1 min-w-0">'
+      +     '<div class="flex items-center gap-2 mb-1.5">'
+      +       '<span class="text-sm font-bold text-on-surface truncate">' + name + '</span>'
+      +       '<span class="text-[10px] text-slate-500">' + cat + '</span>'
+      +       statusBadge
+      +     '</div>'
+      +     '<p class="text-[11px]"><span class="text-slate-500">截止日期：</span><b style="color:' + accentText + ';">' + expDate + '</b></p>'
+      +   '</div>'
+      +   '<button type="button" onclick="event.stopPropagation();_removeZoneItem(\'' + key + '\',\'' + safeName + '\')"'
+      +     ' class="flex-shrink-0 w-7 h-7 rounded-full hover:bg-red-100 text-slate-400 hover:text-red-600 flex items-center justify-center transition-colors"'
+      +     ' title="从冰箱删除">'
+      +     '<span class="material-symbols-outlined" style="font-size:16px;">close</span>'
+      +   '</button>'
+      + '</div>';
+  }).join('');
+}
+
+function toggleZoneDetail(key) {
+  const modal = document.getElementById('zoneDetailModal');
+  const zone  = _fridgeData.zones[key];
+  if (!zone || !modal) return;
+
+  // 已经打开同一个分区 → 关闭（保留 toggle 行为）
+  if (modal.dataset.zone === key && !modal.classList.contains('hidden')) {
+    closeZoneDetailModal();
+    return;
+  }
+
+  const ZONE_MAP_R = {
+    '水果':'veggie','蔬菜':'veggie','根茎类':'veggie',
+    '肉类':'freezer','海鲜':'freezer','冷冻':'freezer',
+    '坚果豆类':'door','调味品':'door','饮品':'door',
+    '乳制品':'fridge','蛋类':'fridge','主食':'fridge',
+    '未分类':'fridge'
+  };
+  const FROZEN_KW = ['鱼','虾','肉','排骨','鸡','鸭','冷冻','冰淇淋','牛排','猪','羊'];
+
+  // 立即用本地缓存的真实数据先渲染一帧（_realFridgeItems 来自 /api/vision/items → fridge_items 表）
+  const cached = (window._realFridgeItems || []).filter(function (it) {
+    const z = FROZEN_KW.some(function (k) { return (it.name || '').includes(k); }) ? 'freezer' : (ZONE_MAP_R[it.category] || 'fridge');
+    return z === key;
+  });
+  _renderZoneDetailBody(key, zone, cached);
+  modal.classList.remove('hidden');
+  modal.dataset.zone = key;
+
+  // 同时再向数据库要一遍最新数据，确保截止日期是数据库里的最新值
+  fetch(`${API_BASE}/api/vision/items`).then(function (r) {
+    return r.ok ? r.json() : null;
+  }).then(function (data) {
+    if (!data || !Array.isArray(data.items)) return;
+    // 把 db 行（snake_case）转成统一的对象
+    const dbItems = data.items.map(function (row) {
+      return {
+        name:           row.name,
+        category:       row.category || '未分类',
+        zone:           row.zone || 'fridge',
+        productionDate: row.production_date || '',
+        shelfLife:      row.shelf_life_days ? (row.shelf_life_days + '天') : '',
+        expirationDate: row.expiration_date || '',
+      };
+    });
+    // 更新全局缓存（让其它面板也能拿到最新值）
+    window._realFridgeItems = dbItems;
+    // 弹窗仍然打开 + 显示同一个分区时，用最新数据再刷新一遍
+    if (!modal.classList.contains('hidden') && modal.dataset.zone === key) {
+      const fresh = dbItems.filter(function (it) {
+        const z = FROZEN_KW.some(function (k) { return (it.name || '').includes(k); }) ? 'freezer' : (ZONE_MAP_R[it.category] || 'fridge');
+        return z === key;
+      });
+      _renderZoneDetailBody(key, zone, fresh);
+    }
+  }).catch(function () { /* 网络异常时已用缓存渲染过，不影响显示 */ });
+}
+
+/* 如果分区弹窗当前是打开的，用最新的 _realFridgeItems 重新渲染它一次。
+   食材生命周期/其它面板删除食材后调用此函数，让分区弹窗里的对应食物同步消失。 */
+function _refreshOpenZoneDetail() {
+  const modal = document.getElementById('zoneDetailModal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  const key = modal.dataset.zone;
+  if (!key) return;
+  const zone = _fridgeData.zones[key];
+  if (!zone) return;
+  const ZONE_MAP_R = {
+    '水果':'veggie','蔬菜':'veggie','根茎类':'veggie',
+    '肉类':'freezer','海鲜':'freezer','冷冻':'freezer',
+    '坚果豆类':'door','调味品':'door','饮品':'door',
+    '乳制品':'fridge','蛋类':'fridge','主食':'fridge',
+    '未分类':'fridge'
+  };
+  const FROZEN_KW = ['鱼','虾','肉','排骨','鸡','鸭','冷冻','冰淇淋','牛排','猪','羊'];
+  const fresh = (window._realFridgeItems || []).filter(function (it) {
+    const z = FROZEN_KW.some(function (k) { return (it.name || '').includes(k); }) ? 'freezer' : (ZONE_MAP_R[it.category] || 'fridge');
+    return z === key;
+  });
+  _renderZoneDetailBody(key, zone, fresh);
+}
+window._refreshOpenZoneDetail = _refreshOpenZoneDetail;
+
+function _removeZoneItem(zoneKey, itemName) {
+  var zone = _fridgeData.zones[zoneKey];
+  if (zone) zone.items = (zone.items||[]).filter(function(i){return (typeof i==='string'?i:i.name)!==itemName});
+  if (window.FFStore) {
+    var inv = (FFStore.get('fridgeInventory')||[]).filter(function(i){return i.name!==itemName});
+    FFStore.updateInventory(inv);
+  }
+  var dotsEl = document.getElementById('zone-'+zoneKey+'-dots');
+  if (dotsEl && zone) {
+    dotsEl.innerHTML = zone.items.slice(0,4).map(function(i){
+      var n = typeof i==='string'?i:(i.name||i);
+      return '<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-white/60 text-slate-600">'+n+'</span>';
+    }).join('');
+  }
+  document.getElementById('zone-detail').dataset.zone = '';
+  toggleZoneDetail(zoneKey);
+}
+
+/* ── 方案2：食材生命周期（基于真实 fridge_items 数据库） ── */
+const ZONE_NAME_CN = { fridge: '冷藏室', veggie: '蔬果层', freezer: '冷冻室', door: '门架', zero: '冰温层' };
+// 用缓存的库存做"零延迟首屏"：只要 FFStore 缓存里有数据，立刻显示，
+// 等 _initialFridgeItemsPromise 拿到数据库最新版本时再覆盖
+let _realFridgeItems  = (typeof _CACHED_INVENTORY !== 'undefined' && Array.isArray(_CACHED_INVENTORY))
+  ? _CACHED_INVENTORY.map(it => ({
+      name: it.name,
+      category: it.category || '未分类',
+      zone: it.zone || 'fridge',
+      productionDate: it.productionDate || '',
+      shelfLife: it.shelfLife || '',
+      expirationDate: it.expirationDate || '',
+    }))
+  : [];
+let _lcSelectMode     = false;  // 是否进入"删除食材"多选模式
+let _lcSelectedNames  = new Set();
+let _lcConfirmAction  = null;   // 当前确认弹窗待执行的回调
+
+/* 把 db 行（snake_case）转成前端用的 camelCase 食材对象 */
+function _dbRowToFood(row) {
+  if (!row) return null;
+  return {
+    name:           row.name,
+    category:       row.category || '未分类',
+    zone:           row.zone || 'fridge',
+    productionDate: row.production_date || '',
+    shelfLife:      row.shelf_life_days ? `${row.shelf_life_days}天` : '',
+    expirationDate: row.expiration_date || '',
+  };
+}
+
+/* 计算食材当前状态：expired / expiring(≤5) / fresh */
+function _computeFoodStatus(food) {
+  if (!food || !food.expirationDate) return { status: 'fresh', diffDays: null };
+  const exp = new Date(food.expirationDate);
+  if (isNaN(exp.getTime())) return { status: 'fresh', diffDays: null };
+  const now = new Date(); now.setHours(0,0,0,0); exp.setHours(0,0,0,0);
+  const diff = Math.ceil((exp - now) / 86400000);
+  if (diff < 0)  return { status: 'expired',  diffDays: diff };
+  if (diff <= 5) return { status: 'expiring', diffDays: diff };
+  return { status: 'fresh', diffDays: diff };
+}
+
+/* 启动时从数据库拉取所有食材：复用脚本最开始就发起的 _initialFridgeItemsPromise，
+   尽量减少进入页面后的等待时间。拿到数据后同时更新 FFStore + 直接调用分区状态地图同步函数，
+   不再依赖事件总线的二次回调，以消除"已过期食材慢一拍才高亮"的延迟。 */
+async function loadRealFridgeItems() {
+  try {
+    const data = await _initialFridgeItemsPromise;
+    if (!data) { renderFoodLifecycle(); return; }
+    const rows = data.items || [];
+    _realFridgeItems = rows.map(_dbRowToFood).filter(Boolean);
+    if (window.FFStore) {
+      const inv = _realFridgeItems.map(f => ({
+        name: f.name, category: f.category, zone: f.zone,
+        productionDate: f.productionDate, shelfLife: f.shelfLife, expirationDate: f.expirationDate,
+      }));
+      FFStore.set('fridgeInventory', inv);
+    }
+    renderFoodLifecycle();
+    // 直接同步分区状态地图，不必等 FFStore 监听器二次触发
+    if (typeof window._syncInventoryToZones === 'function') {
+      window._syncInventoryToZones();
+    }
+  } catch (e) {
+    renderFoodLifecycle();
+  }
+}
+
+function renderFoodLifecycle(/* 兼容原签名，参数被忽略 */) {
+  const listEl = document.getElementById('lifecycle-list');
+  if (!listEl) return;
+  // 真实数据优先；为空时回退到 mock，避免空看板
+  const useReal = _realFridgeItems.length > 0;
+  const foods = useReal
+    ? _realFridgeItems.slice()
+    : (_fridgeData && _fridgeData.foods ? _fridgeData.foods.map(f => ({
+        name: f.name, zone: f.zone, productionDate: '', shelfLife: '', expirationDate: '',
+        // mock 自带 daysLeft，注入一个假的 expirationDate 让下面的 status 计算复用
+        _mockDaysLeft: f.daysLeft,
+      })) : []);
+
+  // 状态分类 + 排序：已过期 → 即将过期 → 新鲜
+  const enriched = foods.map(f => {
+    let st = _computeFoodStatus(f);
+    if (st.diffDays === null && typeof f._mockDaysLeft === 'number') {
+      st = f._mockDaysLeft < 0 ? { status: 'expired', diffDays: f._mockDaysLeft }
+         : f._mockDaysLeft <= 5 ? { status: 'expiring', diffDays: f._mockDaysLeft }
+         : { status: 'fresh', diffDays: f._mockDaysLeft };
+    }
+    return { food: f, st };
+  });
+  const order = { expired: 0, expiring: 1, fresh: 2 };
+  enriched.sort((a, b) => {
+    const d = order[a.st.status] - order[b.st.status];
+    if (d !== 0) return d;
+    return (a.st.diffDays ?? 999) - (b.st.diffDays ?? 999);
+  });
+
+  if (enriched.length === 0) {
+    listEl.innerHTML = '<p class="text-center py-6 text-xs text-slate-400">暂无食材数据，请先在"冰箱健康管理"页上传或实时识别食材</p>';
+    document.getElementById('expiry-suggestion').classList.add('hidden');
+    _refreshSelectedCount();
+    return;
+  }
+
+  listEl.innerHTML = enriched.map(({food, st}) => {
+    const isSelected = _lcSelectedNames.has(food.name);
+    let bar, tag, label, rowBg;
+    if (st.status === 'expired') {
+      bar = 'bg-red-400'; tag = 'bg-red-100 text-red-600';
+      label = st.diffDays !== null ? `已过期${Math.abs(st.diffDays)}天` : '已过期';
+      rowBg = 'bg-red-50';
+    } else if (st.status === 'expiring') {
+      bar = 'bg-amber-400'; tag = 'bg-amber-100 text-amber-600';
+      label = st.diffDays === 0 ? '今日过期' : `还有 ${st.diffDays} 天`;
+      rowBg = 'bg-amber-50/40';
+    } else {
+      bar = 'bg-green-400'; tag = 'bg-green-100 text-green-600';
+      label = st.diffDays !== null ? `剩 ${st.diffDays} 天` : '新鲜';
+      rowBg = '';
+    }
+    // 进度条按 14 天周期估算
+    const dl = st.diffDays;
+    const pct = dl === null ? 70 : Math.max(2, Math.min((dl / 14) * 100, 100)).toFixed(0);
+    const safeName = String(food.name).replace(/'/g, "\\'");
+    const zoneCn = ZONE_NAME_CN[food.zone] || food.zone || '';
+
+    // 删除模式：左侧 checkbox + 右侧删除 X
+    const checkboxHtml = _lcSelectMode
+      ? `<label class="flex-shrink-0 cursor-pointer flex items-center" onclick="event.stopPropagation();">
+           <input type="checkbox" ${isSelected ? 'checked' : ''}
+             onchange="toggleLifecycleSelected('${safeName}', this.checked)"
+             class="w-4 h-4 rounded border-outline-variant/40 text-red-500 focus:ring-red-400">
+         </label>`
+      : '';
+    const deleteBtnHtml = _lcSelectMode
+      ? `<button type="button" onclick="confirmDeleteSingleItem('${safeName}')"
+           class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-red-100 hover:bg-red-200 flex items-center justify-center text-red-600 transition-colors"
+           title="删除该食材">
+           <span class="material-symbols-outlined" style="font-size:13px;">close</span>
+         </button>`
+      : '';
+
+    return `
+      <div class="relative flex items-center gap-3 px-3 py-2.5 rounded-xl ${rowBg} hover:bg-surface-container transition-colors ${isSelected ? 'ring-2 ring-red-400' : ''}">
+        ${checkboxHtml}
+        <div class="flex-1 min-w-0 ${_lcSelectMode ? 'pr-6' : ''}">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-sm font-semibold truncate">${food.name}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ml-2 ${tag}">${label}</span>
+          </div>
+          <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${bar} rounded-full" style="width:${pct}%"></div>
+          </div>
+          <span class="text-[10px] text-slate-400 mt-0.5 block">${zoneCn} · ${food.category || ''}</span>
+        </div>
+        ${deleteBtnHtml}
+      </div>`;
+  }).join('');
+
+  // 即将过期建议（≤2 天的项）
+  const urgent = enriched.filter(e => e.st.status === 'expired' || (e.st.status === 'expiring' && e.st.diffDays !== null && e.st.diffDays <= 2));
+  const suggEl = document.getElementById('expiry-suggestion');
+  if (urgent.length) {
+    document.getElementById('expiry-suggestion-text').textContent =
+      `${urgent.map(e => e.food.name).join('、')} 即将过期或已过期，建议今日优先处理。`;
+    suggEl.classList.remove('hidden');
+  } else {
+    suggEl.classList.add('hidden');
+  }
+
+  _refreshSelectedCount();
+}
+
+/* ── 删除模式切换 + 多选 + 弹窗确认 + 后端同步 ── */
+function toggleLifecycleSelectMode() {
+  _lcSelectMode = !_lcSelectMode;
+  if (!_lcSelectMode) _lcSelectedNames.clear();
+  document.getElementById('lc-toggle-select-label').textContent = _lcSelectMode ? '取消删除' : '删除食材';
+  document.getElementById('lc-toggle-select-btn').classList.toggle('bg-red-50', _lcSelectMode);
+  document.getElementById('lc-toggle-select-btn').classList.toggle('text-red-600', _lcSelectMode);
+  document.getElementById('lc-toggle-select-btn').classList.toggle('border-red-300', _lcSelectMode);
+  const bulkBtn = document.getElementById('lc-bulk-delete-btn');
+  if (_lcSelectMode) {
+    bulkBtn.classList.remove('hidden');
+    bulkBtn.classList.add('inline-flex');
+  } else {
+    bulkBtn.classList.add('hidden');
+    bulkBtn.classList.remove('inline-flex');
+  }
+  renderFoodLifecycle();
+}
+
+function toggleLifecycleSelected(name, checked) {
+  if (checked) _lcSelectedNames.add(name);
+  else         _lcSelectedNames.delete(name);
+  _refreshSelectedCount();
+  // 局部样式更新即可，不必全量重渲染
+  renderFoodLifecycle();
+}
+
+function _refreshSelectedCount() {
+  const el = document.getElementById('lc-selected-count');
+  if (el) el.textContent = _lcSelectedNames.size;
+}
+
+function openLcConfirmModal(title, message, onConfirm) {
+  document.getElementById('lcConfirmTitle').textContent   = title;
+  document.getElementById('lcConfirmMessage').textContent = message;
+  _lcConfirmAction = onConfirm;
+  const modal = document.getElementById('lcConfirmModal');
+  modal.classList.remove('hidden');
+  // 绑定确认按钮（每次重新绑定，避免闭包陈旧）
+  const okBtn = document.getElementById('lcConfirmOkBtn');
+  okBtn.onclick = async () => {
+    if (typeof _lcConfirmAction === 'function') {
+      try { await _lcConfirmAction(); } catch (e) {}
+    }
+    closeLcConfirmModal();
+  };
+}
+
+function closeLcConfirmModal() {
+  document.getElementById('lcConfirmModal').classList.add('hidden');
+  _lcConfirmAction = null;
+}
+
+/* 一键删除所有食材 */
+function confirmDeleteAllItems() {
+  const n = _realFridgeItems.length;
+  if (n === 0) {
+    openLcConfirmModal('暂无食材', '当前没有需要删除的食材。', () => {});
+    document.getElementById('lcConfirmOkBtn').textContent = '知道了';
+    return;
+  }
+  document.getElementById('lcConfirmOkBtn').textContent = '确认删除';
+  openLcConfirmModal(
+    '确认清空所有食材？',
+    `该操作会从数据库中永久删除全部 ${n} 项食材，无法恢复。下次进入系统将不再显示这些食材。`,
+    async () => {
+      try {
+        await fetch(`${API_BASE}/api/vision/clear`, { method: 'POST' });
+        _realFridgeItems = [];
+        _lcSelectedNames.clear();
+        if (window.FFStore) FFStore.set('fridgeInventory', []);
+        renderFoodLifecycle();
+        if (typeof window._syncInventoryToZones === 'function') window._syncInventoryToZones();
+      } catch (e) {}
+    }
+  );
+}
+
+/* 删除单个食材（在删除模式下点击单卡片右上角的 X） */
+function confirmDeleteSingleItem(name) {
+  document.getElementById('lcConfirmOkBtn').textContent = '确认删除';
+  openLcConfirmModal(
+    '确认删除该食材？',
+    `将从数据库中删除「${name}」，无法恢复。`,
+    async () => {
+      try {
+        await fetch(`${API_BASE}/api/vision/items/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        _realFridgeItems = _realFridgeItems.filter(f => f.name !== name);
+        _lcSelectedNames.delete(name);
+        if (window.FFStore) {
+          const inv = (FFStore.get('fridgeInventory') || []).filter(i => i.name !== name);
+          FFStore.set('fridgeInventory', inv);
+        }
+        renderFoodLifecycle();
+        if (typeof window._syncInventoryToZones === 'function') window._syncInventoryToZones();
+        // 同步刷新当前打开的"分区状态地图"弹窗，让被删食材立即从弹窗里消失
+        _refreshOpenZoneDetail();
+      } catch (e) {}
+    }
+  );
+}
+
+/* 批量删除选中（删除模式下点底部"删除选中"按钮） */
+function confirmBulkDeleteSelected() {
+  const names = Array.from(_lcSelectedNames);
+  if (names.length === 0) {
+    document.getElementById('lcConfirmOkBtn').textContent = '知道了';
+    openLcConfirmModal('未选中任何食材', '请先在卡片左侧勾选要删除的食材。', () => {});
+    return;
+  }
+  document.getElementById('lcConfirmOkBtn').textContent = '确认删除';
+  openLcConfirmModal(
+    `确认删除选中的 ${names.length} 项食材？`,
+    `将从数据库中永久删除：${names.join('、')}。无法恢复。`,
+    async () => {
+      try {
+        await fetch(`${API_BASE}/api/fridge/items/bulk_delete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ names })
+        });
+        const dropSet = new Set(names);
+        _realFridgeItems = _realFridgeItems.filter(f => !dropSet.has(f.name));
+        _lcSelectedNames.clear();
+        if (window.FFStore) {
+          const inv = (FFStore.get('fridgeInventory') || []).filter(i => !dropSet.has(i.name));
+          FFStore.set('fridgeInventory', inv);
+        }
+        renderFoodLifecycle();
+        if (typeof window._syncInventoryToZones === 'function') window._syncInventoryToZones();
+        // 同步刷新当前打开的"分区状态地图"弹窗
+        _refreshOpenZoneDetail();
+      } catch (e) {}
+    }
+  );
+}
+
+/* FFStore 库存变化时，同步到 _realFridgeItems 并重渲染（其它页面写入也能立即生效） */
+(function _hookFFStoreToLifecycle() {
+  const tryHook = () => {
+    if (!window.FFStore) { setTimeout(tryHook, 300); return; }
+    FFStore.on('fridgeInventory', (inv) => {
+      if (!Array.isArray(inv)) return;
+      // 用 FFStore 数据覆盖 _realFridgeItems（来自其它标签页或同页 fridge.html 写入）
+      _realFridgeItems = inv.map(it => ({
+        name: it.name,
+        category: it.category || '未分类',
+        zone: it.zone || 'fridge',
+        productionDate: it.productionDate || '',
+        shelfLife: it.shelfLife || '',
+        expirationDate: it.expirationDate || '',
+      }));
+      renderFoodLifecycle();
+      // 同步刷新当前打开的"分区状态地图"弹窗
+      _refreshOpenZoneDetail();
+    });
+  };
+  tryHook();
+})();
+
+/* 页面加载完成后立即拉取真实食材库存 */
+loadRealFridgeItems();
+
+/* ── 环境趋势 / 能耗监控 / 开门行为 — 真实数据联动（数据库版本） ──
+   开门统计：从后端 /api/fridge/door/today 读取（每天 0 点天然归零）
+   环境趋势：温/湿基线 = 五个分区的平均值，每个开门事件按其精确小时时间戳叠加温度尖峰
+   能耗监控：今日 kWh = 基础 + 开门次数×0.015 + 食材数×0.005，最近 7 天滚动存 localStorage
+   opts.useBackend=false → 跳过网络请求直接用本地 FFStore 数据，做"开门即刷新"的瞬时反馈 */
+async function _recomputeFridgeMetrics(opts) {
+  // _fridgeData 是 let 作用域变量，闭包访问；之前用 window._fridgeData 检查永远为 undefined → 早返回，所以更新永远不生效
+  if (typeof _fridgeData === 'undefined' || !_fridgeData) return;
+  const useBackend = !opts || opts.useBackend !== false;
+
+  // ── 1. door：优先用本地 FFStore（瞬时响应），可选用后端数据校正 ──
+  let hourly = new Array(24).fill(0);
+  let totalOpens = 0;
+  let openTimes = [];
+
+  // 总是先用本地 FFStore 数据（确保开门后立即可见）
+  if (window.FFStore) {
+    try {
+      const stats = FFStore.getDoorStats();
+      if (stats && Array.isArray(stats.hourly)) {
+        hourly = stats.hourly.slice();
+        totalOpens = stats.total || 0;
+      }
+      const log = FFStore.get('fridgeDoorLog') || [];
+      openTimes = log.filter(e => e && e.action === 'open').map(e => {
+        try {
+          const d = new Date(e.time);
+          return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ` +
+                 `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+        } catch (e2) { return ''; }
+      }).filter(Boolean);
+    } catch (e) {}
+  }
+
+  // 然后再去后端拉权威数据校正（跨设备 / 跨浏览器同步）
+  if (useBackend) {
+    try {
+      const r = await fetch(`${API_BASE}/api/fridge/door/today`);
+      if (r.ok) {
+        const data = await r.json();
+        if (Array.isArray(data.hourly) && data.hourly.length === 24) {
+          // 本地和后端取较大值（避免 POST 还没到时本地领先一步被后端覆盖回去）
+          for (let i = 0; i < 24; i++) hourly[i] = Math.max(hourly[i] || 0, data.hourly[i] || 0);
+          const backendTotal = data.total || 0;
+          totalOpens = Math.max(totalOpens, backendTotal);
+          if (Array.isArray(data.times) && data.times.length >= openTimes.length) {
+            openTimes = data.times;
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  _fridgeData.door = { counts: hourly };
+
+  // ── 2. env：基线温/湿 + 每次开门的精确时间峰值（更细粒度比单纯按小时叠加） ──
+  const zoneVals = Object.values(_fridgeData.zones || {});
+  const baseTemp = zoneVals.length ? zoneVals.reduce((a, z) => a + (z.temp || 4), 0) / zoneVals.length : 4;
+  const baseHum  = zoneVals.length ? zoneVals.reduce((a, z) => a + (z.humidity || 45), 0) / zoneVals.length : 45;
+
+  // 把每条开门事件的精确分钟数（0-1439）算出来，方便给曲线打"凸起"
+  const eventMinutes = openTimes.map(ts => {
+    try {
+      const parts = ts.split(' ')[1].split(':');   // 'YYYY-MM-DD HH:MM:SS'
+      return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    } catch (e) { return -1; }
+  }).filter(m => m >= 0);
+
+  const tempCurve = [], humCurve = [];
+  for (let h = 0; h < 24; h++) {
+    const wave = Math.sin((h / 24) * Math.PI * 2) * 0.25;     // 自然昼夜小波动
+    // 该小时附近 ±30 分钟的开门事件越多，影响越大；时间越靠近正点权重越高
+    let spike = 0, humDrop = 0;
+    eventMinutes.forEach(m => {
+      const dh = Math.abs(m / 60 - h);
+      if (dh <= 1) {
+        const w = 1 - dh;          // 1 → 0 衰减
+        spike   += w * 0.6;
+        humDrop += w * 2.2;
+      }
+    });
+    tempCurve.push(parseFloat((baseTemp + wave + spike).toFixed(1)));
+    humCurve.push(Math.max(20, Math.min(95, Math.round(baseHum - wave * 4 - humDrop))));
+  }
+  const anomalies = [];
+  for (let h = 0; h < 24; h++) {
+    if (hourly[h] >= 3) anomalies.push({ hour: h, reason: `频繁开门 ${hourly[h]} 次，温度短暂升高` });
+  }
+  _fridgeData.env = { temp: tempCurve, humidity: humCurve, anomalies: anomalies };
+
+  // ── 3. energy：当日 kWh 由开门次数 + 食材数动态生成 ──
+  const itemCount = window.FFStore ? ((FFStore.get('fridgeInventory') || []).length) : 0;
+  const todayKwh  = parseFloat((0.60 + totalOpens * 0.015 + itemCount * 0.005).toFixed(2));
+
+  let weekly = null;
+  try { weekly = JSON.parse(localStorage.getItem('ff_energy_weekly') || 'null'); } catch (e) {}
+  const todayKey = new Date().toISOString().slice(0, 10);
+  if (!weekly || !Array.isArray(weekly.days) || weekly.days.length !== 7) {
+    weekly = { days: [0,0,0,0,0,0,0], lastDate: todayKey };
+  }
+  if (weekly.lastDate !== todayKey) {
+    weekly.days.shift();
+    weekly.days.push(0);
+    weekly.lastDate = todayKey;
+  }
+  weekly.days[6] = todayKwh;
+  try { localStorage.setItem('ff_energy_weekly', JSON.stringify(weekly)); } catch (e) {}
+
+  const dayNames = ['周日','周一','周二','周三','周四','周五','周六'];
+  const today = new Date();
+  const weekDays = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today.getTime() - i * 86400000);
+    weekDays.push(dayNames[d.getDay()]);
+  }
+
+  _fridgeData.energy = {
+    today: todayKwh,
+    standard: 0.80,
+    weekly: weekly.days,
+    weekDays: weekDays,
+  };
+
+  // 重新渲染三个面板
+  try { renderEnvHistory(_fridgeData);    } catch (e) {}
+  try { renderDoorStats(_fridgeData);     } catch (e) {}
+  try { renderEnergyMonitor(_fridgeData); } catch (e) {}
+}
+
+/* 监听 FFStore 库存 / 开门日志变化，实时联动三个动态面板 */
+(function _hookFFStoreToMetrics() {
+  const tryHook = () => {
+    if (!window.FFStore) { setTimeout(tryHook, 300); return; }
+    _recomputeFridgeMetrics();
+    FFStore.on('fridgeInventory', () => _recomputeFridgeMetrics());
+    // 开门 / 门状态变化：先用本地 FFStore 数据立即刷新（瞬时反馈），
+    // 然后 600ms 后再用后端权威数据校正（跨设备同步）
+    const onDoorChange = () => {
+      _recomputeFridgeMetrics({ useBackend: false });
+      setTimeout(() => _recomputeFridgeMetrics({ useBackend: true }), 600);
+    };
+    FFStore.on('fridgeDoorLog',    onDoorChange);
+    FFStore.on('fridgeDoorStatus', onDoorChange);
+    // 每分钟也重算一次，保证时间走动后曲线 / 能耗滚动更新
+    setInterval(() => _recomputeFridgeMetrics(), 60000);
+    // 跨午夜检测：每 10 秒检查一次日期，跨天就立刻重算（拉最新的"今天"数据，旧的天然失效）
+    let _lastDateKey = new Date().toISOString().slice(0, 10);
+    setInterval(() => {
+      const k = new Date().toISOString().slice(0, 10);
+      if (k !== _lastDateKey) { _lastDateKey = k; _recomputeFridgeMetrics(); }
+    }, 10000);
+  };
+  tryHook();
+})();
+
+/* ── 方案3：环境历史曲线（已删除"本周"选项卡，固定显示 24 小时） ── */
+
+function renderEnvHistory(data) {
+  const { temp, humidity, anomalies } = data.env;
+  const W = 260, H = 75, PX = 8, PY = 8;
+  const n    = temp.length;
+  const maxT = Math.max(...temp) + 0.5, minT = Math.min(...temp) - 0.5;
+  const toX  = i => PX + (i / (n-1)) * (W - PX*2);
+  const toYT = v => H - PY - ((v-minT)/(maxT-minT)) * (H - PY*2);
+  const toYH = v => H - PY - (v/100) * (H - PY*2);
+
+  let svg = '';
+  // Temperature area
+  const tPts = temp.map((v,i) => `${toX(i)},${toYT(v)}`).join(' ');
+  svg += `<polygon points="${tPts} ${toX(n-1)},${H-PY} ${toX(0)},${H-PY}" fill="#38bdf8" opacity="0.08"/>`;
+  svg += `<polyline points="${tPts}" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linejoin="round"/>`;
+  // Humidity dashed
+  const hPts = humidity.map((v,i) => `${toX(i)},${toYH(v)}`).join(' ');
+  svg += `<polyline points="${hPts}" fill="none" stroke="#2dd4bf" stroke-width="1.5" stroke-dasharray="3 2" stroke-linejoin="round"/>`;
+  // Anomaly dots
+  anomalies.forEach(a => {
+    const x = toX(a.hour), y = toYT(temp[a.hour]);
+    svg += `<circle cx="${x}" cy="${y}" r="4" fill="#fb7185" stroke="white" stroke-width="1.5"/>`;
+    svg += `<line x1="${x}" y1="${y+5}" x2="${x}" y2="${H-PY}" stroke="#fb7185" stroke-width="0.7" stroke-dasharray="2 2" opacity="0.5"/>`;
+  });
+  document.getElementById('envChart').innerHTML = svg;
+
+  // 横坐标按 0..23 小时点的 SVG 坐标比例绝对定位，确保和折线点严格对齐
+  const labelPct = h => ((PX + (h / (n - 1)) * (W - PX * 2)) / W) * 100;
+  document.getElementById('envChartLabels').innerHTML =
+    [0, 6, 12, 18, 23].map(h =>
+      `<span class="absolute -translate-x-1/2 text-[10px] text-slate-300 font-bold" style="left:${labelPct(h).toFixed(2)}%">${h}时</span>`
+    ).join('');
+
+  document.getElementById('envAnomalies').innerHTML = anomalies.map(a =>
+    `<div class="flex items-center gap-2 text-xs">
+       <span class="w-2 h-2 bg-rose-400 rounded-full flex-shrink-0"></span>
+       <span class="font-bold text-rose-500">${a.hour}:00</span>
+       <span class="text-slate-400">${a.reason}</span>
+     </div>`
+  ).join('');
+}
+
+/* ── 方案4：开门行为统计 ── */
+function renderDoorStats(data) {
+  const counts = data.door.counts;
+  const total  = counts.reduce((a,b) => a+b, 0);
+  const maxVal = Math.max(...counts, 1);
+  const peakH  = counts.indexOf(Math.max(...counts));
+
+  document.getElementById('door-total').textContent    = total;
+  document.getElementById('door-peak-hour').textContent = `${peakH}:00`;
+
+  document.getElementById('doorChart').innerHTML = counts.map((c, i) => {
+    const h      = ((c / maxVal) * 100).toFixed(0);
+    const isPeak = c > 0 && c === Math.max(...counts);
+    return `<div class="flex-1 flex flex-col justify-end" title="${i}时 ${c}次">
+      <div class="w-full rounded-t ${isPeak ? 'bg-amber-400' : c > 0 ? 'bg-amber-200' : 'bg-slate-100'}"
+           style="height:${h}%; min-height:${c>0?'3px':'1px'}"></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('door-tip').textContent = total > 15
+    ? `今日开门 ${total} 次，频率偏高。建议减少不必要的开关冰箱，有助于保鲜和节能。`
+    : `今日开门 ${total} 次，频率适中，冰箱运行状态良好。`;
+}
+
+/* ── 方案5：能耗监控 ── */
+function renderEnergyMonitor(data) {
+  const en     = data.energy;
+  const isOver = en.today > en.standard;
+  const scale  = 1.2; // kWh max scale for bar
+
+  document.getElementById('energy-today').textContent  = en.today.toFixed(2);
+  document.getElementById('energy-today-val').textContent = `${en.today} kWh`;
+
+  const bar = document.getElementById('energy-today-bar');
+  bar.style.width      = `${Math.min(en.today / scale * 100, 100).toFixed(0)}%`;
+  bar.style.background = isOver ? '#d97706' : '#006d40';
+
+  const badge = document.getElementById('energy-badge');
+  badge.textContent = isOver ? '略超标准' : '节能达标';
+  badge.className   = `text-[10px] font-bold px-2 py-1 rounded-full ${isOver ? 'bg-amber-100 text-amber-600' : 'bg-green-100 text-green-600'}`;
+
+  const weekMax = Math.max(...en.weekly.filter(v => v > 0), 1);
+  const withData = en.weekly.filter(v => v > 0);
+  document.getElementById('energyWeekChart').innerHTML = en.weekly.map((v, i) => {
+    const h       = v ? ((v / weekMax) * 100).toFixed(0) : 0;
+    const isToday = v > 0 && i === en.weekly.indexOf(withData[withData.length-1]);
+    return `<div class="flex-1 h-full flex flex-col justify-end">
+      <div class="w-full rounded-t ${isToday ? 'bg-secondary' : 'bg-secondary/30'}"
+           style="height:${h || 3}%"></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('energyWeekLabels').innerHTML = en.weekDays.map((d, i) => {
+    const isToday = en.weekly[i] > 0 && i === en.weekly.indexOf(withData[withData.length-1]);
+    return `<span class="text-[10px] font-bold ${isToday ? 'text-secondary' : 'text-slate-300'}">${d}</span>`;
+  }).join('');
+
+  document.getElementById('energy-tip').textContent = isOver
+    ? `今日用电高于节能标准 ${en.standard} kWh，建议检查冰箱门封是否密封良好。`
+    : `本周能耗表现良好，平均低于节能标准，继续保持！`;
+}
+
+async function loadFridgeData() {
+  try {
+    const res = await fetch(`${API_BASE}/api/fridge`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.zones) { renderAllFridgePanels(data); return; }
+    }
+  } catch(e) {}
+  renderAllFridgePanels(MOCK_FRIDGE);
+}
+
+// 分析完成后自动刷新（其他标签页广播 localStorage）
+let _lastAnalysisTs = localStorage.getItem('ff_analysis_ts') || '0';
+window.addEventListener('storage', e => {
+  if (e.key === 'ff_analysis_ts' && e.newValue !== _lastAnalysisTs) {
+    _lastAnalysisTs = e.newValue;
+    loadDashboard();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    const ts = localStorage.getItem('ff_analysis_ts') || '0';
+    if (ts !== _lastAnalysisTs) { _lastAnalysisTs = ts; loadDashboard(); }
+  }
+});
+</script>
+
+<!-- Undo Toast -->
+<div id="undoToast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-on-surface text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-medium">
+  <span id="undoToastMsg">已删除</span>
+  <button id="undoBtn" class="ml-2 text-primary font-black hover:brightness-125 transition-all">撤销</button>
+</div>
+
+<!-- 分区状态地图 — 分区详情弹窗（点击分区时弹出） -->
+<div id="zoneDetailModal" class="hidden fixed inset-0 z-[1900] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+     onclick="if(event.target===this)closeZoneDetailModal()">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[80vh] overflow-hidden flex flex-col">
+    <!-- 头部：分区名 + 温度湿度 -->
+    <div class="p-5 border-b border-outline-variant/20 flex items-start justify-between gap-4" id="zoneDetailHeader">
+      <div class="flex-1 min-w-0">
+        <p class="text-xs font-bold tracking-widest uppercase text-slate-400 mb-1">冰箱分区</p>
+        <h3 class="text-xl font-black text-on-surface" id="zoneDetailName">—</h3>
+        <div class="flex items-center gap-4 mt-2 text-xs text-slate-500">
+          <span class="flex items-center gap-1">
+            <span class="material-symbols-outlined" style="font-size:14px;color:#0ea5e9;">thermostat</span>
+            温度 <b id="zoneDetailTemp" class="text-on-surface text-sm ml-0.5">—</b>
+          </span>
+          <span class="flex items-center gap-1">
+            <span class="material-symbols-outlined" style="font-size:14px;color:#06b6d4;">water_drop</span>
+            湿度 <b id="zoneDetailHumidity" class="text-on-surface text-sm ml-0.5">—</b>
+          </span>
+          <span class="flex items-center gap-1">
+            <span class="material-symbols-outlined" style="font-size:14px;color:#64748b;">inventory_2</span>
+            <b id="zoneDetailCount" class="text-on-surface text-sm">0</b>&nbsp;项
+          </span>
+        </div>
+      </div>
+      <button type="button" onclick="closeZoneDetailModal()"
+        class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors flex-shrink-0">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <!-- 食材列表 -->
+    <div class="p-5 overflow-y-auto flex-1" id="zoneDetailBody"></div>
+  </div>
+</div>
+
+<!-- 食材删除确认弹窗（居中） -->
+<div id="lcConfirmModal" class="hidden fixed inset-0 z-[2000] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 relative">
+    <div class="flex items-start gap-3 mb-4">
+      <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-red-600">warning</span>
+      </div>
+      <div class="flex-1">
+        <h3 class="text-base font-bold text-on-surface mb-1" id="lcConfirmTitle">确认删除？</h3>
+        <p class="text-sm text-on-surface-variant leading-relaxed" id="lcConfirmMessage">该操作将永久删除数据，无法恢复。</p>
+      </div>
+    </div>
+    <div class="flex gap-3 justify-end">
+      <button type="button" onclick="closeLcConfirmModal()"
+        class="px-4 py-2 rounded-xl border border-outline-variant/30 text-on-surface-variant hover:bg-surface-container text-sm font-bold transition-colors">
+        取消
+      </button>
+      <button type="button" id="lcConfirmOkBtn"
+        class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-bold transition-colors">
+        确认删除
+      </button>
+    </div>
+  </div>
+</div>
+<script src="../static/js/nav.js"></script>
+<script>
+/* ── FFStore 联动：门开记录 + 视觉检测→分区地图 ── */
+(function waitForFFStore() {
+  if (!window.FFStore) { setTimeout(waitForFFStore, 300); return; }
+
+  /* 1. 门开行为：用 FFStore 数据覆盖 mock */
+  function syncDoorFromStore() {
+    const stats = FFStore.getDoorStats();
+    if (stats.total > 0 || FFStore.get('fridgeDoorLog')?.length > 0) {
+      renderDoorStats({ door: { counts: stats.hourly } });
+    }
+  }
+  syncDoorFromStore();
+  FFStore.on('fridgeDoorLog', syncDoorFromStore);
+
+  /* 2. 视觉检测食材 → 自动分配到冰箱分区（与后端 db.py ZONE_RULES 对齐） */
+  const ZONE_MAP = {
+    '水果': 'veggie', '蔬菜': 'veggie', '根茎类': 'veggie',
+    '肉类': 'freezer', '海鲜': 'freezer', '冷冻': 'freezer',
+    '坚果豆类': 'door', '调味品': 'door', '饮品': 'door',
+    '乳制品': 'fridge', '蛋类': 'fridge', '主食': 'fridge',
+    '未分类': 'fridge'
+  };
+  const FROZEN_KEYWORDS = ['鱼','虾','肉','排骨','鸡','鸭','冷冻','冰淇淋','牛排','猪','羊'];
+
+  /* 不同分类对应的徽章配色 */
+  const CAT_BADGE = {
+    '水果':     'bg-yellow-100 text-yellow-700',
+    '蔬菜':     'bg-green-100 text-green-700',
+    '根茎类':   'bg-pink-100 text-pink-700',
+    '坚果豆类': 'bg-amber-100 text-amber-700',
+    '肉类':     'bg-red-100 text-red-700',
+    '海鲜':     'bg-sky-100 text-sky-700',
+    '冷冻':     'bg-violet-100 text-violet-700',
+    '乳制品':   'bg-fuchsia-100 text-fuchsia-700',
+    '蛋类':     'bg-orange-100 text-orange-700',
+    '主食':     'bg-stone-100 text-stone-700',
+    '调味品':   'bg-lime-100 text-lime-700',
+    '饮品':     'bg-cyan-100 text-cyan-700',
+    '未分类':   'bg-slate-100 text-slate-600',
+  };
+
+  function categorizeToZone(item) {
+    const name = item.name || '';
+    if (FROZEN_KEYWORDS.some(k => name.includes(k))) return 'freezer';
+    return ZONE_MAP[item.category] || 'fridge';
+  }
+
+  /* 根据 expirationDate 算出当前状态，用于区分显示已过期 / 即将过期 */
+  /* 同步挂到 window 上，让 IIFE 之外的 toggleZoneDetail / _renderZoneDetailBody 也能调用 */
+  function _itemStatus(item) {
+    if (!item || !item.expirationDate) return { status: 'fresh', diffDays: null };
+    const exp = new Date(item.expirationDate);
+    if (isNaN(exp.getTime())) return { status: 'fresh', diffDays: null };
+    const now = new Date(); now.setHours(0,0,0,0); exp.setHours(0,0,0,0);
+    const diff = Math.ceil((exp - now) / 86400000);
+    if (diff < 0)  return { status: 'expired',  diffDays: diff };
+    if (diff <= 5) return { status: 'expiring', diffDays: diff };
+    return { status: 'fresh', diffDays: diff };
+  }
+  window._itemStatus = _itemStatus;
+
+  function syncInventoryToZones() {
+    const inv = FFStore.get('fridgeInventory') || [];
+    /* 按分区分组 */
+    const grouped = { fridge: [], veggie: [], zero: [], freezer: [], door: [] };
+    inv.forEach(item => {
+      const z = categorizeToZone(item);
+      if (grouped[z] && !grouped[z].find(i => i.name === item.name)) {
+        grouped[z].push(item);
+      }
+    });
+    /* 完全覆盖 mock 数据：FFStore 是真相来源 */
+    for (const [zoneId, items] of Object.entries(grouped)) {
+      const dotsEl  = document.getElementById(`zone-${zoneId}-dots`);
+      const countEl = document.getElementById(`zone-${zoneId}-count`);
+      if (dotsEl) {
+        if (items.length === 0) {
+          // 该分区空：保留 mock 占位 dots（如果有）
+          if (window._fridgeData && _fridgeData.zones && _fridgeData.zones[zoneId]) {
+            const mockItems = _fridgeData.zones[zoneId].items || [];
+            dotsEl.innerHTML = mockItems.slice(0, 4).map(i => {
+              const n = typeof i === 'string' ? i : (i.name || i);
+              return `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-white/60 text-slate-500" title="${n}（示例数据）">${n}</span>`;
+            }).join('') + (mockItems.length > 4 ? `<span class="text-[9px] text-slate-300">+${mockItems.length-4}</span>` : '');
+          } else {
+            dotsEl.innerHTML = '';
+          }
+        } else {
+          // 排序：已过期 → 即将过期 → 新鲜（让重要的优先露脸）
+          const statusOrder = { expired: 0, expiring: 1, fresh: 2 };
+          const sorted = items.slice().sort((a, b) => {
+            const sa = _itemStatus(a).status;
+            const sb = _itemStatus(b).status;
+            return statusOrder[sa] - statusOrder[sb];
+          });
+          // 该分区有真实库存：过期 / 即将过期高亮，其它按分类带色
+          dotsEl.innerHTML = sorted.slice(0, 6).map(it => {
+            const cat = it.category || '未分类';
+            const { status, diffDays } = _itemStatus(it);
+            let cls, prefix = '', titleSuffix = '';
+            if (status === 'expired') {
+              // 静态强对比，不再 pulse 闪烁
+              cls = 'bg-red-600 text-white border-2 border-red-800 shadow-sm';
+              prefix = '⚠ ';
+              titleSuffix = ` · 已过期${Math.abs(diffDays)}天`;
+            } else if (status === 'expiring') {
+              cls = 'bg-amber-400 text-amber-900 border-2 border-amber-600 shadow-sm';
+              prefix = '⏰ ';
+              titleSuffix = diffDays === 0 ? ' · 今天过期' : ` · 还剩${diffDays}天`;
+            } else {
+              cls = CAT_BADGE[cat] || CAT_BADGE['未分类'];
+            }
+            return `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold ${cls} cursor-default" title="${it.name} · ${cat}${titleSuffix}">${prefix}${it.name}</span>`;
+          }).join('') + (sorted.length > 6 ? `<span class="text-[9px] text-slate-400">+${sorted.length-6}</span>` : '');
+        }
+      }
+      if (countEl) {
+        // 计数也分级：有过期就显示红色警示数字
+        const expiredCount  = items.filter(i => _itemStatus(i).status === 'expired').length;
+        const expiringCount = items.filter(i => _itemStatus(i).status === 'expiring').length;
+        if (items.length === 0) {
+          countEl.textContent = '';
+          countEl.className = countEl.className.replace(/text-(red|amber)-\d{3}/g, '');
+        } else if (expiredCount > 0) {
+          countEl.textContent = `${items.length}项 · ${expiredCount}过期`;
+          countEl.style.color = '#dc2626';
+          countEl.style.fontWeight = '800';
+        } else if (expiringCount > 0) {
+          countEl.textContent = `${items.length}项 · ${expiringCount}将过期`;
+          countEl.style.color = '#d97706';
+          countEl.style.fontWeight = '700';
+        } else {
+          countEl.textContent = `${items.length}项`;
+          countEl.style.color = '';
+          countEl.style.fontWeight = '';
+        }
+      }
+    }
+    /* 用 FFStore 数据替换 _fridgeData.zones 的 items（多智能体的下游也读这个） */
+    if (window._fridgeData && _fridgeData.zones) {
+      for (const [zoneId, items] of Object.entries(grouped)) {
+        if (_fridgeData.zones[zoneId] && items.length > 0) {
+          _fridgeData.zones[zoneId].items = items.map(it => it.name);
+        }
+      }
+    }
+  }
+  syncInventoryToZones();
+  FFStore.on('fridgeInventory', syncInventoryToZones);
+  // 暴露给外部，方便 renderAllFridgePanels 重渲染 mock dots 之后立即把 FFStore 数据再覆盖回来
+  window._syncInventoryToZones = syncInventoryToZones;
+})();
+</script>
+</body>
+</html>

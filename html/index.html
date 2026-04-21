@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>食物营养分析</title>
+  <link href="/static/fonts/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+  <link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+  <script src="/static/js/tailwind-config.js"></script>
+  <style>
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .editorial-shadow { box-shadow: 0 40px 80px -20px rgba(0, 109, 64, 0.08); }
+    body { font-family: 'Inter', sans-serif; background-color: #F5FAF6; }
+    h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #83F6B2; border-radius: 3px; }
+    html { scroll-behavior: smooth; }
+    
+    /* old nav CSS removed — nav.js handles navigation */
+  </style>
+</head>
+<body class="text-on-surface min-h-screen">
+  <main style="padding-top: 64px;">
+
+    <!-- 英雄区 -->
+    <section class="relative overflow-hidden py-16 px-6 lg:px-16">
+      <div class="max-w-7xl mx-auto">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <span class="inline-block py-1 px-3 rounded-full bg-primary-container/30 text-primary text-xs font-bold tracking-widest uppercase mb-6">AI 食物营养分析</span>
+            <h1 class="text-5xl lg:text-7xl font-extrabold tracking-tighter leading-[0.95] mb-6">
+              洞悉每一口<br/><span class="text-primary">食物的营养。</span>
+            </h1>
+            <p class="text-lg text-on-surface-variant max-w-lg leading-relaxed mb-8">
+              上传食物图片，AI智能识别食物种类，详细分析热量、蛋白质、碳水化合物等营养成分，为您的健康饮食提供科学依据。
+            </p>
+            <div class="flex items-center gap-4 text-sm text-on-surface-variant">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary text-base" style="font-variation-settings:'FILL' 1;">verified</span>
+                <span>AI精准识别</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary text-base" style="font-variation-settings:'FILL' 1;">science</span>
+                <span>营养数据库支撑</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 英雄图像区域 -->
+          <div class="relative h-80 lg:h-96 flex items-center justify-center">
+            <div class="absolute inset-0 bg-gradient-to-tr from-primary/5 to-secondary/5 rounded-[3rem] -rotate-3"></div>
+            <div class="relative w-full h-full bg-surface-container-lowest rounded-[2.5rem] overflow-hidden editorial-shadow border border-outline-variant/10">
+              <img id="heroImg" src="../image/hero2.png" alt="食物营养分析" class="w-full h-full object-cover">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 功能说明 Bento 网格 -->
+    <section class="py-12 px-6 lg:px-16 bg-surface-container-low">
+      <div class="max-w-7xl mx-auto">
+        <div class="grid md:grid-cols-3 gap-4">
+          <div class="md:col-span-2 bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/10 editorial-shadow">
+            <span class="material-symbols-outlined text-primary mb-4 text-3xl">camera_alt</span>
+            <h3 class="font-headline text-xl font-bold mb-3">食物识别栏目</h3>
+            <p class="text-on-surface-variant leading-relaxed">支持上传 JPG/PNG 图片识别食物名称，利用多模态 AI 模型精确分析图片内容，识别结果自动缓存供后续营养分析使用。</p>
+          </div>
+          <div class="bg-primary p-8 rounded-xl editorial-shadow text-on-primary flex flex-col justify-between">
+            <span class="material-symbols-outlined text-primary-container text-3xl mb-4">bar_chart</span>
+            <div>
+              <h3 class="font-headline text-xl font-bold mb-3">营养分析</h3>
+              <p class="text-primary-container/80 text-sm leading-relaxed">识别完成后一键进入营养分析页面，获取详细的宏量和微量营养素报告。</p>
+            </div>
+          </div>
+          <div class="md:col-span-3 bg-surface-container-highest p-6 rounded-xl">
+            <div class="flex items-center justify-between w-full max-w-3xl mx-auto">
+              <div class="flex flex-col items-center">
+                <div id="step1Indicator" class="w-10 h-10 rounded-full border-2 border-primary flex items-center justify-center text-primary font-bold">1</div>
+                <p class="text-on-surface-variant text-sm font-bold mt-2">录入用户基础信息</p>
+              </div>
+              <div class="flex-1 h-1 bg-primary mx-4"></div>
+              <div class="flex flex-col items-center">
+                <div id="step2Indicator" class="w-10 h-10 rounded-full border-2 border-primary flex items-center justify-center text-primary font-bold">2</div>
+                <p class="text-on-surface-variant text-sm font-bold mt-2">上传食物图片</p>
+              </div>
+              <div class="flex-1 h-1 bg-primary mx-4"></div>
+              <div class="flex flex-col items-center">
+                <div id="step3Indicator" class="w-10 h-10 rounded-full border-2 border-primary flex items-center justify-center text-primary font-bold">3</div>
+                <p class="text-on-surface-variant text-sm font-bold mt-2">点击识别查看结果</p>
+              </div>
+              <div class="flex-1 h-1 bg-primary mx-4"></div>
+              <div class="flex flex-col items-center">
+                <div id="step4Indicator" class="w-10 h-10 rounded-full border-2 border-primary flex items-center justify-center text-primary font-bold">4</div>
+                <p class="text-on-surface-variant text-sm font-bold mt-2">进入营养分析页面</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 食物识别工作区 -->
+    <section class="py-12 px-6 lg:px-16">
+      <div class="max-w-3xl mx-auto">
+        <div class="mb-8">
+          <h2 class="font-headline text-3xl font-extrabold tracking-tighter">食物识别</h2>
+          <p class="text-on-surface-variant mt-2">上传一张食物图片，AI将自动识别食物种类</p>
+        </div>
+
+        <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10 space-y-6">
+
+          <!-- 上传区域 -->
+          <label class="block cursor-pointer">
+            <div id="uploadArea" class="border-2 border-dashed border-outline-variant/50 rounded-xl text-center py-12 px-6 hover:border-primary hover:bg-surface-container transition-all duration-300">
+              <span class="material-symbols-outlined text-on-surface-variant text-5xl mb-4">cloud_upload</span>
+              <p class="font-headline font-semibold text-on-surface mb-1">点击上传食物图片</p>
+              <p class="text-on-surface-variant text-sm">支持 JPG、PNG 格式</p>
+            </div>
+            <input type="file" id="foodImage" accept="image/*" class="hidden">
+          </label>
+
+          <!-- 图片预览 -->
+          <div class="preview hidden" id="imagePreview">
+            <img id="previewImg" alt="preview" class="w-full max-h-96 object-cover rounded-xl">
+          </div>
+
+          <!-- 识别按钮 -->
+          <button type="button" onclick="recognizeFood(event); return false;"
+            class="w-full bg-primary text-on-primary py-3.5 rounded-xl font-headline font-bold hover:brightness-105 transition-all active:scale-95 editorial-shadow">
+            识别食物
+          </button>
+
+          <!-- 结果区 -->
+          <div id="foodResult" class="bg-surface-container p-4 rounded-xl text-on-surface-variant text-sm leading-relaxed">
+            等待识别...
+          </div>
+
+          <!-- 跳转按钮 -->
+          <button id="toNutritionBtn" type="button" onclick="completeStep(4); location.href='nutrition-report.html'"
+            class="w-full hidden bg-surface-container-high text-primary py-3.5 rounded-xl font-headline font-bold hover:brightness-105 transition-all active:scale-95 flex items-center justify-center gap-2">
+            <span>去营养分析</span>
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </button>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-surface-container-low border-t border-outline-variant/10 py-12 px-6 lg:px-16">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-8">
+      <div class="max-w-xs">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary text-sm" style="font-variation-settings:'FILL' 1;">nutrition</span>
+          </div>
+          <span class="font-headline font-bold text-primary">智能冰箱饮食管理</span>
+        </div>
+        <p class="text-sm text-on-surface-variant leading-relaxed">利用 AI 技术，为您提供个性化的科学饮食管理方案。</p>
+      </div>
+      <!-- 多智能体入口 -->
+      <div class="w-full md:w-auto" style="flex:1.5;">
+        <div class="rounded-2xl border border-primary/15 bg-gradient-to-br from-surface-container-lowest to-primary-container/10 p-6 relative overflow-hidden">
+          <!-- 装饰背景 -->
+          <div style="position:absolute;top:-20px;right:-20px;width:100px;height:100px;background:radial-gradient(circle,rgba(0,109,64,0.06) 0%,transparent 70%);border-radius:50%;"></div>
+          <!-- 标题行 -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-base" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+              </div>
+              <div>
+                <span class="font-headline text-sm font-bold text-on-surface">多智能体系统</span>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <span style="width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                  <span class="text-[10px] text-on-surface-variant/60">MULTI-AGENT</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 智能体标签 -->
+          <div class="grid grid-cols-3 gap-1.5 mb-4">
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🏥</span><span class="text-on-surface-variant font-medium">健康</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🍳</span><span class="text-on-surface-variant font-medium">食谱</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🛒</span><span class="text-on-surface-variant font-medium">购物</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🧠</span><span class="text-on-surface-variant font-medium">心理</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💰</span><span class="text-on-surface-variant font-medium">节俭</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💬</span><span class="text-on-surface-variant font-medium">对话</span>
+            </div>
+          </div>
+          <p class="text-xs text-on-surface-variant leading-relaxed mb-4">想看更多信息？想问更多问题？快来多智能体一探究竟！</p>
+          <a href="agent-home.html" class="flex items-center justify-center gap-2 w-full bg-primary text-on-primary text-xs font-bold py-2.5 rounded-xl hover:brightness-110 transition-all shadow-sm shadow-primary/20">
+            进入多智能体
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-10 text-sm">
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">功能</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="fridge.html" class="hover:text-primary transition-colors">冰箱健康管理</a></li>
+            <li><a href="index.html" class="hover:text-primary transition-colors">食物营养分析</a></li>
+            <li><a href="nutrition-report.html" class="hover:text-primary transition-colors">营养报告</a></li>
+            <li><a href="science.html" class="hover:text-primary transition-colors">健康科普</a></li>
+            <li><a href="comment.html" class="hover:text-primary transition-colors">留言板</a></li>
+                        <li><a href="agent-home.html" class="hover:text-primary transition-colors">多智能体</a></li>
+          </ul>
+        </div>
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">系统</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="home.html" class="hover:text-primary transition-colors">首页</a></li>
+            <li><a href="home.html#features" class="hover:text-primary transition-colors">核心功能</a></li>
+            <li><a href="home.html#about" class="hover:text-primary transition-colors">关于我们</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto mt-10 pt-6 border-t border-outline-variant/10">
+      <span class="text-xs text-on-surface-variant/50">© 2026 AI饮食管理系统. 保留所有权利.</span>
+    </div>
+  </footer>
+
+  <script>
+    let selectedFoodFile = null;
+    let selectedFoodFileName = "";
+
+    const foodImageInput = document.getElementById("foodImage");
+    const imagePreview = document.getElementById("imagePreview");
+    const previewImg = document.getElementById("previewImg");
+    const uploadArea = document.getElementById("uploadArea");
+
+    // 标记步骤为完成状态
+    function completeStep(stepNumber) {
+      const indicator = document.getElementById(`step${stepNumber}Indicator`);
+      if (indicator) {
+        indicator.className = "w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold";
+        indicator.textContent = "✓";
+      }
+    }
+
+    // 初始化时标记第一步为完成
+    window.addEventListener('DOMContentLoaded', function() {
+      completeStep(1);
+    });
+
+    foodImageInput.addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFoodFile = file;
+      selectedFoodFileName = file.name || "food_image.jpg";
+      handleFileSelect(file);
+      // 标记第二步为完成
+      completeStep(2);
+    });
+
+    function handleFileSelect(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        previewImg.src = e.target.result;
+        imagePreview.classList.remove("hidden");
+        uploadArea.classList.add("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function recognizeFood(event) {
+      if (event) { event.preventDefault(); event.stopPropagation(); }
+      const file = selectedFoodFile || (foodImageInput.files ? foodImageInput.files[0] : null);
+      const foodResult = document.getElementById("foodResult");
+      const toNutritionBtn = document.getElementById("toNutritionBtn");
+      if (toNutritionBtn) toNutritionBtn.classList.add("hidden");
+      if (foodResult) foodResult.textContent = "正在识别食物，请稍候...";
+
+      if (!file) {
+        if (foodResult) foodResult.textContent = "错误：请上传食物图片！";
+        return false;
+      }
+
+      try {
+        const formData = new FormData();
+        formData.append("food_image", file, selectedFoodFileName || (file && file.name) || "food_image.jpg");
+        const response = await fetch("/api/recognize_food_image", { method: "POST", body: formData });
+        if (!response.ok) throw new Error("HTTP错误，状态码：" + response.status);
+
+        const raw = await response.text();
+        let data = null;
+        try { data = JSON.parse(raw); } catch (_) {}
+        const name = data ? (data.food_name || data.foodName || data.name || "") : "";
+        if (!name) throw new Error("识别结果为空或字段不匹配：" + raw.slice(0, 200));
+
+        const recognizedFood = String(name).trim();
+        if (foodResult) foodResult.textContent = "识别出的食物：" + recognizedFood;
+        localStorage.setItem("food_ai_recognized_food", recognizedFood);
+
+        const existingUserInfo = localStorage.getItem("food_ai_user_info");
+        if (existingUserInfo) {
+          try { JSON.parse(existingUserInfo); } catch (e) { localStorage.removeItem("food_ai_user_info"); }
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) { localStorage.setItem("food_ai_image", e.target.result); };
+        reader.readAsDataURL(file);
+
+        if (toNutritionBtn) toNutritionBtn.classList.remove("hidden");
+        // 标记第三步为完成
+        completeStep(3);
+      } catch (error) {
+        if (foodResult) foodResult.textContent = "识别失败：" + (error && error.message ? error.message : String(error));
+      }
+      return false;
+    }
+
+  </script>
+<script src="/static/js/nav.js"></script>
+</body>
+</html>

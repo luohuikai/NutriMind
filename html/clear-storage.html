@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>清除存储</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="/static/fonts/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2DD375',
+                        'on-primary': '#ffffff',
+                        'primary-container': '#83F6B2',
+                        'on-primary-container': '#002111',
+                        secondary: '#E8F5E9',
+                        'on-secondary': '#1C1B1B',
+                        'secondary-container': '#c2e8ff',
+                        tertiary: '#87512A',
+                        'tertiary-container': '#ffdcc7',
+                        surface: '#F5FAF6',
+                        'surface-bright': '#F5FAF6',
+                        'surface-container-low': '#EEF4EF',
+                        'surface-container': '#E8EEE9',
+                        'surface-container-high': '#E2E8E3',
+                        'surface-container-highest': '#DCE2DD',
+                        'surface-container-lowest': '#ffffff',
+                        'on-surface': '#1C1B1B',
+                        'on-surface-variant': '#3F4841',
+                        'outline-variant': '#BFC9C0',
+                        outline: '#6F796F',
+                        background: '#FAFAFA',
+                        darkGreen: '#1E9E5E',
+                        lightGreen: '#C8F7C5',
+                        accentGreen: '#4CAF50',
+                        freshGreen: '#81C784',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        headline: ['Manrope', 'sans-serif'],
+                        body: ['Inter', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+    <style>
+        /* 导航栏链接样式 */
+        .nav-link {
+            position: relative;
+            color: #333;
+            text-decoration: none;
+            padding: 8px 0 8px 12px;
+            transition: color 0.3s ease;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-block;
+        }
+        
+        .nav-link:hover {
+            color: #2DD375;
+        }
+        
+        .nav-link::before {
+            content: '▼';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 8px;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover::before {
+            opacity: 1;
+            transform: translateY(-50%) scale(1.1);
+            color: #2DD375;
+        }
+        
+        /* 下拉菜单样式 */
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 255, 240, 0.95));
+            min-width: 150px;
+            box-shadow: 0 4px 12px rgba(45, 211, 117, 0.15), 0 2px 6px rgba(45, 211, 117, 0.1);
+            padding: 10px 0;
+            z-index: 999;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(45, 211, 117, 0.3);
+            overflow: hidden;
+        }
+        
+        .dropdown-menu a {
+            text-align: left;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        
+        .dropdown-menu a:hover {
+            color: #2DD375 !important;
+        }
+        
+        .dropdown-menu a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 1px;
+            bottom: 8px;
+            left: 20px;
+            background-color: #2DD375;
+            transition: width 0.3s ease;
+        }
+        
+        .dropdown-menu a:hover::after {
+            width: calc(100% - 40px);
+        }
+        
+        .menu-hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-50%) rotateX(90deg) translateY(-10px);
+            pointer-events: none;
+            max-height: 0;
+            padding: 0 0;
+        }
+        
+        .menu-visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) rotateX(0deg) translateY(0);
+            pointer-events: auto;
+            max-height: 300px;
+            padding: 10px 0;
+        }
+        
+        /* 导航栏样式 */
+        #navbar {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          background-color: rgb(222, 222, 222);
+          padding: 10px 20px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          z-index: 1000;
+          height: 60px;
+          display: flex;
+          align-items: center;
+        }
+    </style>
+</head>
+<body class="bg-background font-sans">
+    <!-- 固定顶部导航栏 -->
+  <nav id="navbar">
+    <div style="display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; width: 100%;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div style="width: 40px; height: 40px; background-color: #2DD375; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+          <i class="fa fa-leaf" style="color: white;"></i>
+        </div>
+        <span style="font-size: 18px; font-weight: bold; color: #333;">智能冰箱健康饮食管理</span>
+      </div>
+      <div style="display: flex; gap: 20px; position: absolute; left: 50%; transform: translateX(-50%);">
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="home">首页</span>
+          <div class="dropdown-menu menu-hidden" id="homeMenu">
+            <a href="home.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">首页</a>
+            <a href="#features" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">核心功能</a>
+          </div>
+        </div>
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="features">核心功能</span>
+          <div class="dropdown-menu menu-hidden" id="featuresMenu">
+            <a href="fridge.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">冰箱饮食健康管理</a>
+            <a href="index.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">食物营养分析</a>
+            <a href="science.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">食物健康知识科普</a>
+            <a href="comment.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">用户留言板</a>
+          </div>
+        </div>
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="about">多智能体</span>
+          <div class="dropdown-menu menu-hidden" id="aboutMenu">
+            <a href="agent-home.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">主页</a>
+            <a href="health_plan.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">健康方案</a>
+            <a href="shopping.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">冰箱状态</a>
+            <a href="community.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">社区食谱</a>
+            <a href="analysis.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">AI分析</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </nav>
+  
+  <div style="margin-top: 60px;"></div>
+
+    <main class="pt-16 px-6 lg:px-16">
+        <div class="max-w-2xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">清除localStorage</h1>
+            <button onclick="clearStorage()" class="px-6 py-3 bg-primary text-white rounded-lg font-medium transition-all duration-300 hover:bg-darkGreen active:scale-95">
+                点击清除localStorage
+            </button>
+            <p id="status" class="mt-4 text-lg"></p>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航栏下拉菜单功能 - 鼠标悬停
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                // 鼠标悬停显示菜单
+                item.addEventListener('mouseenter', function() {
+                    const menu = this.querySelector('.dropdown-menu');
+                    if (menu) {
+                        // 关闭所有其他菜单
+                        document.querySelectorAll('.dropdown-menu').forEach(otherMenu => {
+                            if (otherMenu !== menu) {
+                                otherMenu.classList.remove('menu-visible');
+                                otherMenu.classList.add('menu-hidden');
+                            }
+                        });
+                        // 显示当前菜单
+                        menu.classList.remove('menu-hidden');
+                        menu.classList.add('menu-visible');
+                    }
+                });
+                
+                // 鼠标离开隐藏菜单
+                item.addEventListener('mouseleave', function() {
+                    const menu = this.querySelector('.dropdown-menu');
+                    if (menu) {
+                        // 添加延迟，让用户有时间移动到下拉菜单
+                        setTimeout(() => {
+                            // 检查鼠标是否还在菜单项或下拉菜单上
+                            const isHovering = this.matches(':hover') || menu.matches(':hover');
+                            if (!isHovering) {
+                                menu.classList.remove('menu-visible');
+                                menu.classList.add('menu-hidden');
+                            }
+                        }, 200);
+                    }
+                });
+                
+                // 下拉菜单鼠标悬停时保持显示
+                const menu = item.querySelector('.dropdown-menu');
+                if (menu) {
+                    menu.addEventListener('mouseenter', function() {
+                        this.classList.remove('menu-hidden');
+                        this.classList.add('menu-visible');
+                    });
+                    
+                    menu.addEventListener('mouseleave', function() {
+                        this.classList.remove('menu-visible');
+                        this.classList.add('menu-hidden');
+                    });
+                }
+            });
+            
+            // 点击其他地方关闭菜单
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('.nav-item')) {
+                    document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                        menu.classList.remove('menu-visible');
+                        menu.classList.add('menu-hidden');
+                    });
+                }
+            });
+        });
+
+        function clearStorage() {
+            localStorage.removeItem('messages');
+            document.getElementById('status').textContent = 'localStorage已清除，请返回comment.html查看默认留言和评论';
+        }
+    </script>
+<script src="../static/js/nav.js"></script>
+</body>
+</html>

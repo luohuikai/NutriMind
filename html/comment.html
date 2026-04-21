@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户留言板</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+  <link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+  <link href="/static/fonts/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+  <script src="/static/js/tailwind-config.js"></script>
+  <style>
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .editorial-shadow { box-shadow: 0 40px 80px -20px rgba(0, 109, 64, 0.08); }
+    body { font-family: 'Inter', sans-serif; background-color: #F5FAF6; }
+    h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #83F6B2; border-radius: 3px; }
+    html { scroll-behavior: smooth; }
+    /* old nav CSS removed — nav.js handles navigation */
+  </style>
+</head>
+<body class="text-on-surface min-h-screen">
+
+  <main style="padding-top: 64px;">
+
+    <!-- Hero区域 -->
+    <section class="relative overflow-hidden py-16 px-6 lg:px-16">
+      <div class="max-w-7xl mx-auto">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <span class="inline-block py-1 px-3 rounded-full bg-primary-container/30 text-primary text-xs font-bold tracking-widest uppercase mb-6">社区留言板</span>
+            <h1 class="text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95] mb-6">
+              食愈生活<br/><span class="text-primary">健康社区。</span>
+            </h1>
+            <p class="text-lg text-on-surface-variant max-w-lg leading-relaxed">
+              分享您的饮食心得，提出疑问，与社区成员互助交流。每一条留言都是一份健康的分享。
+            </p>
+          </div>
+          <div class="relative h-64 lg:h-80">
+            <div class="absolute inset-0 bg-gradient-to-tr from-primary/5 to-secondary/5 rounded-[2.5rem] -rotate-2"></div>
+            <div class="relative w-full h-full rounded-[2rem] overflow-hidden editorial-shadow border border-outline-variant/10">
+              <img src="../image/用户留言板.jpg" alt="社区留言板" class="w-full h-full object-cover">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 社区讨论模块 -->
+    <section class="pb-10 px-6 lg:px-16" id="discussion">
+      <div class="max-w-7xl mx-auto">
+        <div class="mb-8">
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-2">社区讨论</span>
+          <h2 class="font-headline text-2xl font-bold">选择讨论模块</h2>
+        </div>
+        <div class="grid md:grid-cols-2 gap-5">
+
+          <!-- 模块卡片1 -->
+          <div class="bg-surface-container-lowest rounded-xl p-6 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-start gap-4 mb-4">
+              <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-2xl flex-shrink-0">❓</div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-headline text-lg font-bold mb-1">饮食疑问互助解答</h3>
+                <p class="text-sm text-on-surface-variant leading-relaxed">在这里提出您的饮食困惑，社区成员将热心为您解答。无论是营养搭配还是特殊饮食需求，都能找到专业建议。</p>
+              </div>
+            </div>
+            <button onclick="selectModule('饮食疑问互助解答')"
+              class="w-full bg-primary text-on-primary py-2.5 rounded-xl text-sm font-headline font-bold hover:brightness-105 transition-all active:scale-95 mb-4">
+              点击留言
+            </button>
+            <div id="module-messages-0">
+              <div class="flex items-center justify-between bg-surface-container rounded-xl p-3 cursor-pointer transition-all duration-300 hover:bg-primary/10 hover:shadow-md active:scale-98 mb-3" onclick="toggleModuleMessages(0)">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-primary">comment</span>
+                  <span class="text-xs font-bold tracking-widest uppercase text-on-surface-variant">本模块留言</span>
+                </div>
+                <span id="module-toggle-0" class="material-symbols-outlined text-sm text-primary transition-transform duration-300">expand_more</span>
+              </div>
+              <div id="module-messages-list-0" class="space-y-2 max-h-0 overflow-hidden transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <!-- 模块卡片2 -->
+          <div class="bg-surface-container-lowest rounded-xl p-6 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-start gap-4 mb-4">
+              <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center text-2xl flex-shrink-0">🥬</div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-headline text-lg font-bold mb-1">食材挑选和避坑指南</h3>
+                <p class="text-sm text-on-surface-variant leading-relaxed">分享食材选购技巧，避免踩坑。从新鲜度辨别到产地选择，帮助您挑选最优质的食材。</p>
+              </div>
+            </div>
+            <button onclick="selectModule('食材挑选和避坑指南')"
+              class="w-full bg-primary text-on-primary py-2.5 rounded-xl text-sm font-headline font-bold hover:brightness-105 transition-all active:scale-95 mb-4">
+              点击留言
+            </button>
+            <div id="module-messages-1">
+              <div class="flex items-center justify-between bg-surface-container rounded-xl p-3 cursor-pointer transition-all duration-300 hover:bg-primary/10 hover:shadow-md active:scale-98 mb-3" onclick="toggleModuleMessages(1)">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-primary">comment</span>
+                  <span class="text-xs font-bold tracking-widest uppercase text-on-surface-variant">本模块留言</span>
+                </div>
+                <span id="module-toggle-1" class="material-symbols-outlined text-sm text-primary transition-transform duration-300">expand_more</span>
+              </div>
+              <div id="module-messages-list-1" class="space-y-2 max-h-0 overflow-hidden transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <!-- 模块卡片3 -->
+          <div class="bg-surface-container-lowest rounded-xl p-6 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-start gap-4 mb-4">
+              <div class="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center text-2xl flex-shrink-0">🧂</div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-headline text-lg font-bold mb-1">控糖控盐饮食心得</h3>
+                <p class="text-sm text-on-surface-variant leading-relaxed">交流低糖低盐饮食经验，分享健康食谱与烹饪技巧。适合关注血糖、血压健康的朋友。</p>
+              </div>
+            </div>
+            <button onclick="selectModule('控糖控盐饮食心得')"
+              class="w-full bg-primary text-on-primary py-2.5 rounded-xl text-sm font-headline font-bold hover:brightness-105 transition-all active:scale-95 mb-4">
+              点击留言
+            </button>
+            <div id="module-messages-2">
+              <div class="flex items-center justify-between bg-surface-container rounded-xl p-3 cursor-pointer transition-all duration-300 hover:bg-primary/10 hover:shadow-md active:scale-98 mb-3" onclick="toggleModuleMessages(2)">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-primary">comment</span>
+                  <span class="text-xs font-bold tracking-widest uppercase text-on-surface-variant">本模块留言</span>
+                </div>
+                <span id="module-toggle-2" class="material-symbols-outlined text-sm text-primary transition-transform duration-300">expand_more</span>
+              </div>
+              <div id="module-messages-list-2" class="space-y-2 max-h-0 overflow-hidden transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <!-- 模块卡片4 -->
+          <div class="bg-surface-container-lowest rounded-xl p-6 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-start gap-4 mb-4">
+              <div class="w-12 h-12 rounded-xl bg-pink-100 flex items-center justify-center text-2xl flex-shrink-0">🌸</div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-headline text-lg font-bold mb-1">四季养生食材推荐</h3>
+                <p class="text-sm text-on-surface-variant leading-relaxed">根据节气推荐应季食材，分享传统养生智慧。顺应自然，吃出健康好身体。</p>
+              </div>
+            </div>
+            <button onclick="selectModule('四季养生食材推荐')"
+              class="w-full bg-primary text-on-primary py-2.5 rounded-xl text-sm font-headline font-bold hover:brightness-105 transition-all active:scale-95 mb-4">
+              点击留言
+            </button>
+            <div id="module-messages-3">
+              <div class="flex items-center justify-between bg-surface-container rounded-xl p-3 cursor-pointer transition-all duration-300 hover:bg-primary/10 hover:shadow-md active:scale-98 mb-3" onclick="toggleModuleMessages(3)">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sm text-primary">comment</span>
+                  <span class="text-xs font-bold tracking-widest uppercase text-on-surface-variant">本模块留言</span>
+                </div>
+                <span id="module-toggle-3" class="material-symbols-outlined text-sm text-primary transition-transform duration-300">expand_more</span>
+              </div>
+              <div id="module-messages-list-3" class="space-y-2 max-h-0 overflow-hidden transition-all duration-300"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 留言板区域 -->
+    <section class="pb-10 px-6 lg:px-16" id="messageBoard">
+      <div class="max-w-7xl mx-auto">
+        <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10 mb-6">
+          <div class="flex items-center justify-between mb-6 cursor-pointer" onclick="toggleSection('messageForm')">
+            <div>
+              <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-2">留言板</span>
+              <h2 class="font-headline text-2xl font-bold">分享您的想法与疑问</h2>
+            </div>
+            <span id="messageForm-toggle" class="material-symbols-outlined text-primary transition-transform duration-300">expand_more</span>
+          </div>
+
+          <div id="messageForm-content" class="space-y-5 transition-all duration-300">
+            <!-- 当前用户身份提示条：登录显示 "以 张先生 身份发表"，未登录显示红色提示 -->
+            <div id="formIdentityBar" class="mb-4 p-3 rounded-xl border text-sm flex items-center gap-2">
+              <span class="material-symbols-outlined text-base">person</span>
+              <span id="formIdentityText">正在检查登录状态...</span>
+            </div>
+            <form id="messageForm" class="space-y-5">
+              <div>
+                <label class="block text-xs font-bold tracking-widest uppercase text-on-surface-variant/70 mb-2">选择模块 <span class="text-red-500">*</span></label>
+                <select id="moduleSelect" required
+                  class="w-full px-4 py-3 rounded-xl bg-surface-container border-0 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm">
+                  <option value="">请选择要发表的模块</option>
+                  <option value="饮食疑问互助解答">饮食疑问互助解答</option>
+                  <option value="食材挑选和避坑指南">食材挑选和避坑指南</option>
+                  <option value="控糖控盐饮食心得">控糖控盐饮食心得</option>
+                  <option value="四季养生食材推荐">四季养生食材推荐</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold tracking-widest uppercase text-on-surface-variant/70 mb-2">您的想法 <span class="text-red-500">*</span></label>
+                <textarea id="contentInput" placeholder="请详细描述您的问题或想法..." required rows="4"
+                  class="w-full px-4 py-3 rounded-xl bg-surface-container border-0 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm resize-y"></textarea>
+              </div>
+
+              <button type="submit" id="submitMessageBtn"
+                class="w-full bg-primary text-on-primary py-3.5 rounded-xl font-headline font-bold hover:brightness-105 transition-all active:scale-95">
+                提交留言
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- 留言列表 -->
+        <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10" id="messagesSection">
+          <div class="flex items-center justify-between mb-6 cursor-pointer" onclick="toggleSection('messagesList')">
+            <h3 class="font-headline text-xl font-bold">留言列表</h3>
+            <span id="messagesList-toggle" class="material-symbols-outlined text-primary transition-transform duration-300">expand_more</span>
+          </div>
+          <div id="messagesList-content" class="space-y-4 transition-all duration-300">
+            <div id="messagesList" class="space-y-4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-surface-container-low border-t border-outline-variant/10 py-12 px-6 lg:px-16">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-8">
+      <div class="max-w-xs">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary text-sm" style="font-variation-settings:'FILL' 1;">nutrition</span>
+          </div>
+          <span class="font-headline font-bold text-primary">智能冰箱饮食管理</span>
+        </div>
+        <p class="text-sm text-on-surface-variant leading-relaxed">利用 AI 技术，为您提供个性化的科学饮食管理方案。</p>
+      </div>
+      <!-- 多智能体入口 -->
+      <div class="w-full md:w-auto" style="flex:1.5;">
+        <div class="rounded-2xl border border-primary/15 bg-gradient-to-br from-surface-container-lowest to-primary-container/10 p-6 relative overflow-hidden">
+          <!-- 装饰背景 -->
+          <div style="position:absolute;top:-20px;right:-20px;width:100px;height:100px;background:radial-gradient(circle,rgba(0,109,64,0.06) 0%,transparent 70%);border-radius:50%;"></div>
+          <!-- 标题行 -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-base" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+              </div>
+              <div>
+                <span class="font-headline text-sm font-bold text-on-surface">多智能体系统</span>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <span style="width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                  <span class="text-[10px] text-on-surface-variant/60">MULTI-AGENT</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 智能体标签 -->
+          <div class="grid grid-cols-3 gap-1.5 mb-4">
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🏥</span><span class="text-on-surface-variant font-medium">健康</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🍳</span><span class="text-on-surface-variant font-medium">食谱</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🛒</span><span class="text-on-surface-variant font-medium">购物</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🧠</span><span class="text-on-surface-variant font-medium">心理</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💰</span><span class="text-on-surface-variant font-medium">节俭</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💬</span><span class="text-on-surface-variant font-medium">对话</span>
+            </div>
+          </div>
+          <p class="text-xs text-on-surface-variant leading-relaxed mb-4">想看更多信息？想问更多问题？快来多智能体一探究竟！</p>
+          <a href="agent-home.html" class="flex items-center justify-center gap-2 w-full bg-primary text-on-primary text-xs font-bold py-2.5 rounded-xl hover:brightness-110 transition-all shadow-sm shadow-primary/20">
+            进入多智能体
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-10 text-sm">
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">功能</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="fridge.html" class="hover:text-primary transition-colors">冰箱健康管理</a></li>
+            <li><a href="index.html" class="hover:text-primary transition-colors">食物营养分析</a></li>
+            <li><a href="nutrition-report.html" class="hover:text-primary transition-colors">营养报告</a></li>
+            <li><a href="science.html" class="hover:text-primary transition-colors">健康科普</a></li>
+            <li><a href="comment.html" class="hover:text-primary transition-colors">留言板</a></li>
+                        <li><a href="agent-home.html" class="hover:text-primary transition-colors">多智能体</a></li>
+          </ul>
+        </div>
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">系统</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="home.html" class="hover:text-primary transition-colors">首页</a></li>
+            <li><a href="home.html#features" class="hover:text-primary transition-colors">核心功能</a></li>
+            <li><a href="home.html#about" class="hover:text-primary transition-colors">关于我们</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto mt-10 pt-6 border-t border-outline-variant/10">
+      <span class="text-xs text-on-surface-variant/50">© 2026 AI饮食管理系统. 保留所有权利.</span>
+    </div>
+  </footer>
+
+  <script>
+    // old nav dropdown JS removed — nav.js handles navigation
+
+    // 留言数据 / 当前用户身份（来自 sessionStorage 登录态）
+    const COMMENT_API = '';
+    let messages = [];
+    let currentUser = null;          // {name, age, gender, ...} 或 null（未登录）
+
+    // 读 sessionStorage 拿当前登录用户
+    function _readLoggedInUser() {
+      try {
+        const raw = sessionStorage.getItem('food_ai_session_user') || localStorage.getItem('food_ai_user_info');
+        if (!raw) return null;
+        const u = JSON.parse(raw);
+        return (u && u.name) ? u : null;
+      } catch (e) { return null; }
+    }
+
+    // 把"用户对象"转成显示用的"姓氏先生/女士"
+    function _displayNameFor(user) {
+      if (!user || !user.name) return '匿名';
+      const surname = String(user.name).trim().charAt(0);
+      const honor = (user.gender === '女') ? '女士' : '先生';
+      return surname + honor;
+    }
+
+    // 顶部身份条 + 提交按钮状态
+    function refreshIdentityBar() {
+      currentUser = _readLoggedInUser();
+      const bar = document.getElementById('formIdentityBar');
+      const text = document.getElementById('formIdentityText');
+      const btn = document.getElementById('submitMessageBtn');
+      if (!bar || !text) return;
+      if (currentUser) {
+        bar.className = 'mb-4 p-3 rounded-xl border text-sm flex items-center gap-2 bg-green-50 border-green-200 text-green-700';
+        text.innerHTML = '当前以 <b>' + _displayNameFor(currentUser) + '</b> 的身份发表';
+        if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+      } else {
+        bar.className = 'mb-4 p-3 rounded-xl border text-sm flex items-center gap-2 bg-red-50 border-red-200 text-red-700';
+        text.textContent = '您还未登录，请先在右上角登录后再发表留言';
+        if (btn) { btn.disabled = true; btn.style.opacity = '0.55'; }
+      }
+    }
+
+    // 后端 API 加载留言（替代旧的 localStorage 路径）
+    async function loadMessagesFromApi() {
+      try {
+        const r = await fetch(`${COMMENT_API}/api/comments`);
+        if (!r.ok) throw new Error('http ' + r.status);
+        const data = await r.json();
+        // 把 db 行（snake_case）转成前端使用的 camelCase
+        messages = (data.messages || []).map(m => ({
+          id:         m.id,
+          ownerName:  m.owner_name,
+          userName:   m.display_name,    // 显示用的"姓氏先生/女士"或 seed 名字
+          age:        m.age || '',
+          module:     m.module,
+          email:      m.email || '',
+          content:    m.content,
+          timestamp:  m.created_at,
+          comments:   (m.replies || []).map(r => ({
+            id:        r.id,
+            ownerName: r.owner_name,
+            userName:  r.display_name,
+            content:   r.content,
+            timestamp: r.created_at,
+          })),
+        }));
+      } catch (e) {
+        messages = [];
+      }
+    }
+
+    // 格式化时间
+    function formatTime(timestamp) {
+      const date = new Date(timestamp);
+      const now = new Date();
+      const diff = now - date;
+      if (diff < 60000) return '刚刚';
+      if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+      if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+      if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
+      return date.toLocaleDateString('zh-CN');
+    }
+
+    // 获取用户头像首字
+    function getAvatarChar(name) {
+      return name ? name.charAt(0).toUpperCase() : '匿';
+    }
+
+    // 创建留言卡片HTML
+    function createMessageCard(message) {
+      // 权限：以 owner_name 数据库字段为准（与登录用户的 .name 对比）
+      const myName = currentUser ? currentUser.name : '';
+      const isOwner = !!myName && message.ownerName === myName;
+      const deleteButton = isOwner
+        ? `<button onclick="deleteMessage('${message.id}')" class="text-xs px-3 py-1 rounded-full border border-red-200 text-red-500 hover:bg-red-50 transition-all">撤回</button>`
+        : '';
+
+      let commentsHTML = '';
+      if (message.comments && message.comments.length > 0) {
+        commentsHTML = message.comments.map(comment => {
+          const isCommentOwner = !!myName && comment.ownerName === myName;
+          const commentDeleteBtn = isCommentOwner
+            ? `<button onclick="deleteComment('${message.id}', '${comment.id}')" class="text-xs text-red-400 hover:text-red-600 ml-auto">撤回</button>`
+            : '';
+          return `
+            <div class="bg-surface-container rounded-xl p-3">
+              <div class="flex items-center gap-2 mb-1">
+                <div class="w-6 h-6 rounded-full bg-primary-container flex items-center justify-center text-primary text-xs font-bold">${getAvatarChar(comment.userName)}</div>
+                <span class="text-xs font-bold text-on-surface">${comment.userName}</span>
+                <span class="text-xs text-on-surface-variant/50">${formatTime(comment.timestamp)}</span>
+                ${commentDeleteBtn}
+              </div>
+              <p class="text-xs text-on-surface-variant leading-relaxed pl-8">${comment.content}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      return `
+        <div class="bg-surface-container-low rounded-xl p-5 border border-outline-variant/10" id="message-${message.id}">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold text-sm">${getAvatarChar(message.userName)}</div>
+              <div>
+                <p class="font-headline text-sm font-bold">${message.userName}</p>
+                <p class="text-xs text-on-surface-variant/60">${message.age ? message.age + '岁 · ' : ''}${formatTime(message.timestamp)} · ${message.module}</p>
+              </div>
+            </div>
+            ${deleteButton}
+          </div>
+          <div class="bg-surface-container-lowest rounded-xl p-3 mb-3 text-sm text-on-surface-variant leading-relaxed">${message.content}</div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold tracking-widest uppercase text-on-surface-variant/60">评论 (${message.comments ? message.comments.length : 0})</span>
+            </div>
+            <div id="comments-${message.id}" class="space-y-2 mb-3">${commentsHTML}</div>
+            <div class="flex gap-2">
+              <input type="text" id="comment-input-${message.id}" placeholder="写下你的评论..."
+                class="flex-1 px-3 py-2 rounded-xl bg-surface-container border-0 focus:outline-none focus:ring-2 focus:ring-primary/40 text-xs"
+                onkeypress="handleCommentKeypress(event, '${message.id}')">
+              <button onclick="submitComment('${message.id}')"
+                class="px-4 py-2 bg-primary text-on-primary rounded-xl text-xs font-headline font-bold hover:brightness-105 transition-all active:scale-95">
+                评论
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 渲染留言列表
+    function renderMessages() {
+      const messagesList = document.getElementById('messagesList');
+      if (messages.length === 0) {
+        messagesList.innerHTML = `
+          <div class="text-center py-12 text-on-surface-variant">
+            <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">chat</span>
+            <p class="text-sm">还没有留言，快来发表第一条吧！</p>
+          </div>
+        `;
+        return;
+      }
+      messagesList.innerHTML = messages.map(m => createMessageCard(m)).join('');
+    }
+
+    // 提交留言（要求登录；POST 到后端，刷新页面数据）
+    async function submitMessage(event) {
+      event.preventDefault();
+      // 每次提交前重新读一遍登录态（避免会话过期 / 别的标签页登出）
+      currentUser = _readLoggedInUser();
+      if (!currentUser) {
+        alert('请先登录后再发表留言！');
+        refreshIdentityBar();
+        return;
+      }
+      const module = document.getElementById('moduleSelect').value;
+      const content = document.getElementById('contentInput').value.trim();
+      if (!module || !content) {
+        alert('请选择模块并填写您的想法！');
+        return;
+      }
+      try {
+        const r = await fetch(`${COMMENT_API}/api/comments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            owner_name:   currentUser.name,
+            display_name: _displayNameFor(currentUser),
+            age:          currentUser.age || '',
+            gender:       currentUser.gender || '',
+            email:        currentUser.email || '',
+            module:       module,
+            content:      content,
+          }),
+        });
+        const d = await r.json();
+        if (!d.ok) { alert(d.error || '提交失败'); return; }
+        // 重新拉一遍最新数据
+        await loadMessagesFromApi();
+        renderAllModuleMessages();
+        document.getElementById('contentInput').value = '';
+        document.getElementById('moduleSelect').value = '';
+        const moduleEl = document.getElementById('module-messages-' + getModuleIndex(module));
+        if (moduleEl) moduleEl.scrollIntoView({ behavior: 'smooth' });
+      } catch (e) {
+        alert('网络错误：' + e.message);
+      }
+    }
+
+    // 获取模块索引
+    function getModuleIndex(moduleName) {
+      const modules = ['饮食疑问互助解答', '食材挑选和避坑指南', '控糖控盐饮食心得', '四季养生食材推荐'];
+      return modules.indexOf(moduleName);
+    }
+
+    // 选择模块
+    function selectModule(moduleName) {
+      document.getElementById('moduleSelect').value = moduleName;
+      document.getElementById('messageBoard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 渲染单个模块的留言
+    function renderModuleMessages(moduleIndex, moduleName) {
+      const list = document.getElementById('module-messages-list-' + moduleIndex);
+      const moduleMessages = messages.filter(m => m.module === moduleName);
+      if (moduleMessages.length === 0) {
+        list.innerHTML = '<p class="text-xs text-on-surface-variant/40 text-center py-3">暂无留言</p>';
+        return;
+      }
+      const myName = currentUser ? currentUser.name : '';
+      list.innerHTML = moduleMessages.slice(0, 5).map(message => {
+        const isOwner = !!myName && message.ownerName === myName;
+        const deleteBtn = isOwner
+          ? `<button onclick="deleteMessage('${message.id}')" class="text-xs text-red-400 hover:text-red-600">撤回</button>`
+          : '';
+        let commentsPreview = '';
+        if (message.comments && message.comments.length > 0) {
+          commentsPreview = message.comments.slice(0, 2).map(c =>
+            `<p class="text-xs text-on-surface-variant/60"><span class="font-semibold text-primary">${c.userName}:</span> ${c.content}</p>`
+          ).join('');
+          if (message.comments.length > 2) {
+            commentsPreview += `<p class="text-xs text-on-surface-variant/40">还有 ${message.comments.length - 2} 条评论...</p>`;
+          }
+        }
+        return `
+          <div class="bg-surface-container rounded-xl p-3 border border-outline-variant/10">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary text-xs font-bold">${getAvatarChar(message.userName)}</div>
+                <span class="text-xs font-bold">${message.userName}</span>
+                <span class="text-xs text-on-surface-variant/40">${formatTime(message.timestamp)}</span>
+              </div>
+              ${deleteBtn}
+            </div>
+            <p class="text-xs text-on-surface-variant leading-relaxed pl-8">${message.content}</p>
+            ${commentsPreview ? `<div class="pl-8 mt-2 space-y-1">${commentsPreview}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 渲染所有模块留言
+    function renderAllModuleMessages() {
+      const modules = ['饮食疑问互助解答', '食材挑选和避坑指南', '控糖控盐饮食心得', '四季养生食材推荐'];
+      modules.forEach((name, i) => renderModuleMessages(i, name));
+      renderMessages();
+    }
+
+    // 删除留言（调用后端 DELETE 接口；权限校验也在后端）
+    async function deleteMessage(messageId) {
+      currentUser = _readLoggedInUser();
+      if (!currentUser) { alert('请先登录！'); return; }
+      const message = messages.find(m => m.id === messageId);
+      if (!message) { alert('留言不存在！'); return; }
+      if (message.ownerName !== currentUser.name) { alert('您只能撤回自己的留言！'); return; }
+      if (!confirm('确定要撤回这条留言吗？')) return;
+      try {
+        const r = await fetch(`${COMMENT_API}/api/comments/${encodeURIComponent(messageId)}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ owner_name: currentUser.name }),
+        });
+        const d = await r.json();
+        if (!d.ok) { alert(d.error || '删除失败'); return; }
+        await loadMessagesFromApi();
+        renderAllModuleMessages();
+      } catch (e) { alert('网络错误：' + e.message); }
+    }
+
+    // 删除评论
+    async function deleteComment(messageId, commentId) {
+      currentUser = _readLoggedInUser();
+      if (!currentUser) { alert('请先登录！'); return; }
+      const message = messages.find(m => m.id === messageId);
+      if (!message) { alert('留言不存在！'); return; }
+      const comment = (message.comments || []).find(c => c.id === commentId);
+      if (!comment) { alert('评论不存在！'); return; }
+      if (comment.ownerName !== currentUser.name) { alert('您只能撤回自己的评论！'); return; }
+      if (!confirm('确定要撤回这条评论吗？')) return;
+      try {
+        const r = await fetch(`${COMMENT_API}/api/comments/replies/${encodeURIComponent(commentId)}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ owner_name: currentUser.name }),
+        });
+        const d = await r.json();
+        if (!d.ok) { alert(d.error || '删除失败'); return; }
+        await loadMessagesFromApi();
+        renderAllModuleMessages();
+      } catch (e) { alert('网络错误：' + e.message); }
+    }
+
+    // 提交评论
+    async function submitComment(messageId) {
+      currentUser = _readLoggedInUser();
+      if (!currentUser) { alert('请先登录后再评论！'); return; }
+      const commentInput = document.getElementById('comment-input-' + messageId);
+      const content = (commentInput?.value || '').trim();
+      if (!content) { alert('请输入评论内容！'); return; }
+      try {
+        const r = await fetch(`${COMMENT_API}/api/comments/${encodeURIComponent(messageId)}/replies`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            owner_name:   currentUser.name,
+            display_name: _displayNameFor(currentUser),
+            gender:       currentUser.gender || '',
+            content:      content,
+          }),
+        });
+        const d = await r.json();
+        if (!d.ok) { alert(d.error || '评论失败'); return; }
+        if (commentInput) commentInput.value = '';
+        await loadMessagesFromApi();
+        renderAllModuleMessages();
+      } catch (e) { alert('网络错误：' + e.message); }
+    }
+
+    // 处理评论回车键
+    function handleCommentKeypress(event, messageId) {
+      if (event.key === 'Enter') submitComment(messageId);
+    }
+
+    // 切换模块留言显示/隐藏
+    function toggleModuleMessages(moduleIndex) {
+      const list = document.getElementById('module-messages-list-' + moduleIndex);
+      const toggleIcon = document.getElementById('module-toggle-' + moduleIndex);
+      
+      if (list && toggleIcon) {
+        if (list.style.maxHeight === '0px' || list.style.maxHeight === '') {
+          // 展开
+          list.style.maxHeight = '400px';
+          list.style.overflowY = 'auto';
+          toggleIcon.textContent = 'expand_less';
+        } else {
+          // 收缩
+          list.style.maxHeight = '0px';
+          list.style.overflowY = 'hidden';
+          toggleIcon.textContent = 'expand_more';
+        }
+      }
+    }
+
+    // 切换卡片收缩/展开
+    function toggleSection(sectionId) {
+      const content = document.getElementById(sectionId + '-content');
+      const toggleIcon = document.getElementById(sectionId + '-toggle');
+      
+      if (content && toggleIcon) {
+        if (content.style.maxHeight === '0px' || content.style.maxHeight === '') {
+          // 展开
+          content.style.maxHeight = content.scrollHeight + 'px';
+          content.style.overflow = 'visible';
+          toggleIcon.textContent = 'expand_less';
+        } else {
+          // 收缩，但保留一小部分
+          content.style.maxHeight = '40px';
+          content.style.overflow = 'hidden';
+          toggleIcon.textContent = 'expand_more';
+        }
+      }
+    }
+
+    // 历史保留的内置留言数据已迁移到数据库（由后端 db.seed_board_if_empty 启动时插入）
+    // 下面这个常量保留只为兼容性，前端不再使用
+    const _legacyDefaultMessages = [
+      {
+        id: 'msg1',
+        userName: '魏先生',
+        age: '30',
+        module: '饮食疑问互助解答',
+        email: 'wei@example.com',
+        content: '请问每天应该摄入多少蛋白质才合适？我是一名健身爱好者，想了解一下专业的营养建议。',
+        timestamp: Date.now() - 86400000 * 3,
+        comments: [
+          {
+            id: 'comm1',
+            userName: '营养小王',
+            content: '一般成年人每天每公斤体重需要0.8-1.0克蛋白质，健身爱好者可以增加到1.2-1.6克/公斤体重。',
+            timestamp: Date.now() - 86400000 * 2
+          },
+          {
+            id: 'comm2',
+            userName: '健身教练',
+            content: '除了蛋白质的量，还要注意蛋白质的质量，优质蛋白如鸡胸肉、鱼肉、鸡蛋、牛奶等都是不错的选择。',
+            timestamp: Date.now() - 86400000 * 2
+          }
+        ]
+      },
+      {
+        id: 'msg2',
+        userName: '李女士',
+        age: '25',
+        module: '饮食疑问互助解答',
+        email: 'li@example.com',
+        content: '请问如何合理搭配素食饮食，确保营养均衡？',
+        timestamp: Date.now() - 86400000 * 4,
+        comments: []
+      },
+      {
+        id: 'msg3',
+        userName: '王女士',
+        age: '35',
+        module: '食材挑选和避坑指南',
+        email: 'wang@example.com',
+        content: '请问如何挑选新鲜的菠菜？有什么实用的辨别方法吗？',
+        timestamp: Date.now() - 86400000 * 5,
+        comments: [
+          {
+            id: 'comm3',
+            userName: '食材专家',
+            content: '挑选菠菜时，应注意颜色鲜艳、叶片挺括、无虫蛀，轻轻按压有弹性。另外，新鲜菠菜通常带有自然的清香味。',
+            timestamp: Date.now() - 86400000 * 4
+          },
+          {
+            id: 'comm4',
+            userName: '菜农',
+            content: '早晨刚采摘的蔬菜最新鲜，建议选择当地应季蔬菜，不仅新鲜而且营养成分更高。',
+            timestamp: Date.now() - 86400000 * 4
+          }
+        ]
+      },
+      {
+        id: 'msg4',
+        userName: '赵先生',
+        age: '40',
+        module: '食材挑选和避坑指南',
+        email: 'zhao@example.com',
+        content: '如何辨别注水肉？有什么简单有效的方法吗？',
+        timestamp: Date.now() - 86400000 * 6,
+        comments: []
+      },
+      {
+        id: 'msg5',
+        userName: '陈女士',
+        age: '45',
+        module: '控糖控盐饮食心得',
+        email: 'chen@example.com',
+        content: '有什么好的控糖方法吗？我最近血糖有点偏高，想通过饮食调整。',
+        timestamp: Date.now() - 86400000 * 7,
+        comments: [
+          {
+            id: 'comm5',
+            userName: '营养顾问',
+            content: '控糖建议：1.选择低GI食物，如全谷物、蔬菜；2.控制碳水化合物摄入量；3.增加膳食纤维；4.合理分配三餐；5.避免精制糖和加工食品。',
+            timestamp: Date.now() - 86400000 * 6
+          },
+          {
+            id: 'comm6',
+            userName: '糖尿病患者',
+            content: '我通过饮食控制成功降低了血糖，建议少吃多餐，避免饮食过饱，同时配合适量的运动。',
+            timestamp: Date.now() - 86400000 * 6
+          }
+        ]
+      },
+      {
+        id: 'msg6',
+        userName: '孙女士',
+        age: '50',
+        module: '四季养生食材推荐',
+        email: 'sun@example.com',
+        content: '春季适合吃什么食材养生？有什么推荐的食谱吗？',
+        timestamp: Date.now() - 86400000 * 8,
+        comments: [
+          {
+            id: 'comm7',
+            userName: '养生专家',
+            content: '春季养生食材推荐：1.春笋：清热解腻；2.菠菜：养血润燥；3.荠菜：健脾开胃；4.枸杞：养肝明目；5.山药：健脾补肺。推荐食谱：春笋炒肉片、菠菜汤、荠菜馄饨。',
+            timestamp: Date.now() - 86400000 * 7
+          },
+          {
+            id: 'comm8',
+            userName: '中医',
+            content: '春季对应肝脏，建议多吃绿色蔬菜，有助于肝气疏泄。同时，应食用温补食物，如乌梅、山楂等，有助于收敛肝气。',
+            timestamp: Date.now() - 86400000 * 7
+          }
+        ]
+      }
+    ];
+
+    // 初始化：刷新身份条 + 从后端 API 加载留言
+    document.addEventListener('DOMContentLoaded', async function () {
+      refreshIdentityBar();
+      await loadMessagesFromApi();
+      renderAllModuleMessages();
+
+      const messageForm = document.getElementById('messageForm');
+      if (messageForm) messageForm.addEventListener('submit', submitMessage);
+
+      // 监听跨标签页登录态变化（其它标签登录/登出时即时刷新身份条 + 重渲染）
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'food_ai_user_info' || e.key === 'food_ai_session_user') {
+          refreshIdentityBar();
+          renderAllModuleMessages();
+        }
+      });
+    });
+  </script>
+<script src="/static/js/nav.js"></script>
+</body>
+</html>

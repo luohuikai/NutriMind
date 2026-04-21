@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlavorFit</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link href="/static/fonts/inter/inter.css" rel="stylesheet">
+<style>
+/* ── Reset ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+button { font-family: 'Inter', sans-serif; }
+
+/* ── Page ────────────────────────────────────────────────── */
+html, body {
+  font-family: 'Inter', sans-serif;
+  background: #7B3AED;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Marketing top bar ───────────────────────────────────── */
+.mkt-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22px 64px;
+}
+.mkt-logo {
+  font-size: 26px; font-weight: 900; font-style: italic;
+  color: white; letter-spacing: -0.5px;
+  position: absolute; left: 50%; transform: translateX(-50%);
+}
+.mkt-btn {
+  padding: 10px 22px;
+  background: transparent; color: white;
+  border: 1.5px solid rgba(255,255,255,0.55);
+  border-radius: 24px; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: background 0.18s;
+}
+.mkt-btn:hover { background: rgba(255,255,255,0.12); }
+.mkt-right { display: flex; gap: 10px; }
+
+/* ── Main section ────────────────────────────────────────── */
+.stage {
+  position: relative;
+  display: flex; justify-content: center;
+  padding: 0 40px 80px;
+}
+
+/* ── Browser mockup ──────────────────────────────────────── */
+.browser {
+  width: 880px; flex-shrink: 0;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 48px 120px rgba(0,0,0,0.38);
+  overflow: hidden;
+  position: relative; z-index: 2;
+}
+
+.browser-chrome {
+  background: #ececec;
+  border-bottom: 1px solid #ddd;
+  padding: 9px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.tl-group { display: flex; gap: 6px; flex-shrink: 0; }
+.tl { width: 12px; height: 12px; border-radius: 50%; cursor: pointer; }
+.tl-r { background: #FF5F57; } .tl-y { background: #FEBC2E; } .tl-g { background: #28C840; }
+
+.bc-arrows { display: flex; gap: 2px; flex-shrink: 0; }
+.bc-arrow { background: none; border: none; color: #aaa; font-size: 17px; cursor: pointer; line-height: 1; padding: 0 2px; }
+.bc-arrow:hover { color: #555; }
+
+.url-bar {
+  flex: 1; background: white; border: 1px solid #ddd; border-radius: 7px;
+  padding: 4px 12px; font-size: 12px; color: #666;
+  display: flex; align-items: center; gap: 6px;
+}
+.url-lock { font-size: 10px; color: #888; }
+.url-text { flex: 1; }
+.url-reload { margin-left: auto; cursor: pointer; color: #aaa; font-size: 13px; }
+
+.bc-actions { display: flex; gap: 10px; font-size: 14px; color: #888; flex-shrink: 0; }
+.bc-actions span { cursor: pointer; }
+
+/* ── App nav ─────────────────────────────────────────────── */
+.app-nav {
+  background: white; border-bottom: 1px solid #f0f0f0;
+  height: 50px; padding: 0 14px;
+  display: flex; align-items: center; gap: 2px;
+}
+.nav-logo-pill {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: #7B3AED; color: white;
+  font-size: 14px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-right: 8px;
+}
+.nav-links { display: flex; gap: 0; flex: 1; overflow: hidden; }
+.nav-link {
+  display: flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 500; color: #718096;
+  cursor: pointer; white-space: nowrap; border: none; background: transparent;
+  transition: all 0.15s;
+}
+.nav-link:hover { background: #f5f5f5; }
+.nav-link.active { background: #1a1a1a; color: white; }
+.nav-badge {
+  background: #F97316; color: white;
+  font-size: 9px; font-weight: 700;
+  padding: 1px 5px; border-radius: 10px;
+}
+.nav-right {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: 8px;
+}
+.nav-icon { font-size: 14px; cursor: pointer; color: #aaa; }
+.nav-user {
+  display: flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 4px 6px; border-radius: 8px;
+  transition: background 0.15s;
+}
+.nav-user:hover { background: #f5f5f5; }
+.nav-avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: linear-gradient(135deg, #f97316, #fb923c);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: white; flex-shrink: 0;
+}
+.nav-uname { font-size: 11px; font-weight: 600; color: #1a1a1a; }
+.nav-uemail { font-size: 10px; color: #aaa; display: block; }
+
+/* ── App body ────────────────────────────────────────────── */
+.app-body { background: #f7f7f8; padding: 14px 16px 20px; }
+
+.welcome-row {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 14px;
+}
+.welcome-text h2 { font-size: 18px; font-weight: 400; color: #1a1a1a; }
+.welcome-text h2 b { font-weight: 800; }
+.welcome-text p { font-size: 11px; color: #999; margin-top: 1px; }
+.welcome-text p b { color: #555; }
+.search-box {
+  flex: 1; background: white; border: 1px solid #eee; border-radius: 22px;
+  padding: 7px 14px; display: flex; align-items: center; gap: 8px;
+  transition: border-color 0.15s;
+}
+.search-box:focus-within { border-color: #7B3AED; }
+.search-box input {
+  flex: 1; border: none; outline: none; font-size: 12px;
+  font-family: 'Inter', sans-serif; color: #555; background: transparent;
+}
+.search-box input::placeholder { color: #bbb; }
+.search-filter-btn { font-size: 13px; color: #bbb; cursor: pointer; }
+
+/* ── 3-column grid ───────────────────────────────────────── */
+.dash-grid {
+  display: grid; grid-template-columns: 220px 1fr 200px;
+  gap: 10px; align-items: start;
+}
+
+/* ── Card base ───────────────────────────────────────────── */
+.card {
+  background: white; border-radius: 16px;
+  padding: 13px 13px 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.card-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.card-title {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 600; color: #1a1a1a;
+}
+.card-sub { font-size: 11px; font-weight: 400; color: #aaa; }
+
+/* ── SCHEDULE ────────────────────────────────────────────── */
+.date-picker {
+  display: flex; align-items: center; gap: 3px; margin-bottom: 10px;
+}
+.dp-arrow {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: none; background: none; color: #ccc; font-size: 16px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.15s;
+}
+.dp-arrow:hover { background: #f0f0f0; color: #555; }
+.dp-dates { display: flex; gap: 2px; flex: 1; }
+.dp-date {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 5px 4px; border-radius: 10px; cursor: pointer;
+  transition: all 0.15s; border: none; background: transparent;
+}
+.dp-date:hover { background: #f5f5f5; }
+.dp-date.active { background: #F5A623; }
+.dp-num { font-size: 13px; font-weight: 700; color: #1a1a1a; }
+.dp-day { font-size: 10px; color: #bbb; margin-top: 1px; }
+.dp-date.active .dp-num,
+.dp-date.active .dp-day { color: white; }
+
+.sched-list { display: flex; flex-direction: column; }
+.sched-item {
+  display: flex; gap: 7px; padding: 5px 0;
+  position: relative; cursor: pointer;
+}
+.sched-line {
+  position: absolute; left: 7px; top: 20px;
+  width: 2px; bottom: -5px; background: #f0f0f0;
+}
+.sched-line.done { background: #dcfce7; }
+.sched-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid #e0e0e0; background: white;
+  flex-shrink: 0; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8px; color: white; cursor: pointer;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.sched-dot.done { background: #22C55E; border-color: #22C55E; }
+.sched-body { flex: 1; min-width: 0; }
+.sched-time { font-size: 9.5px; color: #bbb; }
+.sched-name { font-size: 11.5px; font-weight: 500; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sched-tags { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+.stag {
+  font-size: 9.5px; padding: 2px 6px; border-radius: 8px; font-weight: 500;
+}
+.stag.breakfast { background: #FEF3C7; color: #D97706; }
+.stag.lunch     { background: #DCFCE7; color: #16A34A; }
+.stag.meta      { background: #f5f5f5; color: #888; }
+
+/* ── REPORT 2x2 ──────────────────────────────────────────── */
+.report-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.rsub {
+  border-radius: 12px; padding: 10px 10px 8px;
+  display: flex; flex-direction: column;
+  min-height: 88px; position: relative; overflow: hidden;
+}
+.rsub.water    { background: #D0EEFF; }
+.rsub.weight   { background: #FFF8E1; }
+.rsub.bpm      { background: #E8F8E8; }
+.rsub.calories { background: #FFE8EA; }
+
+.rsub-title { font-size: 11px; font-weight: 600; color: #1a1a1a; }
+.rsub-val   { font-size: 16px; font-weight: 800; color: #1a1a1a; }
+.rsub-goal  { font-size: 10px; color: #888; font-weight: 400; }
+
+/* Water wave */
+.wave-wrap {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 52px; overflow: hidden;
+}
+.wave-svg { width: 200%; animation: waveScroll 3s linear infinite; }
+@keyframes waveScroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.water-bottom { position: relative; z-index: 1; margin-top: auto; padding-top: 32px; }
+
+/* Weight gauge */
+.gauge-wrap { display: flex; justify-content: center; margin: 2px 0 4px; }
+
+/* BPM ECG */
+.ecg-wrap { margin: 4px 0; }
+
+/* Calories donut */
+.cal-wrap { display: flex; justify-content: center; margin: 2px 0 4px; }
+
+/* ── DAILY INTAKE ─────────────────────────────────────────── */
+.intake-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.intake-ring { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; }
+.intake-ring-lbl { font-size: 10px; color: #888; }
+
+.water-row { }
+.water-lbl { font-size: 11px; color: #aaa; margin-bottom: 6px; }
+.water-glasses-row { display: flex; align-items: flex-end; gap: 5px; }
+.wglass {
+  width: 26px; height: 34px;
+  border: 1.5px solid #BFDBFE; border-top: none; border-radius: 0 0 6px 6px;
+  background: white; position: relative; overflow: hidden; cursor: pointer;
+  transition: border-color 0.2s;
+}
+.wglass.full { border-color: #3B82F6; }
+.wglass.full::after {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 70%;
+  background: linear-gradient(to top, #93C5FD, #BFDBFE);
+}
+.wadd {
+  width: 26px; height: 34px; border-radius: 6px;
+  border: 1.5px dashed #BFDBFE; background: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; color: #93C5FD; cursor: pointer;
+  transition: all 0.15s;
+}
+.wadd:hover { background: #EFF6FF; }
+
+/* ── ACTIVITY ─────────────────────────────────────────────── */
+.act-icon-btn {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #1a1a1a; color: white; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; transition: background 0.15s;
+}
+.act-icon-btn:hover { background: #333; }
+.bar-chart {
+  display: flex; align-items: flex-end; gap: 5px;
+  height: 72px; margin: 8px 0 4px; position: relative;
+}
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+.bar-fill {
+  width: 100%; border-radius: 7px 7px 0 0;
+  background: #EDE9FE; position: relative;
+  transition: all 0.2s;
+}
+.bar-fill.active { background: #7B3AED; }
+.bar-fill:hover { opacity: 0.75; }
+.bar-tip {
+  position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+  background: #1a1a1a; color: white;
+  font-size: 9px; font-weight: 600; padding: 2px 5px; border-radius: 4px;
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.15s;
+}
+.bar-fill.active .bar-tip { opacity: 1; }
+.bar-lbl { font-size: 10px; color: #bbb; }
+
+/* ── SHOPPING LIST ────────────────────────────────────────── */
+.shop-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+.shop-item {
+  display: flex; align-items: center; gap: 7px; cursor: pointer;
+  padding: 2px 0;
+}
+.shop-cb {
+  width: 17px; height: 17px; border-radius: 50%;
+  border: 2px solid #e0e0e0; background: white; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; color: white; transition: all 0.2s;
+}
+.shop-cb.on { background: #22C55E; border-color: #22C55E; }
+.shop-icon { font-size: 15px; flex-shrink: 0; }
+.shop-name { flex: 1; font-size: 11.5px; font-weight: 500; color: #1a1a1a; }
+.shop-name.struck { text-decoration: line-through; color: #bbb; }
+.ai-pill {
+  background: #EFF6FF; color: #3B82F6;
+  font-size: 9px; font-weight: 600;
+  padding: 2px 5px; border-radius: 8px;
+  white-space: nowrap;
+}
+.shop-qty { font-size: 11px; color: #aaa; white-space: nowrap; }
+.shop-now {
+  width: 100%; background: #F5A623; color: white;
+  border: none; border-radius: 12px; padding: 9px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  transition: all 0.15s;
+}
+.shop-now:hover { background: #E09418; transform: translateY(-1px); }
+
+/* ── RECIPE PROMO ─────────────────────────────────────────── */
+.promo-card {
+  background: linear-gradient(145deg, #6D28D9, #7B3AED, #8B5CF6);
+  border-radius: 16px; padding: 14px; color: white;
+}
+.promo-stars { font-size: 13px; margin-bottom: 6px; letter-spacing: 1px; }
+.promo-title { font-size: 15px; font-weight: 800; line-height: 1.3; margin-bottom: 5px; }
+.promo-desc { font-size: 10.5px; opacity: 0.82; line-height: 1.5; margin-bottom: 10px; }
+.promo-btn {
+  width: 100%; background: rgba(255,255,255,0.14); color: white;
+  border: 1.5px solid rgba(255,255,255,0.45); border-radius: 10px;
+  padding: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s;
+}
+.promo-btn:hover { background: rgba(255,255,255,0.26); }
+
+/* ── DECO FACE (bottom of browser) ───────────────────────── */
+.deco-face-wrap {
+  display: flex; justify-content: center; padding: 0 0 8px;
+  background: #f7f7f8; margin-top: -2px;
+}
+.deco-face {
+  width: 70px; height: 35px; overflow: hidden;
+  background: white; border-radius: 35px 35px 0 0;
+  box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding-top: 4px; font-size: 26px;
+}
+
+/* ── FLOATING RECIPE CARD ─────────────────────────────────── */
+.float-card {
+  position: absolute;
+  right: 16px; top: 0;
+  width: 210px;
+  background: white; border-radius: 22px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.28);
+  overflow: hidden; z-index: 10;
+  animation: floatIn 0.6s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.float-img { width: 100%; height: 110px; object-fit: cover; display: block; }
+.float-body { padding: 11px 13px; }
+.float-title {
+  font-size: 15px; font-weight: 900; color: #1a1a1a;
+  line-height: 1.2; margin-bottom: 5px;
+}
+.float-desc { font-size: 10.5px; color: #999; line-height: 1.5; margin-bottom: 8px; }
+.float-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+.ftag {
+  display: flex; align-items: center; gap: 3px;
+  background: #f4f4f4; font-size: 10px; color: #555;
+  padding: 3px 8px; border-radius: 20px; font-weight: 500;
+}
+.float-ings-title { font-size: 11.5px; font-weight: 700; color: #1a1a1a; margin-bottom: 7px; }
+.float-ings { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 9px; }
+.fing {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: #f8f8f8; border-radius: 9px; padding: 5px 7px; min-width: 38px;
+}
+.fing-icon { font-size: 15px; }
+.fing-qty { font-size: 9px; color: #aaa; font-weight: 500; }
+.float-footer {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px;
+}
+.float-diff { font-size: 11px; font-weight: 600; color: #F97316; display: flex; align-items: center; gap: 4px; }
+.float-stats { display: flex; gap: 6px; }
+.fstat { font-size: 10px; color: #bbb; }
+.float-cta {
+  width: 100%; background: #1a1a1a; color: white;
+  border: none; border-radius: 12px; padding: 10px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  transition: all 0.15s;
+}
+.float-cta:hover { background: #333; }
+
+/* ── DECO LEMON (bottom left) ─────────────────────────────── */
+.deco-lemon {
+  position: absolute; bottom: 8px; left: 2px;
+  width: 110px; height: 110px; z-index: 5;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 70px;
+  filter: drop-shadow(0 8px 20px rgba(0,0,0,0.2));
+}
+
+/* ── Scrollbar ────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+
+/* ── Chat Overlay ─────────────────────────────────────────── */
+.chat-overlay {
+  position: absolute; inset: 0; background: #fff; z-index: 100;
+  display: flex; flex-direction: column; border-radius: 18px; overflow: hidden;
+}
+.chat-overlay.hidden { display: none; }
+.chat-modal-hd {
+  display: flex; align-items: center; gap: 8px;
+  padding: 13px 16px 11px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0;
+}
+.chat-modal-hd-title { font-size: 13.5px; font-weight: 700; color: #1a1a1a; }
+.chat-modal-hd-sub   { font-size: 11px; color: #aaa; margin-left: auto; }
+.chat-msgs {
+  flex: 1; overflow-y: auto; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.cm-row { display: flex; gap: 8px; align-items: flex-start; }
+.cm-row.user { flex-direction: row-reverse; }
+.cm-avatar {
+  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; background: linear-gradient(135deg,#7B3AED,#8B5CF6); color: white;
+}
+.cm-bubble {
+  max-width: 76%; padding: 9px 13px; border-radius: 4px 14px 14px 14px;
+  font-size: 12.5px; line-height: 1.55; color: #1a1a1a; background: #f4f4f5;
+}
+.cm-row.user .cm-bubble {
+  background: #7B3AED; color: white; border-radius: 14px 4px 14px 14px;
+}
+.cm-dot { width: 6px; height: 6px; border-radius: 50%; background: #bbb; display: inline-block; animation: cmBlink 1.2s infinite; }
+.cm-dot:nth-child(2){animation-delay:.2s} .cm-dot:nth-child(3){animation-delay:.4s}
+@keyframes cmBlink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+
+.ready-card {
+  margin: 0 16px 12px; flex-shrink: 0;
+  background: linear-gradient(135deg,#f0fdf4,#dcfce7);
+  border: 1.5px solid #86efac; border-radius: 12px; padding: 13px;
+}
+.ready-card-title { font-size: 12.5px; font-weight: 700; color: #16a34a; margin-bottom: 8px; }
+.ready-card-body  { font-size: 12px; color: #333; line-height: 1.75; margin-bottom: 11px; }
+.ready-start-btn {
+  width: 100%; background: #7B3AED; color: white; border: none;
+  border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: background .15s;
+}
+.ready-start-btn:hover { background: #6D28D9; }
+.chat-input-row {
+  display: flex; gap: 8px; padding: 10px 16px 14px;
+  border-top: 1px solid #f0f0f0; flex-shrink: 0;
+}
+.chat-ta {
+  flex: 1; border: 1.5px solid #e8e8e8; border-radius: 10px;
+  padding: 8px 12px; font-size: 12.5px; font-family: 'Inter',sans-serif;
+  outline: none; resize: none; transition: border-color .15s; color: #1a1a1a;
+}
+.chat-ta:focus { border-color: #7B3AED; }
+.chat-send {
+  background: #7B3AED; color: white; border: none; border-radius: 10px;
+  padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s;
+}
+.chat-send:hover { background: #6D28D9; }
+.chat-send:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ── Analysis Progress Overlay ──────────────────────────────── */
+.analysis-prog {
+  position: absolute; inset: 0; background: rgba(255,255,255,.94); z-index: 90;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 18px;
+}
+.analysis-prog.hidden { display: none; }
+.prog-ring {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid #EDE9FE; border-top-color: #7B3AED;
+  animation: progSpin .9s linear infinite;
+}
+@keyframes progSpin{to{transform:rotate(360deg)}}
+.prog-label  { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-top: 14px; }
+.prog-status { font-size: 12px; color: #888; margin-top: 5px; text-align: center; max-width: 220px; }
+
+/* ── AI Results Section ─────────────────────────────────────── */
+.ai-results { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.ai-results.hidden { display: none; }
+.ai-card { background: white; border-radius: 16px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.ai-card-title { font-size: 12.5px; font-weight: 700; color: #1a1a1a; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+/* Debate thread */
+.debate-thread { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; }
+.db-row { display: flex; gap: 7px; align-items: flex-start; }
+.db-row.db-right { flex-direction: row-reverse; }
+.db-row.db-center { flex-direction: column; align-items: center; }
+.db-avatar {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 11px;
+}
+.db-inner {}
+.db-name { font-size: 9.5px; color: #aaa; margin-bottom: 3px; }
+.db-row.db-right .db-name { text-align: right; }
+.db-row.db-center .db-name { text-align: center; font-weight: 600; color: #dc6803; }
+.db-bub {
+  display: inline-block; max-width: 86%;
+  padding: 7px 10px; border-radius: 10px;
+  font-size: 11px; line-height: 1.5; color: #1a1a1a;
+}
+.db-row.db-center .db-bub {
+  max-width: 92%; text-align: center;
+  border: 1px dashed #fbbf24; background: #fffbeb !important; color: #92400e;
+  border-radius: 8px; font-style: italic;
+}
+
+/* Exec suggestions */
+.exec-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.exec-item { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; line-height: 1.55; color: #333; }
+.exec-num {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  background: #7B3AED; color: white; font-size: 9.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Letter */
+.letter-body {
+  font-size: 12px; line-height: 1.85; color: #333; white-space: pre-wrap;
+  border-left: 3px solid #7B3AED; padding-left: 12px;
+  max-height: 240px; overflow-y: auto; margin: 0;
+}
+
+/* AI 分析 nav button */
+.nav-ai-btn {
+  background: #7B3AED; color: white; border: none; border-radius: 8px;
+  padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: background .15s;
+}
+.nav-ai-btn:hover { background: #6D28D9; }
+</style>
+</head>
+<body>
+
+<div style="height:64px;"></div>
+<!-- ── Marketing top bar ─────────────────────────────────── -->
+<div class="mkt-bar" style="position:relative">
+  <button class="mkt-btn">Web App</button>
+  <span class="mkt-logo">FlavorFit</span>
+  <div class="mkt-right">
+    <button class="mkt-btn">Healthcare</button>
+    <button class="mkt-btn">Food &amp; Delivery</button>
+  </div>
+</div>
+
+<!-- ── Stage ─────────────────────────────────────────────── -->
+<div class="stage">
+
+  <!-- Lemon placeholder -->
+  <div class="deco-lemon" title="3D character placeholder">🍋</div>
+
+  <!-- ── Browser ───────────────────────────────────────────── -->
+  <div class="browser">
+
+    <!-- ── Chat Overlay (初始/新建分析) ─────────────────────── -->
+    <div class="chat-overlay" id="chatOverlay">
+      <div class="chat-modal-hd">
+        <div class="nav-logo-pill" style="margin:0">F</div>
+        <span class="chat-modal-hd-title">FlavorFit · AI 健康顾问团队</span>
+        <span class="chat-modal-hd-sub">健康 · 节约 · 心理 · 食谱</span>
+      </div>
+      <div class="chat-msgs" id="chatMsgsEl"></div>
+      <div id="readyCardEl"></div>
+      <div class="chat-input-row">
+        <textarea id="chatTa" class="chat-ta" rows="2"
+          placeholder="告诉我今天想为家中长辈安排些什么...（Enter 发送）"></textarea>
+        <button id="chatSendBtn" class="chat-send">发送</button>
+      </div>
+    </div>
+
+    <!-- ── Analysis Progress Overlay ─────────────────────────── -->
+    <div class="analysis-prog hidden" id="analysisProg">
+      <div class="prog-ring"></div>
+      <div class="prog-label">多智能体正在分析...</div>
+      <div class="prog-status" id="progStatus">启动中</div>
+    </div>
+
+    <!-- Browser chrome -->
+    <div class="browser-chrome">
+      <div class="tl-group">
+        <div class="tl tl-r"></div>
+        <div class="tl tl-y"></div>
+        <div class="tl tl-g"></div>
+      </div>
+      <div class="bc-arrows">
+        <button class="bc-arrow">‹</button>
+        <button class="bc-arrow">›</button>
+      </div>
+      <div class="url-bar">
+        <span class="url-lock">🔒</span>
+        <span class="url-text">flavorfit.com</span>
+        <span class="url-reload">↻</span>
+      </div>
+      <div class="bc-actions">
+        <span title="Share">⬆</span>
+        <span title="New tab">+</span>
+      </div>
+    </div>
+
+    <!-- App nav -->
+    <div class="app-nav">
+      <div class="nav-logo-pill">F</div>
+      <div class="nav-links">
+        <button class="nav-link active" data-nav>🏠 Home</button>
+        <button class="nav-link" data-nav>📅 Meal Plans</button>
+        <button class="nav-link" data-nav>🍴 Nutrition</button>
+        <button class="nav-link" data-nav>📊 Analytics</button>
+        <button class="nav-link" data-nav>🛒 Order Groceries</button>
+        <button class="nav-link" data-nav>📖 Recipes <span class="nav-badge">+3</span></button>
+        <button class="nav-link" data-nav>👥 Forum</button>
+      </div>
+      <div class="nav-right">
+        <button class="nav-ai-btn" onclick="document.getElementById('chatOverlay').classList.remove('hidden');renderChat()">🤖 AI分析</button>
+        <span class="nav-icon">🎧</span>
+        <span class="nav-icon">🔔</span>
+        <div class="nav-user">
+          <div class="nav-avatar">J</div>
+          <div>
+            <div class="nav-uname">Jessica</div>
+            <span class="nav-uemail">jesshamm@g...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- App body -->
+    <div class="app-body">
+
+      <!-- Welcome row -->
+      <div class="welcome-row">
+        <div class="welcome-text">
+          <h2>Hello, <b>Jessica</b></h2>
+          <p>You have <b>8</b> activities today</p>
+        </div>
+        <div class="search-box">
+          <span style="font-size:13px;color:#ccc">🔍</span>
+          <input type="text" placeholder="Search by receipts and more" />
+          <span class="search-filter-btn">⊻</span>
+        </div>
+      </div>
+
+      <!-- Dashboard 3-col grid -->
+      <div class="dash-grid">
+
+        <!-- ── Col 1: Schedule ─────────────────────────────── -->
+        <div>
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title">
+                <span style="font-size:13px">🕐</span> View today's schedule
+              </div>
+              <span style="font-size:13px;color:#ccc;cursor:pointer">✏️</span>
+            </div>
+
+            <!-- Date picker -->
+            <div class="date-picker">
+              <button class="dp-arrow" id="dpPrev">‹</button>
+              <div class="dp-dates" id="dpDates"></div>
+              <button class="dp-arrow" id="dpNext">›</button>
+            </div>
+
+            <!-- Schedule list -->
+            <div class="sched-list" id="schedList"></div>
+          </div>
+        </div>
+
+        <!-- ── Col 2: Report + Intake + Activity ──────────── -->
+        <div style="display:flex;flex-direction:column;gap:10px">
+
+          <!-- Report -->
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title">
+                <span>📊</span> Report
+                <span class="card-sub">Goals this week</span>
+              </div>
+            </div>
+            <div class="report-grid">
+
+              <!-- Water -->
+              <div class="rsub water">
+                <div class="rsub-title">Water</div>
+                <div class="wave-wrap">
+                  <svg class="wave-svg" viewBox="0 0 400 52" preserveAspectRatio="none" height="52">
+                    <path d="M0,26 C33,12 67,40 100,26 C133,12 167,40 200,26 C233,12 267,40 300,26 C333,12 367,40 400,26 L400,52 L0,52 Z"
+                      fill="rgba(255,255,255,0.55)" />
+                    <path d="M0,32 C25,18 75,46 100,32 C125,18 175,46 200,32 C225,18 275,46 300,32 C325,18 375,46 400,32 L400,52 L0,52 Z"
+                      fill="rgba(255,255,255,0.4)" />
+                  </svg>
+                </div>
+                <div class="water-bottom">
+                  <span class="rsub-val">2500ml</span>
+                  <span class="rsub-goal">Goal 3.1L</span>
+                </div>
+              </div>
+
+              <!-- Weight gauge -->
+              <div class="rsub weight">
+                <div class="rsub-title">Weight</div>
+                <div class="gauge-wrap">
+                  <svg width="88" height="52" viewBox="0 0 88 52">
+                    <defs>
+                      <linearGradient id="wg" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#F97316"/>
+                        <stop offset="100%" stop-color="#EC4899"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M8,48 A36,36 0 0,1 80,48"
+                      fill="none" stroke="#e8e8e8" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M8,48 A36,36 0 0,1 80,48"
+                      fill="none" stroke="url(#wg)" stroke-width="7" stroke-linecap="round"
+                      stroke-dasharray="113" stroke-dashoffset="38"/>
+                    <!-- needle -->
+                    <circle cx="44" cy="48" r="4" fill="#1a1a1a"/>
+                    <line x1="44" y1="48" x2="56" y2="24" stroke="#1a1a1a" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div>
+                  <span class="rsub-val">62kg</span>
+                  <span class="rsub-goal">Goal 56kg</span>
+                </div>
+              </div>
+
+              <!-- BPM ECG -->
+              <div class="rsub bpm">
+                <div class="rsub-title">BPM</div>
+                <div class="ecg-wrap">
+                  <svg width="100%" height="28" viewBox="0 0 130 28">
+                    <polyline
+                      points="0,14 12,14 16,14 19,4 22,24 25,4 28,14 40,14 44,14 48,9 52,19 56,9 60,14 72,14 76,6 80,22 84,6 88,14 100,14 104,9 108,19 112,9 116,14 130,14"
+                      fill="none" stroke="#22C55E" stroke-width="1.5"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div>
+                  <span class="rsub-val">95bpm</span>
+                  <span class="rsub-goal">15min ago</span>
+                </div>
+              </div>
+
+              <!-- Calories donut -->
+              <div class="rsub calories">
+                <div class="rsub-title">Calories</div>
+                <div class="cal-wrap">
+                  <svg width="80" height="50" viewBox="0 0 80 50">
+                    <defs>
+                      <linearGradient id="cg" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#F97316"/>
+                        <stop offset="100%" stop-color="#EF4444"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M8,46 A32,32 0 0,1 72,46"
+                      fill="none" stroke="#fce0e0" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M8,46 A32,32 0 0,1 72,46"
+                      fill="none" stroke="url(#cg)" stroke-width="7" stroke-linecap="round"
+                      stroke-dasharray="100" stroke-dashoffset="50"/>
+                    <text x="40" y="34" text-anchor="middle" font-size="14">🔥</text>
+                  </svg>
+                </div>
+                <div>
+                  <span class="rsub-val">320kcla</span>
+                  <span class="rsub-goal">Left 1950</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Intake + Activity row -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+
+            <!-- Daily intake -->
+            <div class="card">
+              <div class="card-title" style="margin-bottom:10px">
+                <span style="font-size:13px">🍽️</span>
+                Daily intake
+              </div>
+              <div class="intake-row">
+
+                <!-- Fats ring -->
+                <div class="intake-ring">
+                  <svg width="54" height="54" viewBox="0 0 54 54">
+                    <circle cx="27" cy="27" r="21" fill="none" stroke="#e8e8e8" stroke-width="5"/>
+                    <circle cx="27" cy="27" r="21" fill="none" stroke="#22C55E" stroke-width="5"
+                      stroke-dasharray="132" stroke-dashoffset="33"
+                      stroke-linecap="round" transform="rotate(-90 27 27)"/>
+                    <text x="27" y="24" text-anchor="middle" font-size="10">🌿</text>
+                    <text x="27" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="#1a1a1a">70</text>
+                  </svg>
+                  <span class="intake-ring-lbl">Fats</span>
+                </div>
+
+                <!-- Prot ring -->
+                <div class="intake-ring">
+                  <svg width="54" height="54" viewBox="0 0 54 54">
+                    <circle cx="27" cy="27" r="21" fill="none" stroke="#e8e8e8" stroke-width="5"/>
+                    <circle cx="27" cy="27" r="21" fill="none" stroke="#F97316" stroke-width="5"
+                      stroke-dasharray="132" stroke-dashoffset="26"
+                      stroke-linecap="round" transform="rotate(-90 27 27)"/>
+                    <text x="27" y="24" text-anchor="middle" font-size="10">🥩</text>
+                    <text x="27" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="#1a1a1a">90</text>
+                  </svg>
+                  <span class="intake-ring-lbl">Prot.</span>
+                </div>
+
+                <!-- Car ring -->
+                <div class="intake-ring">
+                  <svg width="54" height="54" viewBox="0 0 54 54">
+                    <circle cx="27" cy="27" r="21" fill="none" stroke="#e8e8e8" stroke-width="5"/>
+                    <circle cx="27" cy="27" r="21" fill="none" stroke="#7B3AED" stroke-width="5"
+                      stroke-dasharray="132" stroke-dashoffset="16"
+                      stroke-linecap="round" transform="rotate(-90 27 27)"/>
+                    <text x="27" y="24" text-anchor="middle" font-size="10">🌱</text>
+                    <text x="27" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="#1a1a1a">300</text>
+                  </svg>
+                  <span class="intake-ring-lbl">Car.</span>
+                </div>
+
+              </div>
+
+              <div class="water-row">
+                <div class="water-lbl">Water 2.5/3.1L</div>
+                <div class="water-glasses-row" id="wGlasses"></div>
+              </div>
+            </div>
+
+            <!-- Activity -->
+            <div class="card">
+              <div class="card-hd">
+                <div class="card-title" style="font-size:12px">
+                  <span>📈</span> Activity
+                </div>
+                <button class="act-icon-btn">↗</button>
+              </div>
+              <div class="bar-chart" id="barChart"></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── Col 3: Shopping + Promo ─────────────────────── -->
+        <div style="display:flex;flex-direction:column;gap:10px">
+
+          <!-- Shopping list -->
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title">
+                <span style="font-size:13px">🛒</span> Shopping list
+              </div>
+              <button style="width:22px;height:22px;background:#1a1a1a;color:white;border:none;border-radius:50%;font-size:10px;cursor:pointer;font-weight:700;">↗</button>
+            </div>
+            <div class="shop-list" id="shopList"></div>
+            <button class="shop-now">🛒 Shop Now</button>
+          </div>
+
+          <!-- Recipe promo -->
+          <div class="promo-card">
+            <div class="promo-stars">★★★★★</div>
+            <div class="promo-title">Got a Recipe That Rocks?</div>
+            <div class="promo-desc">Share It &amp; Shine! Your recipe might just become the next big hit!</div>
+            <button class="promo-btn">+ Add Recipe</button>
+          </div>
+
+        </div>
+
+      </div><!-- /dash-grid -->
+
+      <!-- ── AI Results Section ──────────────────────────────── -->
+      <div class="ai-results hidden" id="aiResults">
+
+        <!-- 辩论摘要（全宽） -->
+        <div class="ai-card">
+          <div class="ai-card-title">💬 智能体辩论摘要</div>
+          <div class="debate-thread" id="debateEl"></div>
+        </div>
+
+        <!-- 执行建议 + 家书（双列） -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="ai-card">
+            <div class="ai-card-title">📋 执行建议</div>
+            <ul class="exec-list" id="execList"></ul>
+          </div>
+          <div class="ai-card">
+            <div class="ai-card-title">💌 致老人家书</div>
+            <blockquote class="letter-body" id="letterEl"></blockquote>
+          </div>
+        </div>
+
+      </div><!-- /ai-results -->
+
+      <!-- Bottom deco face placeholder -->
+      <div class="deco-face-wrap">
+        <div class="deco-face" title="3D character placeholder">😊</div>
+      </div>
+
+    </div><!-- /app-body -->
+  </div><!-- /browser -->
+
+  <!-- ── Floating recipe card ─────────────────────────────── -->
+  <div class="float-card">
+    <img class="float-img"
+      src="https://picsum.photos/seed/shrimpbowl/420/220"
+      alt="Shrimp Stir-Fry" />
+    <div class="float-body">
+      <div class="float-title">Shrimp Stir-Fry with Brown Rice</div>
+      <div class="float-desc">A quick and healthy stir-fry with succulent shrimp, colorful vegetables, and a side of brown rice.</div>
+      <div class="float-tags">
+        <span class="ftag">🍽️ Main dish</span>
+        <span class="ftag">⚡ 350kcal</span>
+        <span class="ftag">⏱ 45min</span>
+      </div>
+      <div class="float-ings-title">Ingredients</div>
+      <div class="float-ings">
+        <div class="fing"><span class="fing-icon">🦐</span><span class="fing-qty">60g</span></div>
+        <div class="fing"><span class="fing-icon">🧈</span><span class="fing-qty">100g</span></div>
+        <div class="fing"><span class="fing-icon">🥕</span><span class="fing-qty">½pc</span></div>
+        <div class="fing"><span class="fing-icon">🥬</span><span class="fing-qty">20g</span></div>
+        <div class="fing"><span class="fing-icon">🍯</span><span class="fing-qty">10ml</span></div>
+      </div>
+      <div class="float-footer">
+        <span class="float-diff">🟠🟠 Medium</span>
+        <div class="float-stats">
+          <span class="fstat">👍 21.8K</span>
+          <span class="fstat">👁 156.1K</span>
+        </div>
+      </div>
+      <button class="float-cta">Explore Recipe ↗</button>
+    </div>
+  </div>
+
+</div><!-- /stage -->
+
+<!-- ── JavaScript ─────────────────────────────────────────── -->
+<script>
+// ── Nav active ───────────────────────────────────────────────
+document.querySelectorAll('[data-nav]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-nav]').forEach(b => b.classList.remove('active'))
+    btn.classList.add('active')
+  })
+})
+
+// ── Date picker ──────────────────────────────────────────────
+const dates = [
+  {n:21,d:'Sun'},{n:22,d:'Mon'},{n:23,d:'Tue'},{n:27,d:'Wed'},{n:28,d:'Thu'}
+]
+let selDate = 22
+
+function renderDates() {
+  const el = document.getElementById('dpDates')
+  el.innerHTML = dates.map(dt => `
+    <button class="dp-date ${dt.n===selDate?'active':''}" data-d="${dt.n}">
+      <span class="dp-num">${dt.n}</span>
+      <span class="dp-day">${dt.d}</span>
+    </button>`).join('')
+  el.querySelectorAll('.dp-date').forEach(b =>
+    b.addEventListener('click', () => { selDate = +b.dataset.d; renderDates() }))
+}
+
+document.getElementById('dpPrev').addEventListener('click', () => {
+  const i = dates.findIndex(d=>d.n===selDate)
+  if (i>0) { selDate=dates[i-1].n; renderDates() }
+})
+document.getElementById('dpNext').addEventListener('click', () => {
+  const i = dates.findIndex(d=>d.n===selDate)
+  if (i<dates.length-1) { selDate=dates[i+1].n; renderDates() }
+})
+renderDates()
+
+// ── Schedule ─────────────────────────────────────────────────
+const schedData = [
+  {t:'08:00–08:10 AM', n:'Water Intake', done:true, tags:[]},
+  {t:'8:00–8:30 AM', n:'Avocado Toast with Poached Egg', done:true,
+    tags:[{l:'Breakfast',c:'breakfast'},{l:'🔥 320kcal',c:'meta'},{l:'⏱ 15min',c:'meta'}]},
+  {t:'12:30–1:00 PM', n:'Quinoa & Kale Salad with Lemon Vinai...', done:false,
+    tags:[{l:'Lunch',c:'lunch'},{l:'🔥 450kcal',c:'meta'},{l:'⏱ 20min',c:'meta'}]},
+  {t:'1:00–1:10 PM', n:'Water Intake', done:false, tags:[]},
+  {t:'4:00–4:45 PM', n:'Workout (Strength Training)', done:false,
+    tags:[{l:'Upper body muscles',c:'meta'}]},
+  {t:'7:00–7:30 PM', n:'Avocado Toast with Poached Egg', done:false,
+    tags:[{l:'Breakfast',c:'breakfast'},{l:'🔥 320kcal',c:'meta'},{l:'⏱ 15min',c:'meta'}]},
+]
+let schedDone = schedData.map(s=>s.done)
+
+function renderSched() {
+  const el = document.getElementById('schedList')
+  el.innerHTML = schedData.map((s,i) => `
+    <div class="sched-item">
+      ${i<schedData.length-1 ? `<div class="sched-line ${schedDone[i]?'done':''}"></div>` : ''}
+      <div class="sched-dot ${schedDone[i]?'done':''}" data-si="${i}">${schedDone[i]?'✓':''}</div>
+      <div class="sched-body">
+        <div class="sched-time">${s.t}</div>
+        <div class="sched-name">${s.n}</div>
+        ${s.tags.length?`<div class="sched-tags">${s.tags.map(t=>`<span class="stag ${t.c}">${t.l}</span>`).join('')}</div>`:''}
+      </div>
+    </div>`).join('')
+  el.querySelectorAll('.sched-dot').forEach(d =>
+    d.addEventListener('click', e => {
+      const i=+d.dataset.si; schedDone[i]=!schedDone[i]; renderSched(); e.stopPropagation()
+    }))
+}
+renderSched()
+
+// ── Shopping list ────────────────────────────────────────────
+const shopData = [
+  {ic:'🥑',n:'Avocados',q:'2 pc',ai:false,on:true},
+  {ic:'🐟',n:'Salmon fillets',q:'2 × 150g',ai:false,on:true},
+  {ic:'🥛',n:'Yogurt',q:'200g',ai:true,on:false},
+  {ic:'🍫',n:'Dark chocolate almonds',q:'50g',ai:false,on:false},
+  {ic:'🧅',n:'Red Onion',q:'¼ piece',ai:false,on:false},
+  {ic:'🥬',n:'Lettuce',q:'2 pc',ai:false,on:false},
+]
+let shopOn = shopData.map(s=>s.on)
+
+function renderShop() {
+  const el = document.getElementById('shopList')
+  el.innerHTML = shopData.map((s,i) => `
+    <div class="shop-item" data-sh="${i}">
+      <div class="shop-cb ${shopOn[i]?'on':''}">${shopOn[i]?'✓':''}</div>
+      <span class="shop-icon">${s.ic}</span>
+      <span class="shop-name ${shopOn[i]?'struck':''}">${s.n}${s.ai?' <span class="ai-pill">🤖 AI Suggested</span>':''}</span>
+      <span class="shop-qty">${s.q}</span>
+    </div>`).join('')
+  el.querySelectorAll('.shop-item').forEach(item =>
+    item.addEventListener('click', () => {
+      const i=+item.dataset.sh; shopOn[i]=!shopOn[i]; renderShop()
+    }))
+}
+renderShop()
+
+// ── Activity bars ────────────────────────────────────────────
+const actData = [
+  {d:'Sun',p:45},{d:'Mon',p:62},{d:'Tue',p:85,active:true},{d:'Wed',p:40},{d:'Thu',p:55}
+]
+
+function renderBars() {
+  const el = document.getElementById('barChart')
+  el.innerHTML = actData.map(b => `
+    <div class="bar-col">
+      <div class="bar-fill ${b.active?'active':''}" style="height:${b.p}%">
+        <div class="bar-tip">${b.p}%</div>
+      </div>
+      <span class="bar-lbl">${b.d}</span>
+    </div>`).join('')
+
+  el.querySelectorAll('.bar-col').forEach((col, i) => {
+    col.addEventListener('click', () => {
+      actData.forEach((b,j) => b.active = j===i)
+      renderBars()
+    })
+    const bar = col.querySelector('.bar-fill')
+    bar.addEventListener('mouseenter', () => bar.querySelector('.bar-tip').style.opacity='1')
+    bar.addEventListener('mouseleave', () => {
+      if (!actData[i].active) bar.querySelector('.bar-tip').style.opacity='0'
+    })
+  })
+}
+renderBars()
+
+// ── Water glasses ────────────────────────────────────────────
+let waterFilled = 1
+const waterTotal = 4
+
+function renderWater() {
+  const el = document.getElementById('wGlasses')
+  el.innerHTML = ''
+  for (let i=0; i<waterTotal; i++) {
+    if (i===waterFilled && waterFilled<waterTotal) {
+      const add = document.createElement('div')
+      add.className='wadd'; add.textContent='+'
+      add.addEventListener('click', ()=>{ waterFilled=Math.min(waterFilled+1,waterTotal); renderWater() })
+      el.appendChild(add)
+    }
+    const g = document.createElement('div')
+    g.className = `wglass ${i<waterFilled?'full':''}`
+    g.addEventListener('click', ()=>{ waterFilled = i<waterFilled ? i : i+1; renderWater() })
+    el.appendChild(g)
+  }
+  if (waterFilled===waterTotal) {
+    // All filled — show all glasses, no + button
+  }
+}
+renderWater()
+
+// ── Shop Now animation ───────────────────────────────────────
+document.querySelector('.shop-now').addEventListener('click', function() {
+  this.textContent = '✓ Added to Cart!'
+  this.style.background = '#16A34A'
+  setTimeout(()=>{ this.textContent='🛒 Shop Now'; this.style.background=''; }, 1800)
+})
+
+// ═════════════════════════════════════════════════════════════
+// AI Backend Integration
+// ═════════════════════════════════════════════════════════════
+const API_BASE = ''
+
+const _AGENT_META = {
+  health:     { label:'健康顾问', icon:'🏥', bg:'#dcfce7', color:'#16a34a' },
+  frugal:     { label:'节约顾问', icon:'♻️', bg:'#fef3c7', color:'#d97706' },
+  psychology: { label:'心理顾问', icon:'🧠', bg:'#ede9fe', color:'#7c3aed' },
+  recipe:     { label:'食谱顾问', icon:'🍽️', bg:'#e0f2fe', color:'#0891b2' },
+  host:       { label:'主持人',   icon:'📋', bg:'#fffbeb', color:'#dc6803' },
+}
+
+// ── Chat state ────────────────────────────────────────────────
+let chatMsgs    = [{ role:'assistant', content:'您好！我是 FlavorFit AI 健康顾问团队。\n请告诉我今天想为家中长辈安排些什么？我会召集健康、节约、心理等专家顾问为您深度分析。' }]
+let readySummary = null
+let chatLoading  = false
+
+function renderChat() {
+  const el = document.getElementById('chatMsgsEl')
+  if (!el) return
+  el.innerHTML = chatMsgs.map(m => {
+    if (m.role === 'assistant') {
+      return `<div class="cm-row">
+        <div class="cm-avatar">✦</div>
+        <div class="cm-bubble">${typeof marked!=='undefined'?(marked.setOptions({breaks:true,gfm:true}),marked.parse(m.content)):m.content.replace(/\n/g,'<br>')}</div>
+      </div>`
+    }
+    return `<div class="cm-row user">
+      <div class="cm-bubble">${typeof marked!=='undefined'?(marked.setOptions({breaks:true,gfm:true}),marked.parse(m.content)):m.content.replace(/\n/g,'<br>')}</div>
+    </div>`
+  }).join('')
+  if (chatLoading) {
+    el.innerHTML += `<div class="cm-row">
+      <div class="cm-avatar">✦</div>
+      <div class="cm-bubble" style="padding:10px 14px">
+        <div class="cm-dot"></div><div class="cm-dot"></div><div class="cm-dot"></div>
+      </div>
+    </div>`
+  }
+  el.scrollTop = el.scrollHeight
+
+  const rc = document.getElementById('readyCardEl')
+  if (readySummary && !chatLoading) {
+    const rows = [
+      readySummary.wish           && `💭 <b>今日愿望：</b>${readySummary.wish}`,
+      readySummary.health_info    && `🏥 <b>身体状况：</b>${readySummary.health_info}`,
+      readySummary.psychology_info && `🧠 <b>心理状态：</b>${readySummary.psychology_info}`,
+    ].filter(Boolean)
+    rc.innerHTML = `<div class="ready-card">
+      <div class="ready-card-title">✅ 信息已收集，可以开始分析</div>
+      <div class="ready-card-body">${rows.join('<br>')}</div>
+      <button class="ready-start-btn" onclick="startAnalysis()">🚀 开始多智能体分析</button>
+    </div>`
+  } else {
+    rc.innerHTML = ''
+  }
+}
+
+async function sendChatMsg() {
+  const ta  = document.getElementById('chatTa')
+  const btn = document.getElementById('chatSendBtn')
+  const txt = ta.value.trim()
+  if (!txt || chatLoading) return
+
+  chatMsgs.push({ role:'user', content:txt })
+  ta.value = ''
+  chatLoading = true; btn.disabled = true
+  renderChat()
+
+  try {
+    const res  = await fetch(`${API_BASE}/api/chat`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ history: chatMsgs }),
+    })
+    const data = await res.json()
+    chatMsgs.push({ role:'assistant', content: data.reply })
+    if (data.ready && data.summary) readySummary = data.summary
+  } catch {
+    chatMsgs.push({ role:'assistant', content:'⚠️ 无法连接服务器，请确认后端已在 8001 端口启动。' })
+  }
+
+  chatLoading = false; btn.disabled = false
+  renderChat()
+}
+
+document.getElementById('chatTa').addEventListener('keydown', e => {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendChatMsg() }
+})
+document.getElementById('chatSendBtn').addEventListener('click', sendChatMsg)
+
+// ── Start analysis ────────────────────────────────────────────
+let _sse = null
+
+async function startAnalysis() {
+  if (!readySummary) return
+  document.getElementById('chatOverlay').classList.add('hidden')
+  document.getElementById('analysisProg').classList.remove('hidden')
+  document.getElementById('progStatus').textContent = '启动多智能体...'
+  document.getElementById('aiResults').classList.add('hidden')
+
+  if (_sse) { _sse.close(); _sse = null }
+  _sse = new EventSource(`${API_BASE}/api/events`)
+  _sse.onmessage = e => {
+    const ev = JSON.parse(e.data)
+    if (ev.type === 'status') {
+      document.getElementById('progStatus').textContent = ev.text
+    } else if (ev.type === 'done') {
+      _sse.close(); _sse = null
+      _onDone()
+    }
+  }
+  _sse.onerror = () => { document.getElementById('progStatus').textContent = '连接中断，等待重连...' }
+
+  try {
+    await fetch(`${API_BASE}/api/run`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(readySummary),
+    })
+  } catch {
+    document.getElementById('progStatus').textContent = '❌ 连接失败，请检查服务器'
+  }
+}
+
+async function _onDone() {
+  document.getElementById('analysisProg').classList.add('hidden')
+  await _fetchResults()
+  document.getElementById('aiResults').classList.remove('hidden')
+  document.getElementById('aiResults').scrollIntoView({ behavior:'smooth', block:'start' })
+}
+
+// ── Fetch all results ─────────────────────────────────────────
+async function _fetchResults() {
+  const safe = url => fetch(url).then(r=>r.json()).catch(()=>({}))
+  const [rec, shop, mat, lt, deb, hlth] = await Promise.all([
+    safe(`${API_BASE}/api/recipe`),
+    safe(`${API_BASE}/api/shopping`),
+    safe(`${API_BASE}/api/matrix`),
+    safe(`${API_BASE}/api/letter`),
+    safe(`${API_BASE}/api/debate`),
+    safe(`${API_BASE}/api/health-summary`),
+  ])
+  if (rec.recipe)    _fillRecipe(rec.recipe)
+  if (shop.shopping) _fillShopping(shop.shopping)
+  if (mat.matrix)    _fillMatrix(mat.matrix)
+  if (lt.letter)     _fillLetter(lt.letter)
+  if (deb.entries)   _fillDebate(deb.entries)
+  if (hlth.content)  _updateCharts(hlth.content)
+}
+
+// ── Fill: Float recipe card ───────────────────────────────────
+function _fillRecipe(text) {
+  const nameM = text.match(/###?\s*\d*[.、]?\s*(.+)/) || text.match(/\*\*(.+?)\*\*/)
+  const name  = nameM ? nameM[1].replace(/[*#]/g,'').trim() : '今日健康推荐'
+
+  const kcalM  = text.match(/(\d+)\s*(?:大)?卡|(\d+)\s*kcal/i)
+  const timeM  = text.match(/(\d+)\s*分钟/)
+  const kcalTx = kcalM ? `⚡ ${kcalM[1]||kcalM[2]}kcal` : '⚡ 健康低卡'
+  const timeTx = timeM ? `⏱ ${timeM[1]}min`             : '⏱ 约30min'
+
+  const ings = []
+  for (const line of text.split('\n')) {
+    const m = line.match(/^[-*•]\s*(.+)/)
+    if (m && ings.length < 5) ings.push(m[1].trim())
+  }
+
+  document.querySelector('.float-title').textContent = name
+  document.querySelector('.float-desc').textContent  = '由 AI 顾问团队根据健康与零浪费原则定制推荐。'
+  document.querySelector('.float-tags').innerHTML    =
+    `<span class="ftag">🍽️ 健康定制</span>
+     <span class="ftag">${kcalTx}</span>
+     <span class="ftag">${timeTx}</span>`
+
+  if (ings.length) {
+    document.querySelector('.float-ings').innerHTML = ings.map(ing => {
+      const qM  = ing.match(/\d+\s*(?:g|克|ml|毫升|个|片|根|条|把|颗|勺|适量)$/)
+      const qty  = qM ? qM[0] : ''
+      const nm   = ing.replace(qty,'').replace(/[：:]/g,'').trim()
+      return `<div class="fing">
+        <span class="fing-icon">${_ingEmoji(nm)}</span>
+        <span class="fing-qty">${qty||nm.slice(0,3)}</span>
+      </div>`
+    }).join('')
+  }
+
+  // 更新晚餐日程
+  if (schedData[5]) {
+    schedData[5].n = name
+    schedData[5].tags = [{l:'晚餐',c:'lunch'},{l:kcalTx.replace('⚡ ','🔥 '),c:'meta'},{l:timeTx,c:'meta'}]
+    renderSched()
+  }
+}
+
+function _ingEmoji(n) {
+  const map = { '鱼':'🐟','虾':'🦐','鸡':'🍗','猪':'🥩','牛':'🥩','羊':'🍖','豆腐':'🟡',
+    '萝卜':'🥕','白菜':'🥬','菠菜':'🥬','番茄':'🍅','西红柿':'🍅','茄子':'🍆',
+    '土豆':'🥔','鸡蛋':'🥚','蛋':'🥚','葱':'🧅','姜':'🫚','蒜':'🧄',
+    '盐':'🧂','油':'🫙','米':'🍚','面':'🍜','粥':'🍲','汤':'🍲','豆':'🫘' }
+  for (const [k,v] of Object.entries(map)) if (n.includes(k)) return v
+  return '🌿'
+}
+
+// ── Fill: Shopping list ───────────────────────────────────────
+function _fillShopping(text) {
+  const items = []
+  const catMap = { '蔬菜':'🥬','肉':'🥩','水产':'🐟','蛋':'🥚','禽':'🍗',
+    '调味':'🧂','主食':'🍚','杂粮':'🌾','豆腐':'🟡','水果':'🍎' }
+  let catIc = '🛒'
+
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (/【(.+?)】/.test(line)) {
+      const cat = line.match(/【(.+?)】/)[1]
+      catIc = '🛒'
+      for (const [k,v] of Object.entries(catMap)) if (cat.includes(k)) { catIc=v; break }
+      continue
+    }
+    const m = line.match(/^[-*•]\s*(.+?)[\s　]+(\d+[^\s（(]*)/) ||
+              line.match(/^[-*•]\s*(.+)/)
+    if (m) {
+      const nm  = m[1].trim().replace(/（.+?）|\(.+?\)/g,'').trim()
+      const qty = m[2] ? m[2].trim() : ''
+      if (nm && nm.length > 1) items.push({ ic:catIc, n:nm, q:qty, ai:true, on:false })
+    }
+  }
+
+  if (items.length > 0) {
+    shopData.length = 0
+    items.slice(0,12).forEach(i => shopData.push(i))
+    shopOn = shopData.map(s => s.on)
+    renderShop()
+  }
+}
+
+// ── Fill: Decision matrix → exec suggestions ─────────────────
+function _fillMatrix(text) {
+  const secM = text.match(/##\s*执行建议[\s\S]*?(?=##|$)/)
+  const sec  = secM ? secM[0] : text
+  const pts  = []
+  for (const line of sec.split('\n')) {
+    const m = line.match(/^\d+[.、]\s*(.+)$/) || line.match(/^[-*•]\s*(.+)$/)
+    if (m) pts.push(m[1].trim())
+  }
+  const el = document.getElementById('execList')
+  if (pts.length > 0) {
+    el.innerHTML = pts.slice(0,5).map((p,i) => `
+      <li class="exec-item">
+        <span class="exec-num">${i+1}</span><span>${p}</span>
+      </li>`).join('')
+  } else {
+    el.innerHTML = `<li class="exec-item">
+      <span>${text.replace(/[#*|]/g,' ').replace(/\s+/g,' ').trim().slice(0,200)}</span>
+    </li>`
+  }
+}
+
+// ── Fill: Letter ──────────────────────────────────────────────
+function _fillLetter(text) {
+  document.getElementById('letterEl').textContent =
+    text.replace(/🧠\s*$/, '').trim()
+}
+
+// ── Fill: Debate thread ───────────────────────────────────────
+function _fillDebate(entries) {
+  const el = document.getElementById('debateEl')
+  if (!entries || entries.length === 0) {
+    el.innerHTML = '<div style="font-size:12px;color:#bbb;text-align:center;padding:16px">暂无辩论记录</div>'
+    return
+  }
+  const typeLabel = { rebuttal:'反驳', compromise:'妥协', proposal:'提案', evaluate:'评估', summary:'点评' }
+  el.innerHTML = entries.slice(0,20).map(e => {
+    const m      = _AGENT_META[e.agent] || { label:e.agent, icon:'🤖', bg:'#f5f5f5', color:'#555' }
+    const isHost = e.agent === 'host'
+    const right  = e.agent === 'frugal'
+    const cls    = isHost ? 'db-center' : (right ? 'db-right' : '')
+    const prev   = e.content.replace(/[♻️🏥🧠🍽️🛒📋]/gu,'').trim().slice(0,130)
+    const lbl    = typeLabel[e.entry_type] || e.entry_type
+    return `<div class="db-row ${cls}">
+      <div class="db-avatar" style="background:${m.bg};color:${m.color}">${m.icon}</div>
+      <div class="db-inner">
+        <div class="db-name">${m.label} · ${lbl}</div>
+        <div class="db-bub" style="background:${m.bg}">${prev.replace(/\n/g,'<br>')}${e.content.length>130?'…':''}</div>
+      </div>
+    </div>`
+  }).join('')
+}
+
+// ── Update charts from health summary ─────────────────────────
+function _updateCharts(text) {
+  // Water
+  const wM = text.match(/(\d{3,4})\s*(?:毫升|ml)/i) ||
+             text.match(/(\d+(?:\.\d+)?)\s*(?:升|L)(?!\w)/i)
+  if (wM) {
+    let ml = parseFloat(wM[1])
+    if (ml < 20) ml *= 1000
+    const L = (ml/1000).toFixed(1)
+    document.querySelector('.rsub.water .rsub-val').textContent  = `${Math.round(ml)}ml`
+    document.querySelector('.rsub.water .rsub-goal').textContent = `建议 ${L}L`
+    document.querySelector('.water-lbl').textContent             = `Water 0/${L}L`
+  }
+  // Calories
+  const cM = text.match(/(\d{3,4})\s*(?:大)?卡(?:路里)?/i) ||
+             text.match(/(\d{3,4})\s*kcal/i)
+  if (cM) {
+    const kcal = parseInt(cM[1])
+    document.querySelector('.rsub.calories .rsub-val').textContent  = `${kcal}kcal`
+    document.querySelector('.rsub.calories .rsub-goal').textContent = '健康上限'
+    const arc = document.querySelector('.rsub.calories svg path:last-of-type')
+    if (arc) arc.setAttribute('stroke-dashoffset', String(Math.max(5, Math.round(100*(1-kcal/2200)))))
+  }
+}
+
+// ── On page load: check for existing results ──────────────────
+window.addEventListener('load', async () => {
+  renderChat()   // 渲染初始欢迎消息
+  try {
+    const [r, s] = await Promise.all([
+      fetch(`${API_BASE}/api/recipe`).then(x=>x.json()).catch(()=>({})),
+      fetch(`${API_BASE}/api/shopping`).then(x=>x.json()).catch(()=>({})),
+    ])
+    if (r.recipe || s.shopping) {
+      // 已有上次分析结果，直接加载
+      document.getElementById('chatOverlay').classList.add('hidden')
+      await _fetchResults()
+      document.getElementById('aiResults').classList.remove('hidden')
+    }
+  } catch { /* 服务器未启动，聊天框保持显示 */ }
+})
+</script>
+<script src="../static/js/nav.js"></script>
+</body>
+</html>

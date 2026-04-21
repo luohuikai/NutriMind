@@ -1,0 +1,26 @@
+# ── 核心依赖 ──
+fastapi>=0.100.0
+uvicorn>=0.20.0
+python-multipart>=0.0.6
+openai>=1.0.0
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+
+# ── 数据可视化 ──
+matplotlib>=3.7.0
+numpy>=1.24.0
+
+# ── Web 服务（视觉识别独立服务） ──
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# ── 计算机视觉（YOLO 食材检测） ──
+opencv-python-headless>=4.8.0
+ultralytics>=8.0.0
+lapx>=0.5.2
+
+# ── OCR 文字识别（RapidOCR，基于 PaddleOCR 模型 + ONNX 推理） ──
+rapidocr_onnxruntime>=1.2.0
+onnxruntime>=1.16.0
+pyclipper>=1.2.1
+Shapely>=1.7.1

@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>基于多模态感知的智能冰箱健康饮食管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="/static/fonts/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+    <script src="/static/js/tailwind-config.js"></script>
+    <script>
+        
+        // 核心功能区"实时营养分析"面板 — 从 API 读取真实数据
+        document.addEventListener('DOMContentLoaded', function() {
+            const DAILY = { protein: 60, carb: 300, fat: 65 };
+
+            function initNutritionElements() {
+                const nutritionContainer = document.querySelector('.space-y-3');
+                if (!nutritionContainer) return;
+                const items = nutritionContainer.children;
+                const ids = ['protein', 'carbs', 'fat'];
+                for (let i = 0; i < Math.min(items.length, ids.length); i++) {
+                    const valEl = items[i].querySelector('.font-bold');
+                    const barEl = items[i].querySelector('div.h-full');
+                    if (valEl) valEl.id = ids[i] + '-value';
+                    if (barEl) { barEl.id = ids[i] + '-progress'; barEl.style.transition = 'width 1s ease-in-out'; }
+                }
+                const msgEl = nutritionContainer.nextElementSibling;
+                if (msgEl) msgEl.id = 'nutrition-message';
+            }
+
+            function generateAdvice(t) {
+                if (!t || (t.protein_g === 0 && t.carb_g === 0 && t.fat_g === 0))
+                    return '尚未记录今日饮食，请前往「食物分析」上传食物图片。';
+                const tips = [];
+                if (t.protein_g < DAILY.protein * 0.5) tips.push('蛋白质摄入偏少，可补充瘦肉、蛋类或豆制品');
+                if (t.protein_g >= DAILY.protein * 0.8) tips.push('今日蛋白质摄入充足，继续保持');
+                if (t.fiber_g < 15) tips.push('膳食纤维不足，建议多吃绿叶蔬菜与粗粮');
+                if (t.sodium_mg > 1800) tips.push('钠摄入偏高，注意控盐少酱料');
+                if (t.fat_g > DAILY.fat) tips.push('脂肪摄入略高，下一餐适当清淡');
+                if (t.kcal < 800) tips.push('总热量偏低，注意按时进餐');
+                return tips.length ? tips.join('；') + '。' : '今日各项营养摄入较为均衡，继续保持。';
+            }
+
+            async function refreshNutrition() {
+                const uid = parseInt(localStorage.getItem('food_ai_user_db_id') || '0', 10) || 0;
+                try {
+                    const r = await fetch('/api/daily_nutrition/today?user_id=' + uid);
+                    if (!r.ok) return;
+                    const data = await r.json();
+                    const t = data.totals || {};
+                    const pPct = Math.min(100, Math.round((t.protein_g || 0) / DAILY.protein * 100));
+                    const cPct = Math.min(100, Math.round((t.carb_g || 0) / DAILY.carb * 100));
+                    const fPct = Math.min(100, Math.round((t.fat_g || 0) / DAILY.fat * 100));
+
+                    const set = (id, pct) => {
+                        const bar = document.getElementById(id + '-progress');
+                        const val = document.getElementById(id + '-value');
+                        if (bar) bar.style.width = pct + '%';
+                        if (val) val.textContent = pct + '%';
+                    };
+                    set('protein', pPct);
+                    set('carbs', cPct);
+                    set('fat', fPct);
+
+                    const msgEl = document.getElementById('nutrition-message');
+                    if (msgEl) {
+                        const newMsg = generateAdvice(t);
+                        if (msgEl.textContent !== newMsg) {
+                            msgEl.style.opacity = '0';
+                            msgEl.style.transition = 'opacity 0.5s ease-in-out';
+                            setTimeout(() => { msgEl.textContent = newMsg; msgEl.style.opacity = '1'; }, 200);
+                        }
+                    }
+                } catch(e) {}
+            }
+
+            initNutritionElements();
+            refreshNutrition();
+            // 每30秒刷新一次（不再每5秒随机）
+            setInterval(refreshNutrition, 30000);
+            // 页面可见时刷新
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') refreshNutrition();
+            });
+        });
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .text-shadow-lg {
+                text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            }
+            .card-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+            }
+            .btn-primary {
+                @apply bg-primary text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 hover:bg-darkGreen active:scale-95;
+            }
+            .btn-secondary {
+                @apply border-2 border-primary text-primary px-6 py-3 rounded-lg font-medium transition-all duration-300 hover:bg-primary hover:text-white active:scale-95;
+            }
+            .animate-float {
+                animation: float 6s ease-in-out infinite;
+            }
+            .animate-pulse-slow {
+                animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+            .animate-fade-in {
+                animation: fadeIn 1s ease-in-out;
+            }
+            .animate-slide-up {
+                animation: slideUp 1s ease-out;
+            }
+            .animate-slide-in-left {
+                animation: slideInLeft 0.8s ease-out;
+            }
+            .animate-slide-in-right {
+                animation: slideInRight 0.8s ease-out;
+            }
+            .animate-scale-in {
+                animation: scaleIn 0.6s ease-out;
+            }
+            .animate-wobble {
+                animation: wobble 1s ease-in-out;
+            }
+            .animate-bounce-slow {
+                animation: bounce 2s infinite;
+            }
+            .bg-blur {
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+            }
+            .hover-glow {
+                @apply transition-all duration-300 hover:shadow-xl hover:shadow-primary/20;
+            }
+            .hover-lift {
+                @apply transition-all duration-300 hover:-translate-y-2 hover:shadow-lg;
+            }
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+            100% {
+                transform: translateY(0px);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        @keyframes wobble {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            15% {
+                transform: translateX(-10px) rotate(-5deg);
+            }
+            30% {
+                transform: translateX(10px) rotate(5deg);
+            }
+            45% {
+                transform: translateX(-5px) rotate(-3deg);
+            }
+            60% {
+                transform: translateX(5px) rotate(3deg);
+            }
+            75% {
+                transform: translateX(-2px) rotate(-1deg);
+            }
+            90% {
+                transform: translateX(2px) rotate(1deg);
+            }
+        }
+        
+        .green-gradient {
+            background: linear-gradient(135deg, #32d32d 0%, #1E9E5E 100%);
+        }
+        
+        .hero-bg {
+            background-image: url('../image/home4.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #2DD375;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1E9E5E;
+        }
+        
+        /* 平滑滚动 */
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* old nav CSS removed — nav.js handles navigation */
+
+        /* 新按钮样式 */
+        .type--A {
+            --line_color: #006D40;
+            --back_color: #86efac;
+        }
+        
+        .type--B {
+            --line_color: #1a98ae;
+            --back_color: #e9ecff;
+        }
+        
+        .type--C {
+            --line_color: #6eae1a;
+            --back_color: #defffa;
+        }
+        
+        .type--D {
+            --line_color: #ff9800;
+            --back_color: #fff3e0;
+        }
+        
+        .type--E {
+            --line_color: #9c27b0;
+            --back_color: #f3e5f5;
+        }
+        
+        .button {
+            position: relative;
+            z-index: 0;
+            width: 240px;
+            height: 56px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--line_color);
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+        }
+        
+        .button__text {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .button::before,
+        .button::after,
+        .button__text::before,
+        .button__text::after {
+            content: "";
+            position: absolute;
+            height: 3px;
+            border-radius: 2px;
+            background: var(--line_color);
+            transition: all 0.5s ease;
+        }
+        
+        .button::before {
+            top: 0;
+            left: 54px;
+            width: calc(100% - 56px * 2 - 16px);
+        }
+        
+        .button::after {
+            top: 0;
+            right: 54px;
+            width: 8px;
+        }
+        
+        .button__text::before {
+            bottom: 0;
+            right: 54px;
+            width: calc(100% - 56px * 2 - 16px);
+        }
+        
+        .button__text::after {
+            bottom: 0;
+            left: 54px;
+            width: 8px;
+        }
+        
+        .button__line {
+            position: absolute;
+            top: 0;
+            width: 56px;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        .button__line::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 150%;
+            height: 100%;
+            box-sizing: border-box;
+            border-radius: 300px;
+            border: solid 3px var(--line_color);
+        }
+        
+        .button__line:nth-child(1),
+        .button__line:nth-child(1)::before {
+            left: 0;
+        }
+        
+        .button__line:nth-child(2),
+        .button__line:nth-child(2)::before {
+            right: 0;
+        }
+        
+        .button:hover {
+            letter-spacing: 6px;
+        }
+        
+        .button:hover::before,
+        .button:hover .button__text::before {
+            width: 8px;
+        }
+        
+        .button:hover::after,
+        .button:hover .button__text::after {
+            width: calc(100% - 56px * 2 - 16px);
+        }
+        
+        .button__drow1,
+        .button__drow2 {
+            position: absolute;
+            z-index: -1;
+            border-radius: 16px;
+            transform-origin: 16px 16px;
+        }
+        
+        .button__drow1 {
+            top: -16px;
+            left: 40px;
+            width: 32px;
+            height: 0;
+            transform: rotate(30deg);
+        }
+        
+        .button__drow2 {
+            top: 44px;
+            left: 77px;
+            width: 32px;
+            height: 0;
+            transform: rotate(-127deg);
+        }
+        
+        .button__drow1::before,
+        .button__drow1::after,
+        .button__drow2::before,
+        .button__drow2::after {
+            content: "";
+            position: absolute;
+        }
+        
+        .button__drow1::before {
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 32px;
+            border-radius: 16px;
+            transform-origin: 16px 16px;
+            transform: rotate(-60deg);
+        }
+        
+        .button__drow1::after {
+            top: -10px;
+            left: 45px;
+            width: 0;
+            height: 32px;
+            border-radius: 16px;
+            transform-origin: 16px 16px;
+            transform: rotate(69deg);
+        }
+        
+        .button__drow2::before {
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 32px;
+            border-radius: 16px;
+            transform-origin: 16px 16px;
+            transform: rotate(-146deg);
+        }
+        
+        .button__drow2::after {
+            bottom: 26px;
+            left: -40px;
+            width: 0;
+            height: 32px;
+            border-radius: 16px;
+            transform-origin: 16px 16px;
+            transform: rotate(-262deg);
+        }
+        
+        .button__drow1,
+        .button__drow1::before,
+        .button__drow1::after,
+        .button__drow2,
+        .button__drow2::before,
+        .button__drow2::after {
+            background: var(--back_color);
+        }
+        
+        .button:hover .button__drow1 {
+            animation: drow1 ease-in 0.06s;
+            animation-fill-mode: forwards;
+        }
+        
+        .button:hover .button__drow1::before {
+            animation: drow2 linear 0.08s 0.06s;
+            animation-fill-mode: forwards;
+        }
+        
+        .button:hover .button__drow1::after {
+            animation: drow3 linear 0.03s 0.14s;
+            animation-fill-mode: forwards;
+        }
+        
+        .button:hover .button__drow2 {
+            animation: drow4 linear 0.06s 0.2s;
+            animation-fill-mode: forwards;
+        }
+        
+        .button:hover .button__drow2::before {
+            animation: drow3 linear 0.03s 0.26s;
+            animation-fill-mode: forwards;
+        }
+        
+        .button:hover .button__drow2::after {
+            animation: drow5 linear 0.06s 0.32s;
+            animation-fill-mode: forwards;
+        }
+        
+        @keyframes drow1 {
+            0% {
+                height: 0;
+            }
+            100% {
+                height: 100px;
+            }
+        }
+        
+        @keyframes drow2 {
+            0% {
+                width: 0;
+                opacity: 0;
+            }
+            10% {
+                opacity: 0;
+            }
+            11% {
+                opacity: 1;
+            }
+            100% {
+                width: 120px;
+            }
+        }
+        
+        @keyframes drow3 {
+            0% {
+                width: 0;
+            }
+            100% {
+                width: 80px;
+            }
+        }
+        
+        @keyframes drow4 {
+            0% {
+                height: 0;
+            }
+            100% {
+                height: 120px;
+            }
+        }
+        
+        @keyframes drow5 {
+            0% {
+                width: 0;
+            }
+            100% {
+                width: 124px;
+            }
+        }
+        
+        .button-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+        
+        .button:not(:last-child) {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body class="bg-background font-sans" style="padding-top: 64px;">
+    <!-- 全屏英雄区 -->
+    <section class="relative min-h-screen flex items-center justify-center px-6 lg:px-16 overflow-hidden hero-bg">
+        <div class="absolute inset-0 z-0">
+            <div class="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent"></div>
+        </div>
+        <div class="max-w-7xl mx-auto w-full z-10 grid lg:grid-cols-2 gap-12 items-center content-center translate-y-[-5%]">
+            <div>
+                <span class="inline-block py-1 px-3 rounded-full bg-green-100 text-primary text-xs font-bold tracking-widest uppercase mb-6 backdrop-blur-sm">多模态感知 · 智能健康</span>
+                <h1 class="text-5xl lg:text-7xl font-extrabold tracking-tighter text-white leading-[0.95] mb-6">
+                    健康饮食，<br/><span style="color:#2DD375;">从冰箱开始。</span>
+                </h1>
+                <p class="text-lg text-white/80 max-w-lg mb-10 leading-relaxed">
+                    基于多模态感知的智能冰箱健康饮食管理系统，利用 AI 技术为您提供个性化饮食方案，让健康饮食变得简单有效。
+                </p>
+                <!-- <div>
+                    <a href="index.html" class="px-8 py-4 bg-primary text-white rounded-xl font-bold hover:brightness-105 transition-all active:scale-95">
+                        食物营养分析
+                    </a>
+                    <a href="fridge.html" class="px-8 py-4 bg-white/10 backdrop-blur-sm text-white border border-white/30 rounded-xl font-bold hover:bg-white/20 transition-all active:scale-95 ml-4">
+                        冰箱健康管理
+                    </a>
+                </div> -->
+                <div class="mt-10">
+                    <div class="inline-block py-3 px-8 rounded-full bg-green-100/50 backdrop-blur-sm" style="color:#2DD375;">
+                        <p class="font-bold text-3xl">更健康 · 更省钱 · 更省心</p>
+                    </div>
+                </div>
+            </div>
+            <!-- 浮动数据卡：今日摄入量（从后端 daily_nutrition 一次性读取，不做周期变化） -->
+            <div class="hidden lg:flex justify-center">
+                <div class="bg-white/90 backdrop-blur-md p-6 rounded-xl shadow-lg border border-gray-200 max-w-xs w-full">
+                    <div class="flex items-center gap-3 mb-4">
+                        <i class="fa fa-bar-chart text-primary"></i>
+                        <span class="font-bold text-sm tracking-tight">今日摄入量</span>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-gray-600">蛋白质</span><span class="font-bold text-primary" id="dailyProteinPct">--%</span>
+                            </div>
+                            <div class="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-primary rounded-full" id="dailyProteinBar" style="width:0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-gray-600">碳水化合物</span><span class="font-bold text-blue-600" id="dailyCarbPct">--%</span>
+                            </div>
+                            <div class="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-blue-600 rounded-full" id="dailyCarbBar" style="width:0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-gray-600">脂肪</span><span class="font-bold text-orange-600" id="dailyFatPct">--%</span>
+                            </div>
+                            <div class="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-orange-600 rounded-full" id="dailyFatBar" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-600 leading-tight mt-4" id="dailyAdviceText">尚未上传任何食物，请前往「食物分析」上传后再来查看今日摄入。</p>
+                </div>
+            </div>
+            <script>
+            /* 今日摄入量：仅在页面加载/重新可见时拉取一次，不做周期性变化 */
+            (function initDailyIntakeCard() {
+                const DAILY = { protein: 60, carb: 300, fat: 65 };
+
+                function _staticAdvice(t) {
+                    if (!t || (t.protein_g === 0 && t.carb_g === 0 && t.fat_g === 0)) {
+                        return '尚未上传任何食物，请前往「食物分析」上传后再来查看今日摄入。';
+                    }
+                    const tips = [];
+                    if (t.protein_g < DAILY.protein * 0.5) tips.push('蛋白质摄入偏少，可补充瘦肉、蛋类或豆制品');
+                    if (t.fiber_g < 15)                    tips.push('膳食纤维不足，建议多吃绿叶蔬菜与粗粮');
+                    if (t.sodium_mg > 1800)                tips.push('钠摄入偏高，注意控盐少酱料');
+                    if (t.fat_g > 50)                      tips.push('脂肪偏高，下一餐适当清淡');
+                    if (t.kcal < 800)                      tips.push('总热量偏低，注意按时进餐');
+                    if (tips.length === 0)                 return '今日各项营养摄入较为均衡，继续保持。';
+                    return tips.join('；') + '。';
+                }
+
+                async function refresh() {
+                    const uid = parseInt(localStorage.getItem('food_ai_user_db_id') || '0', 10) || 0;
+                    let resp = null;
+                    try {
+                        const r = await fetch(`/api/daily_nutrition/today?user_id=${uid}`);
+                        if (r.ok) resp = await r.json();
+                    } catch (e) {}
+                    if (!resp || !resp.totals) return;
+                    const t = resp.totals;
+                    const pPct = Math.min(100, Math.round((t.protein_g / DAILY.protein) * 100));
+                    const cPct = Math.min(100, Math.round((t.carb_g    / DAILY.carb)    * 100));
+                    const fPct = Math.min(100, Math.round((t.fat_g     / DAILY.fat)     * 100));
+                    document.getElementById('dailyProteinPct').textContent = pPct + '%';
+                    document.getElementById('dailyCarbPct').textContent    = cPct + '%';
+                    document.getElementById('dailyFatPct').textContent     = fPct + '%';
+                    document.getElementById('dailyProteinBar').style.width = pPct + '%';
+                    document.getElementById('dailyCarbBar').style.width    = cPct + '%';
+                    document.getElementById('dailyFatBar').style.width     = fPct + '%';
+                    document.getElementById('dailyAdviceText').textContent = _staticAdvice(t);
+                }
+
+                refresh();
+                // 当其它标签页（营养报告页）完成新分析时，下次本页可见就刷新一次
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') refresh();
+                });
+            })();
+            </script>
+        </div>
+        <!-- 向下滚动指示 -->
+        <a href="#features" class="absolute bottom-10 left-1/2 -translate-x-1/2 z-10 w-10 h-10 rounded-full border border-white/30 flex items-center justify-center text-white hover:bg-white/10 transition-all">
+            <i class="fa fa-chevron-down text-sm"></i>
+        </a>
+    </section>
+
+    <!-- 核心功能卡片区 -->
+    <section id="features" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-gray-800 mb-4 animate-slide-up">
+                    核心功能
+                </h2>
+                <!-- <p class="text-gray-600 max-w-2xl mx-auto mb-8 animate-fade-in">
+                    我们提供全方位的饮食管理工具，帮助您实现健康饮食目标
+                </p> -->
+                <div class="inline-block px-6 py-3 rounded-full animate-scale-in" style="background:#E8F5E9;">
+                    <span style="color:#2DD375;" class="font-medium">解决冰箱饮食管理的痛点</span>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- 食物识别 -->
+                <div class="bg-white rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift" style="border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-camera text-primary text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">食物识别</h3>
+                    <p class="text-gray-600 mb-6">
+                        上传食物图片，AI智能识别食物种类，快速获取食物信息。
+                    </p>
+
+                </div>
+                
+                <!-- 营养分析 -->
+                <div class="bg-darkGreen rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift" style="animation-delay: 0.2s;border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-bar-chart text-white text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-white mb-4">营养分析</h3>
+                    <p class="text-white/80 mb-6">
+                        详细分析食物营养成分，包括热量、蛋白质、碳水化合物等。
+                    </p>
+
+                </div>
+                
+                <!-- 冰箱检测 -->
+                <div class="bg-white rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift" style="animation-delay: 0.4s;border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-snowflake-o text-primary text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">冰箱检测</h3>
+                    <p class="text-gray-600 mb-6">
+                        上传冰箱图片，识别多种食材，检测保质期并推荐食谱。
+                    </p>
+
+                </div>
+                
+                <!-- 个性化建议 -->
+                <div class="bg-darkGreen rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift" style="animation-delay: 0.6s;border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-lightbulb-o text-white text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-white mb-4">个性化建议</h3>
+                    <p class="text-white/80 mb-6">
+                        根据用户信息，提供定制化的饮食建议和健康指导。
+                    </p>
+
+                </div>
+                
+                <!-- 智能食谱推荐 -->
+                <div class="bg-white rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift" style="animation-delay: 0.8s;border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-cutlery text-primary text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">智能食谱推荐</h3>
+                    <p class="text-gray-600 mb-6">
+                        根据冰箱内现有食材，智能推荐可制作的菜品，解决不知道还能做什么菜的问题
+                    </p>
+
+                </div>
+                
+                <!-- 保质期管理 -->
+                <div class="bg-darkGreen rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift" style="animation-delay: 1s;border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-calendar-check-o text-white text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-white mb-4">保质期管理</h3>
+                    <p class="text-white/80 mb-6">
+                        智能管理食材保质期，避免食材过期浪费，提醒及时食用即将过期的食材
+                    </p>
+
+                </div>
+
+                <!-- 食物健康科普 -->
+                <a href="science.html" class="bg-white rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift block" style="animation-delay: 1.2s; text-decoration:none; color:inherit; border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-book text-primary text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">食物健康科普</h3>
+                    <p class="text-gray-600 mb-6">提供食物健康知识，帮助用户了解食物的营养价值和健康饮食知识。</p>
+                </a>
+
+                <!-- 用户留言板 -->
+                <a href="comment.html" class="bg-darkGreen rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift block" style="animation-delay: 1.4s; text-decoration:none; color:inherit; border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-commenting text-white text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-white mb-4">用户留言板</h3>
+                    <p class="text-white/80 mb-6">用户可以在这里留言，分享饮食心得和健康经验，与其他用户交流。</p>
+                </a>
+
+                <!-- 多智能体 -->
+                <a href="agent-home.html" class="bg-white rounded-xl shadow-md p-8 card-hover border-t-4 animate-fade-in hover-lift block" style="animation-delay: 1.6s; text-decoration:none; color:inherit; border-top-color:#2DD375;">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-6 hover:bg-primary/30 transition-colors duration-300">
+                        <i class="fa fa-android text-primary text-2xl hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">多智能体</h3>
+                    <p class="text-gray-600 mb-6">多智能体协作系统，为用户提供全方位的饮食管理和健康建议。</p>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 用户信息输入与保存 -->
+    <section class="py-20" style="background:#E8F5E9;">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-gray-800 mb-4 animate-slide-up">
+                    个性化服务
+                </h2>
+                <!-- <p class="text-gray-600 max-w-2xl mx-auto mb-8 animate-fade-in">
+                    为您提供更加个性化的饮食管理方案
+                </p> -->
+                <div class="inline-block bg-white px-6 py-3 rounded-full animate-scale-in">
+                    <span style="color:#2DD375;" class="font-medium">提供个性化冰箱饮食管理方案</span>
+                </div>
+            </div>
+            
+            <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 animate-fade-in">
+                <!-- 用户信息录入表单 -->
+                <div class="bg-white rounded-xl shadow-lg p-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-6">个人资料</h3>
+                    <div class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="username" class="block text-gray-600 mb-2">姓名</label>
+                                    <input type="text" id="username" placeholder="请输入姓名" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300">
+                                </div>
+                                <div>
+                                    <label for="age" class="block text-gray-600 mb-2">年龄</label>
+                                    <input type="number" id="age" placeholder="请输入年龄" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300">
+                                </div>
+                                <div>
+                                    <label for="gender" class="block text-gray-600 mb-2">性别</label>
+                                    <select id="gender" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300">
+                                        <option value="" disabled selected>请选择性别</option>
+                                        <option value="男">男</option>
+                                        <option value="女">女</option>
+                                        <option value="其他">其他</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="height" class="block text-gray-600 mb-2">身高(cm)</label>
+                                    <input type="number" id="height" placeholder="请输入身高" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300">
+                                </div>
+                                <div>
+                                    <label for="weight" class="block text-gray-600 mb-2">体重(kg)</label>
+                                    <input type="number" id="weight" placeholder="请输入体重" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300">
+                                </div>
+                                <div>
+                                    <label for="needs" class="block text-gray-600 mb-2">个性化需求（逗号分隔）</label>
+                                    <input type="text" id="needs" placeholder="如：减脂, 控糖, 低盐" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300">
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="email" class="block text-gray-600 mb-2">邮箱</label>
+                            <input type="email" id="email" placeholder="请输入邮箱地址" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300">
+                        </div>
+                    </div>
+                    <div class="mt-8 space-y-4">
+                        <button type="button" onclick="saveUserInfo()" class="w-full bg-primary text-white py-3 rounded-lg font-medium transition-all duration-300 hover:bg-darkGreen active:scale-95">
+                            更新个人信息
+                        </button>
+                    </div>
+                    <div id="userResult" class="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200 text-gray-700 animate-fade-in">
+                        等待保存...
+                    </div>
+                </div>
+                
+                <!-- 今日食谱推荐区域 -->
+                <div class="bg-white rounded-xl shadow-lg p-8 flex flex-col">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-6">今日食谱推荐</h3>
+                    
+                    <!-- 日历组件 -->
+                    <div class="mb-8">
+                        <h4 class="text-lg font-medium text-gray-700 mb-4">选择日期</h4>
+                        <div id="calendar" class="bg-gray-50 rounded-lg p-4 shadow-sm">
+                            <!-- 日历内容将通过JavaScript生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 食谱轮播区域 -->
+                    <div class="flex-1">
+                        <h4 class="text-lg font-medium text-gray-700 mb-4">推荐食谱</h4>
+                        <div class="relative overflow-hidden rounded-xl shadow-md aspect-video bg-gray-100">
+                            <div id="recipeCarousel" class="h-full flex transition-transform duration-500 ease-in-out">
+                                <!-- 轮播项将通过JavaScript生成 -->
+                            </div>
+                            <!-- 轮播控制按钮 -->
+                            <button id="prevBtn" class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full p-2 shadow-md transition-all duration-300">
+                                <i class="fa fa-chevron-left text-primary"></i>
+                            </button>
+                            <button id="nextBtn" class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full p-2 shadow-md transition-all duration-300">
+                                <i class="fa fa-chevron-right text-primary"></i>
+                            </button>
+                            <!-- 轮播指示器 -->
+                            <div id="carouselIndicators" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-2">
+                                <!-- 指示器将通过JavaScript动态生成 -->
+                            </div>
+                        </div>
+                        <!-- 食谱信息 -->
+                        <div class="mt-4 max-w-2xl mx-auto">
+                            <h5 id="recipeTitle" class="text-lg font-medium text-gray-800 text-center">鸡胸肉羽衣甘蓝玉米沙拉</h5>
+                            <p id="recipeDesc" class="text-gray-600 mt-1 text-sm leading-relaxed text-center">健康营养，低卡美味</p>
+                        </div>
+                        <!-- 食谱做法 -->
+                        <div class="mt-6 bg-surface-container-low rounded-xl p-5 shadow-sm">
+                            <h6 class="font-medium text-gray-800 mb-3 flex items-center gap-2">
+                                <i class="fa fa-list-ol text-primary" style="font-size: 18px;"></i>
+                                做法步骤
+                            </h6>
+                            <ul id="recipeMethod" class="space-y-2 text-sm text-gray-600 transition-opacity duration-500 ease-in-out">
+                                <!-- 步骤将通过JavaScript动态生成 -->
+                            </ul>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 开启健康饮食 — 带背景动效 -->
+        <div class="cta-hero-wrap" style="position:relative;overflow:hidden;border-radius:24px;margin:3rem 24px;padding:48px 32px 56px;background:linear-gradient(135deg,#f0fdf4 0%,#e0f7ec 40%,#d1fae5 100%);box-shadow:0 4px 24px rgba(0,109,64,0.08);border:1px solid rgba(0,109,64,0.08);transition:all .3s ease;">
+          <!-- 装饰圆 -->
+          <div class="cta-orb cta-orb--1"></div>
+          <div class="cta-orb cta-orb--2"></div>
+          <div class="cta-orb cta-orb--3"></div>
+          <!-- 网格点阵背景 -->
+          <div style="position:absolute;inset:0;background-image:radial-gradient(circle,rgba(0,109,64,0.06) 1px,transparent 1px);background-size:28px 28px;pointer-events:none;"></div>
+
+          <div style="position:relative;z-index:2;">
+            <div class="text-center mb-10">
+                <span style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#006D40;background:rgba(0,109,64,0.1);padding:4px 14px;border-radius:99px;margin-bottom:12px;">QUICK START</span>
+                <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-gray-800 mb-2 animate-slide-up">
+                    开启健康饮食
+                </h2>
+                <p style="font-size:14px;color:#64748b;margin:0;">选择一个功能，开始您的智能饮食管理之旅</p>
+            </div>
+            <div class="button-container">
+                <a href="fridge.html" class="button type--B">
+                    <div class="button__line"></div>
+                    <div class="button__line"></div>
+                    <span class="button__text">冰箱健康饮食管理</span>
+                    <div class="button__drow1"></div>
+                    <div class="button__drow2"></div>
+                </a>
+                <a href="index.html" class="button type--C">
+                    <div class="button__line"></div>
+                    <div class="button__line"></div>
+                    <span class="button__text">食物营养分析</span>
+                    <div class="button__drow1"></div>
+                    <div class="button__drow2"></div>
+                </a>
+                <a href="science.html" class="button type--D">
+                    <div class="button__line"></div>
+                    <div class="button__line"></div>
+                    <span class="button__text">食物健康知识科普</span>
+                    <div class="button__drow1"></div>
+                    <div class="button__drow2"></div>
+                </a>
+                <a href="comment.html" class="button type--E">
+                    <div class="button__line"></div>
+                    <div class="button__line"></div>
+                    <span class="button__text">用户留言板</span>
+                    <div class="button__drow1"></div>
+                    <div class="button__drow2"></div>
+                </a>
+                <a href="agent-home.html" class="button type--A">
+                    <div class="button__line"></div>
+                    <div class="button__line"></div>
+                    <span class="button__text">多智能体</span>
+                    <div class="button__drow1"></div>
+                    <div class="button__drow2"></div>
+                </a>
+            </div>
+          </div>
+
+          <style>
+            .cta-hero-wrap:hover{box-shadow:0 8px 40px rgba(0,109,64,0.14);transform:translateY(-2px);}
+            .cta-orb{position:absolute;border-radius:50%;pointer-events:none;filter:blur(60px);opacity:0.5;}
+            .cta-orb--1{width:260px;height:260px;background:#2DD375;top:-80px;left:-60px;animation:cta-float1 8s ease-in-out infinite;}
+            .cta-orb--2{width:200px;height:200px;background:#38bdf8;bottom:-60px;right:-40px;animation:cta-float2 10s ease-in-out infinite;}
+            .cta-orb--3{width:140px;height:140px;background:#a78bfa;top:40%;left:60%;animation:cta-float3 12s ease-in-out infinite;}
+            @keyframes cta-float1{0%,100%{transform:translate(0,0);}50%{transform:translate(30px,20px);}}
+            @keyframes cta-float2{0%,100%{transform:translate(0,0);}50%{transform:translate(-25px,-15px);}}
+            @keyframes cta-float3{0%,100%{transform:translate(0,0);}50%{transform:translate(-15px,25px);}}
+          </style>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="bg-surface-container-low border-t border-outline-variant/10 py-12 px-6 lg:px-16">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-8">
+            <div class="max-w-xs">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+                        <span class="material-symbols-outlined text-on-primary text-sm" style="font-variation-settings:'FILL' 1;">nutrition</span>
+                    </div>
+                    <span class="font-headline font-bold text-primary">智能冰箱饮食管理</span>
+                </div>
+                <p class="text-sm text-on-surface-variant leading-relaxed">利用 AI 技术，为您提供个性化的科学饮食管理方案。</p>
+            </div>
+            <!-- 多智能体入口 -->
+      <div class="w-full md:w-auto" style="flex:1.5;">
+        <div class="rounded-2xl border border-primary/15 bg-gradient-to-br from-surface-container-lowest to-primary-container/10 p-6 relative overflow-hidden">
+          <!-- 装饰背景 -->
+          <div style="position:absolute;top:-20px;right:-20px;width:100px;height:100px;background:radial-gradient(circle,rgba(0,109,64,0.06) 0%,transparent 70%);border-radius:50%;"></div>
+          <!-- 标题行 -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-base" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+              </div>
+              <div>
+                <span class="font-headline text-sm font-bold text-on-surface">多智能体系统</span>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <span style="width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                  <span class="text-[10px] text-on-surface-variant/60">MULTI-AGENT</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 智能体标签 -->
+          <div class="grid grid-cols-3 gap-1.5 mb-4">
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🏥</span><span class="text-on-surface-variant font-medium">健康</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🍳</span><span class="text-on-surface-variant font-medium">食谱</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🛒</span><span class="text-on-surface-variant font-medium">购物</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🧠</span><span class="text-on-surface-variant font-medium">心理</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💰</span><span class="text-on-surface-variant font-medium">节俭</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💬</span><span class="text-on-surface-variant font-medium">对话</span>
+            </div>
+          </div>
+          <p class="text-xs text-on-surface-variant leading-relaxed mb-4">想看更多信息？想问更多问题？快来多智能体一探究竟！</p>
+          <a href="agent-home.html" class="flex items-center justify-center gap-2 w-full bg-primary text-on-primary text-xs font-bold py-2.5 rounded-xl hover:brightness-110 transition-all shadow-sm shadow-primary/20">
+            进入多智能体
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+            <div class="grid grid-cols-2 gap-10 text-sm">
+                <div>
+                    <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">功能</span>
+                    <ul class="space-y-3 font-medium">
+                        <li><a href="fridge.html" class="hover:text-primary transition-colors">冰箱健康管理</a></li>
+                        <li><a href="index.html" class="hover:text-primary transition-colors">食物营养分析</a></li>
+                        <li><a href="nutrition-report.html" class="hover:text-primary transition-colors">营养报告</a></li>
+                        <li><a href="science.html" class="hover:text-primary transition-colors">健康科普</a></li>
+                        <li><a href="comment.html" class="hover:text-primary transition-colors">留言板</a></li>
+                        <li><a href="agent-home.html" class="hover:text-primary transition-colors">多智能体</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">系统</span>
+                    <ul class="space-y-3 font-medium">
+                        <li><a href="home.html" class="hover:text-primary transition-colors">首页</a></li>
+                        <li><a href="home.html#features" class="hover:text-primary transition-colors">核心功能</a></li>
+                        <li><a href="home.html#about" class="hover:text-primary transition-colors">关于我们</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto mt-10 pt-6 border-t border-outline-variant/10">
+            <span class="text-xs text-on-surface-variant/50">© 2026 AI饮食管理系统. 保留所有权利.</span>
+        </div>
+    </footer>
+
+
+
+    <script>
+        // 平滑滚动
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+        
+        // old navbar scroll effect removed — nav.js handles navigation
+        
+        // 添加按钮点击效果
+        const ctaButtons = document.querySelectorAll('a[href="index.html"], a[href="fridge.html"]');
+        ctaButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                const href = this.getAttribute('href');
+                
+                // 添加点击动画
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = 'scale(1)';
+                    window.location.href = href;
+                }, 200);
+            });
+        });
+
+
+        
+
+    </script>
+    <script>
+        // 日历组件实现
+        function generateCalendar() {
+            const calendar = document.getElementById('calendar');
+            if (!calendar) return;
+            
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            
+            // 生成日历HTML
+            let html = `
+                <div class="flex justify-between items-center mb-4">
+                    <button id="prevMonth" class="bg-white hover:bg-gray-100 rounded px-3 py-1 text-gray-700 transition-colors duration-200">
+                        <i class="fa fa-chevron-left"></i>
+                    </button>
+                    <h5 class="text-lg font-medium text-gray-800">${year}年${month + 1}月</h5>
+                    <button id="nextMonth" class="bg-white hover:bg-gray-100 rounded px-3 py-1 text-gray-700 transition-colors duration-200">
+                        <i class="fa fa-chevron-right"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center">
+                    <div class="text-sm font-medium text-gray-500 py-2">日</div>
+                    <div class="text-sm font-medium text-gray-500 py-2">一</div>
+                    <div class="text-sm font-medium text-gray-500 py-2">二</div>
+                    <div class="text-sm font-medium text-gray-500 py-2">三</div>
+                    <div class="text-sm font-medium text-gray-500 py-2">四</div>
+                    <div class="text-sm font-medium text-gray-500 py-2">五</div>
+                    <div class="text-sm font-medium text-gray-500 py-2">六</div>
+            `;
+            
+            // 获取当月第一天和最后一天
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            // 生成日历日期
+            for (let i = 0; i < 42; i++) {
+                const currentDate = new Date(startDate);
+                currentDate.setDate(startDate.getDate() + i);
+                const day = currentDate.getDate();
+                const isCurrentMonth = currentDate.getMonth() === month;
+                const isToday = currentDate.toDateString() === now.toDateString();
+                
+                let className = 'py-2 rounded transition-colors duration-200 cursor-pointer';
+                if (!isCurrentMonth) {
+                    className += ' text-gray-300';
+                } else if (isToday) {
+                    className += ' bg-primary text-white font-medium';
+                } else {
+                    className += ' hover:bg-primary/20';
+                }
+                
+                html += `<div class="${className}" data-date="${currentDate.toISOString().split('T')[0]}">${day}</div>`;
+            }
+            
+            html += '</div>';
+            calendar.innerHTML = html;
+            
+            // 日期点击事件
+            calendar.querySelectorAll('[data-date]').forEach(day => {
+                day.addEventListener('click', () => {
+                    // 移除所有选中状态
+                    calendar.querySelectorAll('[data-date]').forEach(d => {
+                        d.classList.remove('bg-primary', 'text-white', 'font-medium');
+                    });
+                    // 添加当前选中状态
+                    day.classList.add('bg-primary', 'text-white', 'font-medium');
+                    // 更新推荐食谱
+                    updateRecipeRecommendation(day.dataset.date);
+                });
+            });
+        }
+        
+        // 食谱推荐数据
+        const recipeData = {
+            'default': [
+                { 
+                    name: '鸡胸肉羽衣甘蓝玉米沙拉', 
+                    image: '../image/鸡胸肉羽衣甘蓝玉米沙拉.jpg', 
+                    desc: '🥗 低卡高蛋白的健康沙拉，鲜嫩鸡胸肉搭配清脆羽衣甘蓝和香甜玉米，清爽可口又饱腹',
+                    method: [
+                        '1. 鸡胸肉加盐、黑胡椒、料酒腌制15分钟，煎至金黄熟透，切条备用',
+                        '2. 羽衣甘蓝洗净撕小块，玉米焯水煮熟，备用',
+                        '3. 调制沙拉酱：橄榄油、柠檬汁、蜂蜜、盐、黑胡椒混合均匀',
+                        '4. 将所有食材放入碗中，淋上沙拉酱拌匀即可'
+                    ]
+                },
+                { 
+                    name: '扬州老鹅', 
+                    image: '../image/扬州老鹅.jpg', 
+                    desc: '🦢 扬州名菜，鹅肉卤制入味，肉质鲜嫩多汁，皮香肉美，风味独特，是扬州美食的代表之一',
+                    method: [
+                        '1. 鹅洗净焯水，去除血水',
+                        '2. 卤料包（八角、桂皮、香叶、草果、花椒等）加水烧开，加盐、生抽、老抽、冰糖调味',
+                        '3. 放入鹅肉，小火卤煮1.5小时',
+                        '4. 关火浸泡1小时，捞出切块即可'
+                    ]
+                },
+                { 
+                    name: '扬州炒饭', 
+                    image: '../image/扬州炒饭.jpg', 
+                    desc: '🍚 经典炒饭，粒粒分明的米饭搭配虾仁、火腿、鸡蛋等配料，香气四溢，口感丰富，老少皆宜',
+                    method: [
+                        '1. 米饭提前冷藏1小时，虾仁焯水备用，火腿、胡萝卜、青豆切丁',
+                        '2. 鸡蛋打散炒熟，盛出备用',
+                        '3. 热油炒香葱花，加入火腿、胡萝卜、青豆翻炒',
+                        '4. 加入米饭翻炒松散，加入鸡蛋、虾仁，加盐、鸡精调味，翻炒均匀即可'
+                    ]
+                },
+                { 
+                    name: '香煎金枪鱼', 
+                    image: '../image/香煎金枪鱼.jpg', 
+                    desc: '🐟 高蛋白低脂肪的健康美食，外酥里嫩的金枪鱼搭配清爽蔬菜，富含Omega-3，营养又美味',
+                    method: [
+                        '1. 金枪鱼排加盐、黑胡椒、橄榄油腌制10分钟',
+                        '2. 平底锅加热，放入金枪鱼排，每面煎1-2分钟至表面金黄',
+                        '3. 取出静置5分钟，切厚片',
+                        '4. 搭配烤蔬菜或沙拉即可'
+                    ]
+                },
+                { 
+                    name: '文思豆腐', 
+                    image: '../image/文思豆腐.jpg', 
+                    desc: '🧵 工艺精湛的传统名菜，豆腐切成细丝如发，搭配清澈高汤和翠绿蔬菜，口感细腻，营养丰富',
+                    method: [
+                        '1. 嫩豆腐切成细丝，放入清水中浸泡',
+                        '2. 火腿、香菇、冬笋、胡萝卜切成细丝',
+                        '3. 高汤烧开，加入各种细丝煮熟',
+                        '4. 放入豆腐丝，加盐调味，淋上香油即可'
+                    ]
+                },
+                { 
+                    name: '山药枣泥糕桂花圆子红豆粥', 
+                    image: '../image/山药枣泥糕桂花圆子红豆粥.jpg', 
+                    desc: '🍡 传统甜点组合，香甜山药枣泥糕配软糯桂花圆子红豆粥，口感丰富，健脾养胃，营养滋补',
+                    method: [
+                        '1. 红豆提前浸泡4小时，加水煮烂，加糖熬成红豆沙',
+                        '2. 糯米粉加水揉成面团，搓成小圆子，煮熟备用',
+                        '3. 山药蒸熟压泥，加入枣泥拌匀，压成糕状',
+                        '4. 红豆沙加适量水烧开，放入圆子，撒上桂花即可'
+                    ]
+                },
+                { 
+                    name: '北京烤鸭', 
+                    image: '../image/北京烤鸭.jpg', 
+                    desc: '🦆 北京传统名菜，皮脆肉嫩，色泽红润，搭配薄饼、葱丝、甜面酱，风味独特，享誉世界',
+                    method: [
+                        '1. 鸭子处理干净，用开水烫皮，晾干',
+                        '2. 调制脆皮水：麦芽糖、白醋、料酒混合，均匀涂抹鸭身',
+                        '3. 鸭子挂起风干6-8小时，烤箱200度烤45-60分钟',
+                        '4. 片皮装盘，配薄饼、葱丝、黄瓜条、甜面酱食用'
+                    ]
+                }
+            ]
+        };
+        
+        // 更新食谱推荐
+        function updateRecipeRecommendation(date) {
+            const recipes = recipeData[date] || recipeData['default'];
+            updateCarousel(recipes);
+        }
+        
+        // 图片轮播功能
+        let currentSlide = 0;
+        let recipes = recipeData['default'];
+        
+        function updateCarousel(recipeList) {
+            recipes = recipeList;
+            currentSlide = 0;
+            const carousel = document.getElementById('recipeCarousel');
+            const recipeTitle = document.getElementById('recipeTitle');
+            const recipeDesc = document.getElementById('recipeDesc');
+            const recipeMethod = document.getElementById('recipeMethod');
+            
+            // 清空现有轮播项
+            carousel.innerHTML = '';
+            
+            // 添加新轮播项
+            recipes.forEach(recipe => {
+                const slide = document.createElement('div');
+                slide.className = 'carousel-item flex-shrink-0 w-full h-full flex items-center justify-center';
+                // 添加图片加载过渡效果
+                slide.innerHTML = `<img src="${recipe.image}" alt="${recipe.name}" class="w-full h-full object-cover transition-opacity duration-500 ease-in-out opacity-0" onload="this.style.opacity='1'">`;
+                carousel.appendChild(slide);
+            });
+            
+            // 更新标题和描述
+            recipeTitle.textContent = recipes[currentSlide].name;
+            recipeDesc.textContent = recipes[currentSlide].desc;
+            
+            // 更新做法步骤
+            updateRecipeMethod();
+            
+            // 更新轮播位置
+            carousel.style.transform = `translateX(0)`;
+            
+            // 更新指示器
+            updateIndicators();
+        }
+        
+        // 更新做法步骤
+        function updateRecipeMethod() {
+            const recipeMethod = document.getElementById('recipeMethod');
+            const currentRecipe = recipes[currentSlide];
+            
+            // 清空现有步骤
+            recipeMethod.innerHTML = '';
+            
+            // 添加新步骤
+            currentRecipe.method.forEach((step, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-start gap-2';
+                li.innerHTML = `
+                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary text-xs font-medium mt-0.5">${index + 1}</span>
+                    <span>${step}</span>
+                `;
+                recipeMethod.appendChild(li);
+            });
+        }
+        
+        function updateIndicators() {
+            const indicatorsContainer = document.getElementById('carouselIndicators');
+            // 清空现有指示器
+            indicatorsContainer.innerHTML = '';
+            
+            // 根据食谱数量生成新指示器
+            recipes.forEach((_, index) => {
+                const dot = document.createElement('button');
+                dot.className = 'carousel-dot w-3 h-3 rounded-full transition-all duration-300';
+                
+                // 设置初始状态
+                if (index === currentSlide) {
+                    dot.classList.add('bg-primary');
+                } else {
+                    dot.classList.add('bg-gray-300', 'hover:bg-gray-400');
+                }
+                
+                // 添加点击事件
+                dot.addEventListener('click', () => {
+                    stopAutoPlay();
+                    currentSlide = index;
+                    const carousel = document.getElementById('recipeCarousel');
+                    const recipeTitle = document.getElementById('recipeTitle');
+                    const recipeDesc = document.getElementById('recipeDesc');
+                    
+                    carousel.style.transform = `translateX(-${currentSlide * 100}%)`;
+                    recipeTitle.textContent = recipes[currentSlide].name;
+                    recipeDesc.textContent = recipes[currentSlide].desc;
+                    
+                    updateIndicators();
+                    startAutoPlay();
+                });
+                
+                indicatorsContainer.appendChild(dot);
+            });
+        }
+        
+        function nextSlide() {
+            const carousel = document.getElementById('recipeCarousel');
+            const recipeTitle = document.getElementById('recipeTitle');
+            const recipeDesc = document.getElementById('recipeDesc');
+            const recipeMethod = document.getElementById('recipeMethod');
+            
+            // 添加标题、描述和做法的淡出效果
+            recipeTitle.style.opacity = '0';
+            recipeDesc.style.opacity = '0';
+            recipeMethod.style.opacity = '0';
+            
+            // 延迟执行切换，让淡出效果可见
+            setTimeout(() => {
+                currentSlide = (currentSlide + 1) % recipes.length;
+                carousel.style.transform = `translateX(-${currentSlide * 100}%)`;
+                
+                // 更新内容
+                recipeTitle.textContent = recipes[currentSlide].name;
+                recipeDesc.textContent = recipes[currentSlide].desc;
+                
+                // 更新做法步骤
+                updateRecipeMethod();
+                
+                // 添加淡入效果
+                recipeTitle.style.opacity = '1';
+                recipeDesc.style.opacity = '1';
+                recipeMethod.style.opacity = '1';
+                
+                updateIndicators();
+            }, 200);
+        }
+        
+        function prevSlide() {
+            const carousel = document.getElementById('recipeCarousel');
+            const recipeTitle = document.getElementById('recipeTitle');
+            const recipeDesc = document.getElementById('recipeDesc');
+            const recipeMethod = document.getElementById('recipeMethod');
+            
+            // 添加标题、描述和做法的淡出效果
+            recipeTitle.style.opacity = '0';
+            recipeDesc.style.opacity = '0';
+            recipeMethod.style.opacity = '0';
+            
+            // 延迟执行切换，让淡出效果可见
+            setTimeout(() => {
+                currentSlide = (currentSlide - 1 + recipes.length) % recipes.length;
+                carousel.style.transform = `translateX(-${currentSlide * 100}%)`;
+                
+                // 更新内容
+                recipeTitle.textContent = recipes[currentSlide].name;
+                recipeDesc.textContent = recipes[currentSlide].desc;
+                
+                // 更新做法步骤
+                updateRecipeMethod();
+                
+                // 添加淡入效果
+                recipeTitle.style.opacity = '1';
+                recipeDesc.style.opacity = '1';
+                recipeMethod.style.opacity = '1';
+                
+                updateIndicators();
+            }, 200);
+        }
+        
+        // 自动轮播
+        let autoPlayInterval;
+        function startAutoPlay() {
+            autoPlayInterval = setInterval(nextSlide, 3000);
+        }
+        
+        function stopAutoPlay() {
+            clearInterval(autoPlayInterval);
+        }
+        
+        // 初始化轮播
+        function initCarousel() {
+            // 添加轮播控制事件
+            document.getElementById('prevBtn').addEventListener('click', () => {
+                stopAutoPlay();
+                prevSlide();
+                startAutoPlay();
+            });
+            
+            document.getElementById('nextBtn').addEventListener('click', () => {
+                stopAutoPlay();
+                nextSlide();
+                startAutoPlay();
+            });
+            
+            // 初始化轮播
+            updateCarousel(recipes);
+            
+            // 启动自动轮播
+            startAutoPlay();
+        }
+        
+        // 初始化日历和轮播
+        window.addEventListener('DOMContentLoaded', () => {
+            generateCalendar();
+            initCarousel();
+        });
+    </script>
+    <script>
+        const API_BASE = '';
+
+        /* ── 姓名输入框失焦时自动匹配数据库 ── */
+        document.getElementById("username").addEventListener("blur", async function() {
+            const name = this.value.trim();
+            if (!name) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/users/match?name=${encodeURIComponent(name)}`);
+                const data = await res.json();
+                if (data.found && data.user) {
+                    _fillForm(data.user);
+                    const r = document.getElementById("userResult");
+                    r.innerHTML = `<span class="text-blue-600">已从数据库加载用户「${data.user.name}」的信息（ID:${data.user.id}），修改后可点击保存更新。</span>`;
+                    r.classList.remove('text-red-500','text-green-500');
+                }
+            } catch(e) { /* 后端未启动时静默 */ }
+        });
+
+        function _fillForm(u) {
+            document.getElementById("username").value = u.name || '';
+            document.getElementById("age").value = u.age || '';
+            document.getElementById("gender").value = u.gender || '其他';
+            document.getElementById("height").value = u.height || '';
+            document.getElementById("weight").value = u.weight || '';
+            document.getElementById("needs").value = (u.personalized_needs || []).join(', ');
+            document.getElementById("email").value = u.email || '';
+            // 同步写入 localStorage，让其他页面也能读到
+            const info = { name:u.name, age:u.age, gender:u.gender, height:u.height, weight:u.weight, personalized_needs:u.personalized_needs||[] };
+            localStorage.setItem("food_ai_user_info", JSON.stringify(info));
+            if (u.email) sessionStorage.setItem("food_ai_user_email", u.email);
+            // 记录当前数据库ID
+            localStorage.setItem("food_ai_user_db_id", u.id);
+        }
+
+        /* 页面加载时自动填充当前登录用户信息 */
+        (function autoFillProfile() {
+            const token = localStorage.getItem('auth_token');
+            if (!token) return;
+            fetch(`${API_BASE}/api/auth/me`, { headers: { 'Authorization': 'Bearer ' + token } })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.ok && data.user) {
+                        _fillForm(data.user);
+                        // 姓名和邮箱只读
+                        document.getElementById('username').readOnly = true;
+                        document.getElementById('username').style.backgroundColor = '#f3f4f6';
+                        document.getElementById('email').readOnly = true;
+                        document.getElementById('email').style.backgroundColor = '#f3f4f6';
+                        const r = document.getElementById('userResult');
+                        r.innerHTML = '<span class="text-blue-600">已加载您的个人资料，可修改身高、体重等信息后点击更新。</span>';
+                    }
+                })
+                .catch(() => {});
+        })();
+
+        /* ── 保存用户信息 → 写数据库 + localStorage ── */
+        async function saveUserInfo() {
+            const name = document.getElementById("username").value.trim();
+            const age = parseInt(document.getElementById("age").value, 10);
+            const gender = document.getElementById("gender").value;
+            const height = parseFloat(document.getElementById("height").value);
+            const weight = parseFloat(document.getElementById("weight").value);
+            const needs = document.getElementById("needs").value.trim().split(",").map(s => s.trim()).filter(Boolean);
+            const email = document.getElementById("email").value.trim();
+            const userResult = document.getElementById("userResult");
+
+            if (!name || isNaN(age) || isNaN(height) || isNaN(weight)) {
+                userResult.textContent = "错误：请填写完整且合法的用户信息！";
+                userResult.classList.add('text-red-500');
+                userResult.classList.remove('text-green-500');
+                return;
+            }
+
+            if (!email) {
+                userResult.textContent = "请输入邮箱";
+                userResult.classList.add('text-red-500');
+                userResult.classList.remove('text-green-500');
+                return;
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                userResult.textContent = "邮箱格式有误，请重新输入";
+                userResult.classList.add('text-red-500');
+                userResult.classList.remove('text-green-500');
+                return;
+            }
+
+            // 写入数据库（upsert：同名更新，新名创建）
+            try {
+                const res = await fetch(`${API_BASE}/api/users`, {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ name, age, gender, height, weight, email, personalized_needs: needs })
+                });
+                const data = await res.json();
+                if (data.ok && data.user) {
+                    localStorage.setItem("food_ai_user_db_id", data.user.id);
+                }
+            } catch(e) {
+                // 后端未启动时仍保存到 localStorage
+            }
+
+            // 同步写入 localStorage（保持兼容）
+            const userInfo = { name, age, gender, height, weight, personalized_needs: needs };
+            localStorage.setItem("food_ai_user_info", JSON.stringify(userInfo));
+            if (email) sessionStorage.setItem("food_ai_user_email", email);
+
+            userResult.textContent = "用户信息已保存到数据库！";
+            userResult.classList.add('text-green-500');
+            userResult.classList.remove('text-red-500');
+
+            // 通知页脚面板同步刷新
+            const detail = { name, age, gender, height, weight, email, personalized_needs: needs };
+            window.dispatchEvent(new CustomEvent('userInfoSaved', { detail }));
+        }
+    </script>
+<script src="/static/js/nav.js"></script>
+</body>
+</html>

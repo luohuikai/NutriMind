@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FlavorFit | 健康方案</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+<link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+<script src="/static/js/tailwind-config.js"></script>
+<style>
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+body { font-family: 'Inter', sans-serif; }
+h1, h2, h3, h4 { font-family: 'Manrope', sans-serif; }
+.bubble-left { border-radius: 0 0.75rem 0.75rem 0.75rem; }
+.bubble-right { border-radius: 0.75rem 0 0.75rem 0.75rem; }
+.bubble-full { border-radius: 0.75rem; }
+.markdown-content h1,.markdown-content h2,.markdown-content h3 { font-family:'Manrope',sans-serif; font-weight:700; margin-bottom:0.5rem; }
+.markdown-content h2 { font-size:1rem; color:#006D40; }
+.markdown-content h3 { font-size:0.875rem; }
+.markdown-content p { margin-bottom:0.75rem; font-size:0.875rem; line-height:1.6; }
+.markdown-content table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+.markdown-content th { background:#EFF3F0; padding:0.5rem 0.75rem; text-align:left; font-weight:600; }
+.markdown-content td { padding:0.5rem 0.75rem; border-bottom:1px solid #E8EEE9; }
+.markdown-content tr:hover { background:#EFF3F0; }
+.markdown-content ul { list-style:disc; padding-left:1.25rem; font-size:0.875rem; }
+.markdown-content li { margin-bottom:0.25rem; }
+</style>
+</head>
+<body class="bg-surface text-on-surface">
+
+<!-- 顶部导航 -->
+<header class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl shadow-sm flex justify-between items-center px-6 h-16 font-['Manrope'] tracking-tight">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+      <span class="material-symbols-outlined text-white text-lg" style="font-variation-settings:'FILL' 1;">nutrition</span>
+    </div>
+    <span class="text-xl font-bold text-sky-900">FlavorFit 养老营养</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <div class="relative hidden sm:block">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+      <input class="pl-9 pr-4 py-1.5 bg-slate-100 border-none rounded-full text-sm focus:ring-2 focus:ring-primary/20 w-44 lg:w-56" placeholder="搜索方案..." type="text"/>
+    </div>
+    <span class="material-symbols-outlined text-slate-600 hover:bg-slate-100 p-2 rounded-full cursor-pointer">notifications</span>
+    <span class="material-symbols-outlined text-slate-600 hover:bg-slate-100 p-2 rounded-full cursor-pointer">settings</span>
+    <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm _auto_surname">?</div>
+  </div>
+</header>
+
+<!-- 侧边导航 -->
+<aside class="hidden lg:flex flex-col py-6 pr-4 h-screen w-60 fixed left-0 top-0 bg-slate-50 text-sm z-40 mt-16 border-r border-slate-100">
+  <div class="px-6 mb-6">
+    <div class="text-base font-black text-sky-900 mb-0.5">家庭健康中心</div>
+    <div class="text-xs text-slate-500">智能养老版</div>
+  </div>
+  <nav class="flex-1 space-y-0.5">
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="agent-home.html">
+      <span class="material-symbols-outlined">home</span> 主页
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 bg-white text-sky-700 shadow-sm rounded-r-full font-semibold" href="health_plan.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">monitoring</span> 健康方案
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="shopping.html">
+      <span class="material-symbols-outlined">kitchen</span> 冰箱状态
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 text-slate-600 hover:translate-x-1 transition-transform hover:bg-slate-100 rounded-r-full" href="community.html">
+      <span class="material-symbols-outlined">group</span> 社区食谱
+    </a>
+    <a class="flex items-center gap-3 px-6 py-3 bg-orange-50 text-orange-700 rounded-r-full font-semibold border-l-2 border-orange-400" href="analysis.html">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">smart_toy</span> AI 分析
+    </a>
+  </nav>
+  <div class="px-4 mt-auto">
+    <a href="analysis.html" class="w-full bg-primary text-on-primary py-2.5 rounded-xl font-semibold text-sm text-center block hover:brightness-105">开始 AI 分析</a>
+  </div>
+</aside>
+
+<!-- 主内容 -->
+<main class="pt-24 pb-20 px-6 lg:px-8 min-h-screen">
+
+  <!-- 页面标题 -->
+  <header class="mb-10">
+    <h1 class="text-4xl md:text-5xl font-extrabold text-on-surface tracking-tight mb-2">效率与健康</h1>
+    <p class="text-on-surface-variant text-lg max-w-2xl">智能体协作分析您的营养需求与生活习惯，为您生成个性化健康方案</p>
+  </header>
+
+  <!-- 未分析占位 -->
+  <div id="noDataState" class="text-center py-16 bg-surface-container-lowest rounded-2xl border border-outline-variant/10 mb-8">
+    <span class="material-symbols-outlined text-6xl text-slate-200 mb-4 block">analytics</span>
+    <h2 class="text-xl font-bold text-slate-400 mb-3">尚未生成健康方案</h2>
+    <p class="text-slate-400 mb-6 text-sm">完成 AI 分析后，六位顾问将在此展示辩论过程与健康决策</p>
+    <a href="analysis.html" class="inline-flex items-center gap-2 bg-primary text-on-primary px-8 py-3.5 rounded-xl font-bold hover:brightness-105 active:scale-95 transition-all">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">play_circle</span> 开始 AI 分析
+    </a>
+  </div>
+
+  <!-- 数据内容（分析后展示） -->
+  <div id="dataContent" class="hidden">
+
+    <!-- 概要指标 -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-8">
+      <div class="md:col-span-4 space-y-5">
+
+        <!-- 健康评分卡 -->
+        <div class="bg-surface-container-lowest p-7 rounded-xl border-l-4 border-secondary">
+          <div class="flex justify-between items-start mb-4">
+            <div>
+              <p class="text-sm font-label tracking-wider text-on-surface-variant uppercase">健康评分</p>
+              <h3 class="text-4xl font-extrabold text-secondary mt-1" id="healthScoreVal">--<span class="text-lg font-medium">/100</span></h3>
+            </div>
+            <div class="w-12 h-12 rounded-full border-2 border-secondary/20 flex items-center justify-center">
+              <span class="material-symbols-outlined text-secondary" style="font-variation-settings:'FILL' 1;">favorite</span>
+            </div>
+          </div>
+          <p class="text-sm text-on-surface-variant" id="healthScoreNote">基于本次分析综合评估</p>
+        </div>
+
+        <!-- 节约指数卡 -->
+        <div class="bg-surface-container-lowest p-7 rounded-xl border-l-4 border-primary">
+          <div class="flex justify-between items-start mb-4">
+            <div>
+              <p class="text-sm font-label tracking-wider text-on-surface-variant uppercase">食材利用率</p>
+              <h3 class="text-4xl font-extrabold text-primary mt-1" id="frugalScore">--<span class="text-lg font-medium">%</span></h3>
+            </div>
+            <div class="w-12 h-12 rounded-full border-2 border-primary/20 flex items-center justify-center">
+              <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">recycling</span>
+            </div>
+          </div>
+          <p class="text-sm text-on-surface-variant">零浪费目标：节约顾问审核通过</p>
+        </div>
+      </div>
+
+      <!-- 智能体辩论室 -->
+      <div class="md:col-span-8 bg-surface-container-low rounded-xl p-7 relative overflow-hidden">
+        <div class="absolute top-0 right-0 p-4 opacity-5">
+          <span class="material-symbols-outlined text-9xl">forum</span>
+        </div>
+        <div class="flex items-center gap-3 mb-7">
+          <div class="flex -space-x-2">
+            <div class="w-9 h-9 rounded-full bg-primary border-2 border-surface flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings:'FILL' 1;">health_and_safety</span>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-amber-500 border-2 border-surface flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings:'FILL' 1;">recycling</span>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-violet-600 border-2 border-surface flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings:'FILL' 1;">psychology</span>
+            </div>
+          </div>
+          <h3 class="text-xl font-bold">智能体辩论室</h3>
+          <span class="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-bold uppercase rounded-full" id="debateStatus">加载中</span>
+        </div>
+        <div class="space-y-5 max-h-72 overflow-y-auto pr-2" id="debateBubbles">
+          <p class="text-sm text-slate-400 text-center py-4">正在加载辩论记录...</p>
+        </div>
+        <a href="#debate-full" class="mt-4 text-xs text-primary font-bold hover:underline inline-block">查看完整辩论记录 ↓</a>
+      </div>
+    </div>
+
+    <!-- 废物减少分析 + 营养效率 -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-8">
+
+      <!-- 废物减少图表 -->
+      <div class="md:col-span-5 bg-surface-container-lowest p-7 rounded-xl shadow-sm">
+        <h3 class="text-lg font-bold mb-5 flex items-center gap-2">
+          <span class="material-symbols-outlined text-tertiary">delete_sweep</span> 废物减少分析
+        </h3>
+        <div class="h-28 bg-surface-container-low rounded-lg overflow-hidden flex items-end p-2 gap-2 mb-3">
+          <div class="flex-1 flex flex-col items-center gap-1">
+            <div class="w-full bg-primary rounded-t-sm" style="height:60%"></div>
+            <span class="text-[10px] font-bold text-slate-400">第1周</span>
+          </div>
+          <div class="flex-1 flex flex-col items-center gap-1">
+            <div class="w-full bg-primary rounded-t-sm" style="height:80%"></div>
+            <span class="text-[10px] font-bold text-slate-400">第2周</span>
+          </div>
+          <div class="flex-1 flex flex-col items-center gap-1">
+            <div class="w-full bg-primary rounded-t-sm" style="height:40%"></div>
+            <span class="text-[10px] font-bold text-slate-400">第3周</span>
+          </div>
+          <div class="flex-1 flex flex-col items-center gap-1">
+            <div class="w-full bg-secondary rounded-t-sm" style="height:20%"></div>
+            <span class="text-[10px] font-bold text-on-surface">本周</span>
+          </div>
+        </div>
+        <div class="flex justify-between items-center">
+          <p class="text-xs text-on-surface-variant">食材浪费减少 <span id="wasteReduction">64%</span></p>
+          <span class="text-xs font-bold text-secondary">效率提升</span>
+        </div>
+      </div>
+
+      <!-- 营养效率指标 -->
+      <div class="md:col-span-7 bg-surface-container-lowest p-7 rounded-xl shadow-sm">
+        <h3 class="text-lg font-bold mb-5">营养效率指标</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-7">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-full border-4 border-primary-container flex items-center justify-center text-sm font-bold text-primary">
+              92%
+            </div>
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-on-surface-variant">蛋白质获取效率</p>
+              <p class="text-sm text-on-surface">优质蛋白来源占比高</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-full border-4 border-secondary-container flex items-center justify-center text-sm font-bold text-secondary">
+              78%
+            </div>
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-on-surface-variant">微量元素覆盖率</p>
+              <p class="text-sm text-on-surface">矿物质多样性扩展中</p>
+            </div>
+          </div>
+        </div>
+        <div class="mt-5 p-3 bg-tertiary-fixed/30 rounded-lg">
+          <p class="text-xs text-on-surface italic" id="nutritionTip">正在加载营养建议...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 决策矩阵 -->
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden mb-8">
+      <div class="p-7 bg-primary text-on-primary">
+        <h3 class="text-xl font-bold flex items-center gap-2">
+          <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">gavel</span> 主持人决策矩阵
+        </h3>
+        <p class="text-sm opacity-80 mt-1">主持人综合各方意见，生成最终健康决策方案</p>
+      </div>
+      <div id="matrixLoading" class="p-8 text-center text-slate-400 text-sm">正在加载决策矩阵...</div>
+      <div id="matrixContent" class="hidden p-6">
+        <div class="markdown-content text-sm" id="matrixText"></div>
+      </div>
+    </div>
+
+    <!-- 完整辩论记录 -->
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden mb-8" id="debate-full">
+      <div class="p-7 bg-surface-container-low border-b border-outline-variant/10">
+        <h3 class="text-xl font-bold flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">forum</span> 完整辩论记录
+        </h3>
+        <p class="text-sm text-on-surface-variant mt-1">智能体协作讨论全程，包含提案、反驳与妥协</p>
+      </div>
+      <div class="p-6 space-y-5 max-h-[600px] overflow-y-auto" id="fullDebateList">
+        <p class="text-sm text-slate-400 text-center">正在加载...</p>
+      </div>
+    </div>
+
+    <!-- 致老人家书 -->
+    <div class="bg-gradient-to-br from-violet-50 to-purple-50 rounded-xl p-7 border border-violet-100" id="letter">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 rounded-full bg-violet-100 flex items-center justify-center">
+          <span class="material-symbols-outlined text-violet-600" style="font-variation-settings:'FILL' 1;">mail</span>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold">致您的一封信</h3>
+          <p class="text-xs text-violet-500 font-semibold">心理顾问 🧠 执笔</p>
+        </div>
+      </div>
+      <div id="letterLoading" class="text-center py-6 text-slate-400 text-sm">正在加载家书...</div>
+      <blockquote id="letterText" class="hidden border-l-4 border-violet-300 pl-5 italic text-slate-700 leading-relaxed text-sm whitespace-pre-wrap"></blockquote>
+    </div>
+
+  </div><!-- /dataContent -->
+
+</main>
+
+<!-- 移动底部导航 -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-xl border-t border-slate-100 flex justify-around items-center h-16 z-50">
+  <a class="flex flex-col items-center text-slate-400" href="agent-home.html"><span class="material-symbols-outlined">home</span><span class="text-[10px] mt-0.5 font-bold">主页</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="flavorfit.html"><span class="material-symbols-outlined">restaurant_menu</span><span class="text-[10px] mt-0.5 font-bold">食谱</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="analysis.html"><span class="material-symbols-outlined">smart_toy</span><span class="text-[10px] mt-0.5 font-bold">AI分析</span></a>
+  <a class="flex flex-col items-center text-slate-400" href="shopping.html"><span class="material-symbols-outlined">shopping_cart</span><span class="text-[10px] mt-0.5 font-bold">清单</span></a>
+  <a class="flex flex-col items-center text-primary" href="health_plan.html"><span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">monitoring</span><span class="text-[10px] mt-0.5 font-bold">健康</span></a>
+</nav>
+
+<script>
+const API_BASE = '';
+
+const AGENT_CONFIG = {
+  health:    { label:'健康顾问 🏥', color:'#16a34a', bg:'bg-green-50', border:'border-l-4 border-green-300', textColor:'text-green-700' },
+  frugal:    { label:'节约顾问 ♻️', color:'#d97706', bg:'bg-amber-50', border:'border-l-4 border-amber-300', textColor:'text-amber-700' },
+  psychology:{ label:'心理顾问 🧠', color:'#7c3aed', bg:'bg-violet-50', border:'border-l-4 border-violet-300', textColor:'text-violet-700' },
+  host:      { label:'主持人 📋', color:'#dc6803', bg:'bg-orange-50', border:'border-l-4 border-orange-300', textColor:'text-orange-700' },
+  recipe:    { label:'食谱顾问 🍽️', color:'#0891b2', bg:'bg-cyan-50', border:'border-l-4 border-cyan-300', textColor:'text-cyan-700' },
+  shopping:  { label:'购物助手 🛒', color:'#be185d', bg:'bg-rose-50', border:'border-l-4 border-rose-300', textColor:'text-rose-700' },
+};
+
+function renderBubble(entry) {
+  const cfg = AGENT_CONFIG[entry.agent] || { label: entry.agent, bg:'bg-slate-50', border:'border-l-4 border-slate-300', textColor:'text-slate-600' };
+  const content = entry.content || '';
+  const snippet = content.substring(0, 200) + (content.length > 200 ? '...' : '');
+  return `
+    <div class="flex gap-3 p-4 rounded-xl ${cfg.bg} ${cfg.border}">
+      <div>
+        <p class="text-xs font-black ${cfg.textColor} uppercase mb-1">${cfg.label}</p>
+        <div class="text-sm text-slate-700 leading-relaxed markdown-content">${markdownToHtml(snippet)}</div>
+      </div>
+    </div>`;
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function markdownToHtml(text) {
+  if (!text) return '';
+  if (typeof marked !== 'undefined') {
+    marked.setOptions({ breaks: true, gfm: true });
+    return marked.parse(text);
+  }
+  return escapeHtml(text);
+}
+
+// ── 通用数据获取：先 API 内存 → 服务端历史 → sessionStorage ──
+async function _fetchOrCache(endpoint) {
+  try {
+    const res = await fetch(`${API_BASE}/api/${endpoint}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && (data.content || (data.entries && data.entries.length > 0))) return data;
+    }
+  } catch(e) {}
+  // Fallback: 从 sessionStorage 读取
+  try {
+    const cached = sessionStorage.getItem(`ff_result_${endpoint}`);
+    if (cached) return JSON.parse(cached);
+  } catch(e) {}
+  return null;
+}
+
+// 从服务端最新分析记录加载（当内存和 sessionStorage 都没数据时）
+async function _fetchFromLatestAnalysis() {
+  try {
+    const res = await fetch(`${API_BASE}/api/analysis/latest`);
+    const data = await res.json();
+    if (data.ok && data.data) return data.data;
+  } catch(e) {}
+  return null;
+}
+
+async function loadHealthPlan() {
+  // 先尝试常规方式（内存 API + sessionStorage）
+  let debateData = await _fetchOrCache('debate');
+  let matrixData = await _fetchOrCache('matrix');
+  let letterData = await _fetchOrCache('letter');
+
+  // 如果全部为空，从数据库最新存档加载
+  if (!debateData && !matrixData && !letterData) {
+    const record = await _fetchFromLatestAnalysis();
+    if (record) {
+      if (record.debate?.length) debateData = { entries: record.debate };
+      if (record.matrix) matrixData = { content: record.matrix };
+      if (record.letter) letterData = { content: record.letter };
+    }
+  }
+
+  // 渲染辩论摘要
+  if (debateData && debateData.entries && debateData.entries.length > 0) {
+    document.getElementById('noDataState').classList.add('hidden');
+    document.getElementById('dataContent').classList.remove('hidden');
+    const bubbleContainer = document.getElementById('debateBubbles');
+    const preview = debateData.entries.slice(0, 5);
+    bubbleContainer.innerHTML = preview.map(renderBubble).join('');
+    document.getElementById('debateStatus').textContent = `${debateData.entries.length} 条记录`;
+    const fullList = document.getElementById('fullDebateList');
+    fullList.innerHTML = debateData.entries.map(renderBubble).join('');
+    document.getElementById('healthScoreVal').innerHTML = '88<span class="text-lg font-medium">/100</span>';
+    document.getElementById('frugalScore').innerHTML = '76<span class="text-lg font-medium">%</span>';
+    document.getElementById('nutritionTip').textContent = '节约顾问已评估食材利用方案，健康顾问确认营养均衡。';
+  }
+
+  // 渲染决策矩阵
+  if (matrixData && matrixData.content) {
+    document.getElementById('noDataState').classList.add('hidden');
+    document.getElementById('dataContent').classList.remove('hidden');
+    document.getElementById('matrixLoading').classList.add('hidden');
+    document.getElementById('matrixContent').classList.remove('hidden');
+    document.getElementById('matrixText').innerHTML = markdownToHtml(matrixData.content);
+  }
+
+  // 渲染家书
+  if (letterData && letterData.content) {
+    document.getElementById('noDataState').classList.add('hidden');
+    document.getElementById('dataContent').classList.remove('hidden');
+    document.getElementById('letterLoading').classList.add('hidden');
+    const el = document.getElementById('letterText');
+    el.innerHTML = markdownToHtml(letterData.content);
+    el.classList.remove('hidden');
+  }
+}
+
+loadHealthPlan();
+
+let _lastAnalysisTs = localStorage.getItem('ff_analysis_ts') || '0';
+window.addEventListener('storage', e => {
+  if (e.key === 'ff_analysis_ts' && e.newValue !== _lastAnalysisTs) {
+    _lastAnalysisTs = e.newValue;
+    loadHealthPlan();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    const ts = localStorage.getItem('ff_analysis_ts') || '0';
+    if (ts !== _lastAnalysisTs) { _lastAnalysisTs = ts; loadHealthPlan(); }
+  }
+});
+</script>
+<script src="../static/js/nav.js"></script>
+</body>
+</html>

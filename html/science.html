@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>饮食健康科普</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="/static/fonts/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/fonts/manrope/manrope.css" rel="stylesheet">
+    <link href="/static/fonts/inter/inter.css" rel="stylesheet">
+    <link href="/static/fonts/material-symbols/material-symbols.css" rel="stylesheet">
+    <script src="/static/js/tailwind-config.js"></script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .editorial-shadow { box-shadow: 0 40px 80px -20px rgba(0, 109, 64, 0.08); }
+        body { font-family: 'Inter', sans-serif; background-color: #F5FAF6; }
+        h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #83F6B2; border-radius: 3px; }
+        html { scroll-behavior: smooth; }
+        
+        /* 导航栏链接样式 */
+        .nav-link {
+            position: relative;
+            color: #333;
+            text-decoration: none;
+            padding: 8px 0 8px 12px;
+            transition: color 0.3s ease;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-block;
+        }
+        
+        .nav-link:hover {
+            color: #2DD375;
+        }
+        
+        .nav-link::before {
+            content: '▼';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 8px;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover::before {
+            opacity: 1;
+            transform: translateY(-50%) scale(1.1);
+            color: #2DD375;
+        }
+        
+        /* 下拉菜单样式 */
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 255, 240, 0.95));
+            min-width: 150px;
+            box-shadow: 0 4px 12px rgba(45, 211, 117, 0.15), 0 2px 6px rgba(45, 211, 117, 0.1);
+            padding: 10px 0;
+            z-index: 999;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(45, 211, 117, 0.3);
+            overflow: hidden;
+        }
+        
+        .dropdown-menu a {
+            text-align: left;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        
+        .dropdown-menu a:hover {
+            color: #2DD375 !important;
+        }
+        
+        .dropdown-menu a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 1px;
+            bottom: 8px;
+            left: 20px;
+            background-color: #2DD375;
+            transition: width 0.3s ease;
+        }
+        
+        .dropdown-menu a:hover::after {
+            width: calc(100% - 40px);
+        }
+        
+        .menu-hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-50%) rotateX(90deg) translateY(-10px);
+            pointer-events: none;
+            max-height: 0;
+            padding: 0 0;
+        }
+        
+        .menu-visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) rotateX(0deg) translateY(0);
+            pointer-events: auto;
+            max-height: 300px;
+            padding: 10px 0;
+        }
+        
+        /* 汉堡菜单hover样式 */
+        #menuToggle:hover i {
+            color: rgb(86, 72, 39);
+        }
+        
+        /* 导航展开栏下划线样式 */
+        .menu-underline {
+            position: relative;
+            transition: color 0.3s ease;
+            display: inline-block;
+        }
+        
+        .menu-underline::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background-color: #999;
+            transition: background-color 0.3s ease;
+        }
+        
+        .menu-underline:hover {
+            color: #2DD375;
+        }
+        
+        .menu-underline:hover::after {
+            background-color: #2DD375;
+        }
+        
+        /* 导航栏样式 */
+        #navbar {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          background-color: rgb(222, 222, 222);
+          padding: 10px 20px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          z-index: 1000;
+          height: 60px;
+          display: flex;
+          align-items: center;
+        }
+        
+        #mobileMenu {
+          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+          transform-origin: top center;
+        }
+        
+        #mobileMenu.menu-hidden {
+          opacity: 0;
+          transform: translateY(-20px) scaleY(0);
+          visibility: hidden;
+          pointer-events: none;
+        }
+        
+        #mobileMenu.menu-visible {
+          opacity: 1;
+          transform: translateY(0) scaleY(1);
+          visibility: visible;
+          pointer-events: auto;
+        }
+        
+        #mobileMenu a {
+          transition: color 0.3s ease;
+        }
+        
+        #mobileMenu a:hover {
+          color: #2DD375 !important;
+        }
+    </style>
+</head>
+<body class="science-body">
+    <!-- 固定顶部导航栏 -->
+  <nav id="navbar">
+    <div style="display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; width: 100%;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div style="width: 40px; height: 40px; background-color: #2DD375; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+          <i class="fa fa-leaf" style="color: white;"></i>
+        </div>
+        <span style="font-size: 18px; font-weight: bold; color: #333;">智能冰箱健康饮食管理</span>
+      </div>
+      <div style="display: flex; gap: 20px; position: absolute; left: 50%; transform: translateX(-50%);">
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="home">首页</span>
+          <div class="dropdown-menu menu-hidden" id="homeMenu">
+            <a href="home.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">首页</a>
+            <a href="#features" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">核心功能</a>
+          </div>
+        </div>
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="features">核心功能</span>
+          <div class="dropdown-menu menu-hidden" id="featuresMenu">
+            <a href="fridge.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">冰箱饮食健康管理</a>
+            <a href="index.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">食物营养分析</a>
+            <a href="science.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">食物健康知识科普</a>
+            <a href="comment.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">用户留言板</a>
+          </div>
+        </div>
+        <div class="nav-item" style="position: relative;">
+          <span class="nav-link" data-menu="about">多智能体</span>
+          <div class="dropdown-menu menu-hidden" id="aboutMenu">
+            <a href="agent-home.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">主页</a>
+            <a href="health_plan.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">健康方案</a>
+            <a href="shopping.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">冰箱状态</a>
+            <a href="community.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">社区食谱</a>
+            <a href="analysis.html" style="display: block; padding: 10px 20px; color: #333; text-decoration: none; font-size: 14px; transition: color 0.3s;">AI分析</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </nav>
+  
+
+
+  <div style="margin-top: 60px;"></div>
+
+    <main class="pt-16">
+
+        <!-- Hero区域 -->
+        <section class="relative overflow-hidden py-16 px-6 lg:px-16">
+            <div class="max-w-7xl mx-auto">
+                <div class="grid lg:grid-cols-2 gap-12 items-center">
+                    <div>
+                        <span class="inline-block py-1 px-3 rounded-full bg-primary-container/30 text-primary text-xs font-bold tracking-widest uppercase mb-6">健康科普</span>
+                        <h1 class="text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95] mb-6">
+                            饮食健康<br/><span class="text-primary">科普知识。</span>
+                        </h1>
+                        <p class="text-lg text-on-surface-variant max-w-lg leading-relaxed">
+                            了解营养知识，打破饮食误区，根据自身情况选择最适合的饮食方式，科学吃出健康好身体。
+                        </p>
+                    </div>
+                    <div class="relative h-64 lg:h-80">
+                        <div class="absolute inset-0 bg-gradient-to-tr from-primary/5 to-secondary/5 rounded-[2.5rem] -rotate-2"></div>
+                        <div class="relative w-full h-full rounded-[2rem] overflow-hidden editorial-shadow border border-outline-variant/10">
+                            <img src="../image/饮食科普.jpg" alt="饮食健康科普" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 系统量化指标 -->
+        <section class="max-w-6xl mx-auto px-4 mb-12">
+          <h2 class="text-2xl font-headline font-bold text-on-surface mb-6 text-center">系统核心指标</h2>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-surface-container-lowest p-6 rounded-2xl text-center border border-outline-variant/10 shadow-sm">
+              <div class="text-3xl font-bold text-primary" id="yoloMAP">92.3%</div>
+              <div class="text-xs text-on-surface-variant mt-1">YOLO mAP@0.5</div>
+              <div class="text-[10px] text-outline mt-0.5">27类蔬果自训练模型</div>
+            </div>
+            <div class="bg-surface-container-lowest p-6 rounded-2xl text-center border border-outline-variant/10 shadow-sm">
+              <div class="text-3xl font-bold text-secondary" id="nutritionCoverage">--</div>
+              <div class="text-xs text-on-surface-variant mt-1">营养库覆盖食材数</div>
+              <div class="text-[10px] text-outline mt-0.5">中国食物成分表第6版</div>
+            </div>
+            <div class="bg-surface-container-lowest p-6 rounded-2xl text-center border border-outline-variant/10 shadow-sm">
+              <div class="text-3xl font-bold text-tertiary">6</div>
+              <div class="text-xs text-on-surface-variant mt-1">专业Agent数量</div>
+              <div class="text-[10px] text-outline mt-0.5">差异化LLM模型配置</div>
+            </div>
+            <div class="bg-surface-container-lowest p-6 rounded-2xl text-center border border-outline-variant/10 shadow-sm">
+              <div class="text-3xl font-bold text-primary">7</div>
+              <div class="text-xs text-on-surface-variant mt-1">辩论工作流阶段</div>
+              <div class="text-[10px] text-outline mt-0.5">黑板模式+共识检查表</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+            <div class="bg-surface-container-lowest p-6 rounded-2xl text-center border border-outline-variant/10 shadow-sm">
+              <div class="text-3xl font-bold text-primary">27</div>
+              <div class="text-xs text-on-surface-variant mt-1">YOLO识别类别数</div>
+              <div class="text-[10px] text-outline mt-0.5">蔬果检测+LLM双通道</div>
+            </div>
+            <div class="bg-surface-container-lowest p-6 rounded-2xl text-center border border-outline-variant/10 shadow-sm">
+              <div class="text-3xl font-bold text-secondary" id="diseaseRuleCount">12</div>
+              <div class="text-xs text-on-surface-variant mt-1">疾病饮食规则数</div>
+              <div class="text-[10px] text-outline mt-0.5">基于权威临床指南</div>
+            </div>
+            <div class="bg-surface-container-lowest p-6 rounded-2xl text-center border border-outline-variant/10 shadow-sm">
+              <div class="text-3xl font-bold text-tertiary">3</div>
+              <div class="text-xs text-on-surface-variant mt-1">视觉检测通道</div>
+              <div class="text-[10px] text-outline mt-0.5">YOLO + OCR + LLM视觉</div>
+            </div>
+            <div class="bg-surface-container-lowest p-6 rounded-2xl text-center border border-outline-variant/10 shadow-sm">
+              <div class="text-3xl font-bold text-primary">SSE</div>
+              <div class="text-xs text-on-surface-variant mt-1">实时推送协议</div>
+              <div class="text-[10px] text-outline mt-0.5">Agent辩论过程实时可视</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 系统架构概览 -->
+        <section class="max-w-6xl mx-auto px-4 mb-12">
+          <h2 class="text-2xl font-headline font-bold text-on-surface mb-6 text-center">系统架构</h2>
+          <div class="bg-surface-container-lowest rounded-2xl p-8 border border-outline-variant/10 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
+              <!-- 层1: 多模态输入 -->
+              <div class="bg-blue-50 rounded-xl p-4 border border-blue-200">
+                <div class="text-blue-700 font-bold text-sm mb-2">📷 多模态输入层</div>
+                <div class="text-xs text-blue-600 space-y-1">
+                  <div class="bg-white/80 rounded px-2 py-1">YOLOv8 食材检测</div>
+                  <div class="bg-white/80 rounded px-2 py-1">RapidOCR 日期识别</div>
+                  <div class="bg-white/80 rounded px-2 py-1">LLM 视觉识别</div>
+                  <div class="bg-white/80 rounded px-2 py-1">ChatAgent 对话收集</div>
+                </div>
+              </div>
+              <!-- 层2: 数据融合 -->
+              <div class="bg-green-50 rounded-xl p-4 border border-green-200">
+                <div class="text-green-700 font-bold text-sm mb-2">🔗 数据融合层</div>
+                <div class="text-xs text-green-600 space-y-1">
+                  <div class="bg-white/80 rounded px-2 py-1">SQLite 用户画像</div>
+                  <div class="bg-white/80 rounded px-2 py-1">冰箱库存管理</div>
+                  <div class="bg-white/80 rounded px-2 py-1">营养数据库 (121+)</div>
+                  <div class="bg-white/80 rounded px-2 py-1">疾病饮食规则库</div>
+                </div>
+              </div>
+              <!-- 层3: 多智能体辩论 -->
+              <div class="bg-purple-50 rounded-xl p-4 border border-purple-200">
+                <div class="text-purple-700 font-bold text-sm mb-2">🤖 多智能体辩论层</div>
+                <div class="text-xs text-purple-600 space-y-1">
+                  <div class="bg-white/80 rounded px-2 py-1">7阶段编排器</div>
+                  <div class="bg-white/80 rounded px-2 py-1">黑板模式协作</div>
+                  <div class="bg-white/80 rounded px-2 py-1">共识检查表</div>
+                  <div class="bg-white/80 rounded px-2 py-1">僵局强制妥协</div>
+                </div>
+              </div>
+              <!-- 层4: 输出 -->
+              <div class="bg-amber-50 rounded-xl p-4 border border-amber-200">
+                <div class="text-amber-700 font-bold text-sm mb-2">📊 智能输出层</div>
+                <div class="text-xs text-amber-600 space-y-1">
+                  <div class="bg-white/80 rounded px-2 py-1">决策矩阵</div>
+                  <div class="bg-white/80 rounded px-2 py-1">个性化食谱</div>
+                  <div class="bg-white/80 rounded px-2 py-1">智能购物清单</div>
+                  <div class="bg-white/80 rounded px-2 py-1">营养追踪闭环</div>
+                </div>
+              </div>
+            </div>
+            <!-- 箭头连接（仅桌面端） -->
+            <div class="hidden md:flex justify-center items-center mt-4 gap-2">
+              <span class="text-2xl text-blue-400">●</span>
+              <span class="text-xl text-outline">→</span>
+              <span class="text-2xl text-green-400">●</span>
+              <span class="text-xl text-outline">→</span>
+              <span class="text-2xl text-purple-400">●</span>
+              <span class="text-xl text-outline">→</span>
+              <span class="text-2xl text-amber-400">●</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 知识模块区域 -->
+        <section class="pb-16 px-6 lg:px-16">
+            <div class="max-w-7xl mx-auto">
+                <div class="grid md:grid-cols-2 gap-6">
+          <!-- 模块1：基础营养知识 -->
+          <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">science</span>
+              </div>
+              <h2 class="font-headline text-xl font-bold">基础营养知识</h2>
+            </div>
+            <div class="space-y-4">
+              <div class="bg-surface-container-low rounded-xl p-4 cursor-pointer" data-module="nutrition" data-item="蛋白质">
+                <div class="flex items-start gap-3">
+                  <div class="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+                  <div>
+                    <p class="font-headline text-sm font-bold text-on-surface mb-1">蛋白质</p>
+                    <p class="text-sm text-on-surface-variant leading-relaxed">蛋白质是身体的重要组成部分，有助于肌肉生长和修复。优质蛋白来源包括鸡蛋、鱼肉、豆类等。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-surface-container-low rounded-xl p-4 cursor-pointer" data-module="nutrition" data-item="碳水化合物">
+                <div class="flex items-start gap-3">
+                  <div class="w-2 h-2 rounded-full bg-secondary mt-2 flex-shrink-0"></div>
+                  <div>
+                    <p class="font-headline text-sm font-bold text-on-surface mb-1">碳水化合物</p>
+                    <p class="text-sm text-on-surface-variant leading-relaxed">碳水化合物是身体的主要能量来源，应选择复合碳水化合物，如全谷物、薯类，避免过多精制糖。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-surface-container-low rounded-xl p-4 cursor-pointer" data-module="nutrition" data-item="脂肪">
+                <div class="flex items-start gap-3">
+                  <div class="w-2 h-2 rounded-full bg-tertiary mt-2 flex-shrink-0"></div>
+                  <div>
+                    <p class="font-headline text-sm font-bold text-on-surface mb-1">脂肪</p>
+                    <p class="text-sm text-on-surface-variant leading-relaxed">健康的脂肪对身体至关重要，如橄榄油、坚果、牛油果中的不饱和脂肪酸对心血管有益。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-surface-container-low rounded-xl p-4 cursor-pointer" data-module="nutrition" data-item="维生素">
+                <div class="flex items-start gap-3">
+                  <div class="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+                  <div>
+                    <p class="font-headline text-sm font-bold text-on-surface mb-1">维生素</p>
+                    <p class="text-sm text-on-surface-variant leading-relaxed">各种维生素对身体的正常功能至关重要，建议通过多样化饮食来摄取，蔬菜水果是最好的来源。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-surface-container-low rounded-xl p-4 cursor-pointer" data-module="nutrition" data-item="矿物质">
+                <div class="flex items-start gap-3">
+                  <div class="w-2 h-2 rounded-full bg-secondary mt-2 flex-shrink-0"></div>
+                  <div>
+                    <p class="font-headline text-sm font-bold text-on-surface mb-1">矿物质</p>
+                    <p class="text-sm text-on-surface-variant leading-relaxed">矿物质如钙、铁、锌、镁等对身体的正常功能至关重要，参与骨骼形成、血液凝固等多种生理过程。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块2：常见饮食误区 -->
+          <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+                <span class="material-symbols-outlined text-amber-600" style="font-variation-settings:'FILL' 1;">warning</span>
+              </div>
+              <h2 class="font-headline text-xl font-bold">常见饮食误区</h2>
+            </div>
+            <div class="space-y-4">
+              <div class="bg-amber-50 rounded-xl p-4 border-l-4 border-amber-400 cursor-pointer" data-module="misconceptions" data-item="不吃主食能减肥">
+                <p class="font-headline text-sm font-bold text-amber-800 mb-1">误区一：不吃主食能减肥</p>
+                <p class="text-sm text-amber-700 leading-relaxed">长期不吃主食可能导致营养失衡、精力不足，建议选择健康的碳水化合物如糙米、全麦面包。</p>
+              </div>
+              <div class="bg-amber-50 rounded-xl p-4 border-l-4 border-amber-400 cursor-pointer" data-module="misconceptions" data-item="水果可以随便吃">
+                <p class="font-headline text-sm font-bold text-amber-800 mb-1">误区二：水果可以随便吃</p>
+                <p class="text-sm text-amber-700 leading-relaxed">水果含有糖分，过量食用也会导致热量摄入过多。每日建议摄入量为200-350克。</p>
+              </div>
+              <div class="bg-amber-50 rounded-xl p-4 border-l-4 border-amber-400 cursor-pointer" data-module="misconceptions" data-item="植物油吃多少都没关系">
+                <p class="font-headline text-sm font-bold text-amber-800 mb-1">误区三：植物油吃多少都没关系</p>
+                <p class="text-sm text-amber-700 leading-relaxed">植物油也含有热量，每克脂肪约9千卡，应控制摄入量，每日烹调用油建议不超过25-30克。</p>
+              </div>
+              <div class="bg-amber-50 rounded-xl p-4 border-l-4 border-amber-400 cursor-pointer" data-module="misconceptions" data-item="吃肉会变胖">
+                <p class="font-headline text-sm font-bold text-amber-800 mb-1">误区四：吃肉会变胖</p>
+                <p class="text-sm text-amber-700 leading-relaxed">适量的肉类摄入不会直接导致肥胖，肉类是优质蛋白质的重要来源，选择瘦肉并控制摄入量才是关键。</p>
+              </div>
+              <div class="bg-amber-50 rounded-xl p-4 border-l-4 border-amber-400 cursor-pointer" data-module="misconceptions" data-item="晚上吃东西会发胖">
+                <p class="font-headline text-sm font-bold text-amber-800 mb-1">误区五：晚上吃东西会发胖</p>
+                <p class="text-sm text-amber-700 leading-relaxed">发胖的根本原因是总热量摄入超过总热量消耗，而不是进食时间，晚上选择清淡易消化的食物即可。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块3：特殊人群饮食建议 -->
+          <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-secondary-container/50 flex items-center justify-center">
+                <span class="material-symbols-outlined text-secondary" style="font-variation-settings:'FILL' 1;">group</span>
+              </div>
+              <h2 class="font-headline text-xl font-bold">特殊人群饮食建议</h2>
+            </div>
+            <div class="space-y-3">
+              <div class="flex items-start gap-3 p-3 bg-surface-container-low rounded-xl cursor-pointer" data-module="special-groups" data-item="减脂人群">
+                <span class="text-lg flex-shrink-0">🏃</span>
+                <div>
+                  <p class="font-headline text-sm font-bold mb-0.5">减脂人群</p>
+                  <p class="text-xs text-on-surface-variant leading-relaxed">控制总热量摄入，增加蛋白质比例，选择低GI食物，保证膳食纤维摄入。</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3 bg-surface-container-low rounded-xl cursor-pointer" data-module="special-groups" data-item="上班族">
+                <span class="text-lg flex-shrink-0">💼</span>
+                <div>
+                  <p class="font-headline text-sm font-bold mb-0.5">上班族</p>
+                  <p class="text-xs text-on-surface-variant leading-relaxed">合理安排三餐，尽量避免外卖，准备健康零食如坚果、水果。</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3 bg-surface-container-low rounded-xl cursor-pointer" data-module="special-groups" data-item="学生">
+                <span class="text-lg flex-shrink-0">📚</span>
+                <div>
+                  <p class="font-headline text-sm font-bold mb-0.5">学生</p>
+                  <p class="text-xs text-on-surface-variant leading-relaxed">保证营养均衡，增加钙质和蛋白质摄入，早餐尤为重要。</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3 bg-surface-container-low rounded-xl cursor-pointer" data-module="special-groups" data-item="中老年人">
+                <span class="text-lg flex-shrink-0">👴</span>
+                <div>
+                  <p class="font-headline text-sm font-bold mb-0.5">中老年人</p>
+                  <p class="text-xs text-on-surface-variant leading-relaxed">减少盐分摄入，增加膳食纤维，补充钙质，注意控制油脂。</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3 bg-surface-container-low rounded-xl cursor-pointer" data-module="special-groups" data-item="肠胃敏感人群">
+                <span class="text-lg flex-shrink-0">🫁</span>
+                <div>
+                  <p class="font-headline text-sm font-bold mb-0.5">肠胃敏感人群</p>
+                  <p class="text-xs text-on-surface-variant leading-relaxed">避免刺激性食物，选择易消化的食物，规律进餐，细嚼慢咽。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块4：季节饮食养生 -->
+          <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary" style="font-variation-settings:'FILL' 1;">nature</span>
+              </div>
+              <h2 class="font-headline text-xl font-bold">季节饮食养生小提示</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-green-50 rounded-xl p-4 border border-green-200 cursor-pointer" data-module="seasonal" data-item="春季">
+                <p class="font-headline text-sm font-bold text-green-800 mb-2">🌱 春季</p>
+                <p class="text-xs text-green-700 leading-relaxed">多吃时令蔬菜，如春笋、菠菜、荠菜等，有助于肝气疏泄，排出冬日积滞。</p>
+              </div>
+              <div class="bg-yellow-50 rounded-xl p-4 border border-yellow-200 cursor-pointer" data-module="seasonal" data-item="夏季">
+                <p class="font-headline text-sm font-bold text-yellow-800 mb-2">☀️ 夏季</p>
+                <p class="text-xs text-yellow-700 leading-relaxed">多吃清热解暑的食物，如西瓜、绿豆汤、苦瓜，补充水分和电解质。</p>
+              </div>
+              <div class="bg-orange-50 rounded-xl p-4 border border-orange-200 cursor-pointer" data-module="seasonal" data-item="秋季">
+                <p class="font-headline text-sm font-bold text-orange-800 mb-2">🍂 秋季</p>
+                <p class="text-xs text-orange-700 leading-relaxed">多吃润燥的食物，如梨、银耳、百合、蜂蜜，防秋燥，滋阴润肺。</p>
+              </div>
+              <div class="bg-blue-50 rounded-xl p-4 border border-blue-200 cursor-pointer" data-module="seasonal" data-item="冬季">
+                <p class="font-headline text-sm font-bold text-blue-800 mb-2">❄️ 冬季</p>
+                <p class="text-xs text-blue-700 leading-relaxed">多吃温热的食物，如羊肉、生姜、板栗、核桃，驱寒暖身，补充能量。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块5：食物红绿灯图鉴 -->
+          <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
+                <span class="material-symbols-outlined text-red-500" style="font-variation-settings:'FILL' 1;">traffic</span>
+              </div>
+              <h2 class="font-headline text-xl font-bold">食物红绿灯图鉴</h2>
+            </div>
+            <div class="space-y-4">
+              <div class="bg-red-50 rounded-xl p-4 border-l-4 border-red-400 cursor-pointer" data-module="food-guide" data-item="红灯食物">
+                <div class="flex items-center gap-2 mb-2">
+                  <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                  <p class="font-headline text-sm font-bold text-red-700">红灯食物 — 尽量少吃</p>
+                </div>
+                <p class="text-xs text-red-600 leading-relaxed">高糖、高盐、高脂肪食物，如油炸食品、糖果蜜饯、腌制食品、含糖饮料，应控制频率和摄入量。</p>
+              </div>
+              <div class="bg-amber-50 rounded-xl p-4 border-l-4 border-amber-400 cursor-pointer" data-module="food-guide" data-item="黄灯食物">
+                <div class="flex items-center gap-2 mb-2">
+                  <div class="w-3 h-3 rounded-full bg-amber-500"></div>
+                  <p class="font-headline text-sm font-bold text-amber-700">黄灯食物 — 适量食用</p>
+                </div>
+                <p class="text-xs text-amber-600 leading-relaxed">肉类、米饭、白面条、土豆等，营养价值较高但需控制量，避免过度摄入导致热量超标。</p>
+              </div>
+              <div class="bg-green-50 rounded-xl p-4 border-l-4 border-green-400 cursor-pointer" data-module="food-guide" data-item="绿灯食物">
+                <div class="flex items-center gap-2 mb-2">
+                  <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                  <p class="font-headline text-sm font-bold text-green-700">绿灯食物 — 可以多吃</p>
+                </div>
+                <p class="text-xs text-green-600 leading-relaxed">新鲜蔬菜、低糖水果、全谷物、豆类、低脂蛋白，营养丰富热量适中，是健康饮食的基础。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块6：饮食情绪小课堂 -->
+          <div class="bg-surface-container-lowest rounded-xl p-8 editorial-shadow border border-outline-variant/10">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-tertiary-container/50 flex items-center justify-center">
+                <span class="material-symbols-outlined text-tertiary" style="font-variation-settings:'FILL' 1;">mood</span>
+              </div>
+              <h2 class="font-headline text-xl font-bold">饮食情绪小课堂</h2>
+            </div>
+            <div class="space-y-4">
+              <div class="bg-surface-container-low rounded-xl p-4 cursor-pointer" data-module="emotional-eating" data-item="压力大吃什么">
+                <div class="flex items-start gap-3">
+                  <span class="text-xl flex-shrink-0">😤</span>
+                  <div>
+                    <p class="font-headline text-sm font-bold text-on-surface mb-1">压力大吃什么</p>
+                    <p class="text-sm text-on-surface-variant leading-relaxed">压力大时建议吃富含镁的食物，如坚果、深绿叶蔬菜（菠菜、西兰花），有助于放松神经，缓解紧张。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-surface-container-low rounded-xl p-4 cursor-pointer" data-module="emotional-eating" data-item="怎么熬夜不伤身">
+                <div class="flex items-start gap-3">
+                  <span class="text-xl flex-shrink-0">😴</span>
+                  <div>
+                    <p class="font-headline text-sm font-bold text-on-surface mb-1">失眠吃什么</p>
+                    <p class="text-sm text-on-surface-variant leading-relaxed">睡前可以吃富含色氨酸的食物，如牛奶、香蕉、燕麦，色氨酸是合成褪黑素的原料，有助于改善睡眠。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-surface-container-low rounded-xl p-4 cursor-pointer" data-module="emotional-eating" data-item="情绪性进食">
+                <div class="flex items-start gap-3">
+                  <span class="text-xl flex-shrink-0">😰</span>
+                  <div>
+                    <p class="font-headline text-sm font-bold text-on-surface mb-1">焦虑吃什么</p>
+                    <p class="text-sm text-on-surface-variant leading-relaxed">焦虑时减少咖啡因摄入（咖啡、浓茶），增加B族维生素来源，如全谷物、豆类、绿叶菜，有助于稳定情绪。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+    </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-surface-container-low border-t border-outline-variant/10 py-12 px-6 lg:px-16">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-8">
+      <div class="max-w-xs">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary text-sm" style="font-variation-settings:'FILL' 1;">nutrition</span>
+          </div>
+          <span class="font-headline font-bold text-primary">智能冰箱饮食管理</span>
+        </div>
+        <p class="text-sm text-on-surface-variant leading-relaxed">利用 AI 技术，为您提供个性化的科学饮食管理方案。</p>
+      </div>
+      <!-- 多智能体入口 -->
+      <div class="w-full md:w-auto" style="flex:1.5;">
+        <div class="rounded-2xl border border-primary/15 bg-gradient-to-br from-surface-container-lowest to-primary-container/10 p-6 relative overflow-hidden">
+          <!-- 装饰背景 -->
+          <div style="position:absolute;top:-20px;right:-20px;width:100px;height:100px;background:radial-gradient(circle,rgba(0,109,64,0.06) 0%,transparent 70%);border-radius:50%;"></div>
+          <!-- 标题行 -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-base" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+              </div>
+              <div>
+                <span class="font-headline text-sm font-bold text-on-surface">多智能体系统</span>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <span style="width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                  <span class="text-[10px] text-on-surface-variant/60">MULTI-AGENT</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 智能体标签 -->
+          <div class="grid grid-cols-3 gap-1.5 mb-4">
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🏥</span><span class="text-on-surface-variant font-medium">健康</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🍳</span><span class="text-on-surface-variant font-medium">食谱</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🛒</span><span class="text-on-surface-variant font-medium">购物</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">🧠</span><span class="text-on-surface-variant font-medium">心理</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💰</span><span class="text-on-surface-variant font-medium">节俭</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container/80 text-xs">
+              <span style="font-size:13px;">💬</span><span class="text-on-surface-variant font-medium">对话</span>
+            </div>
+          </div>
+          <p class="text-xs text-on-surface-variant leading-relaxed mb-4">想看更多信息？想问更多问题？快来多智能体一探究竟！</p>
+          <a href="agent-home.html" class="flex items-center justify-center gap-2 w-full bg-primary text-on-primary text-xs font-bold py-2.5 rounded-xl hover:brightness-110 transition-all shadow-sm shadow-primary/20">
+            进入多智能体
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-10 text-sm">
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">功能</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="fridge.html" class="hover:text-primary transition-colors">冰箱健康管理</a></li>
+            <li><a href="index.html" class="hover:text-primary transition-colors">食物营养分析</a></li>
+            <li><a href="nutrition-report.html" class="hover:text-primary transition-colors">营养报告</a></li>
+            <li><a href="science.html" class="hover:text-primary transition-colors">健康科普</a></li>
+            <li><a href="comment.html" class="hover:text-primary transition-colors">留言板</a></li>
+                        <li><a href="agent-home.html" class="hover:text-primary transition-colors">多智能体</a></li>
+          </ul>
+        </div>
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant/60 block mb-4">系统</span>
+          <ul class="space-y-3 font-medium">
+            <li><a href="home.html" class="hover:text-primary transition-colors">首页</a></li>
+            <li><a href="home.html#features" class="hover:text-primary transition-colors">核心功能</a></li>
+            <li><a href="home.html#about" class="hover:text-primary transition-colors">关于我们</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto mt-10 pt-6 border-t border-outline-variant/10">
+      <span class="text-xs text-on-surface-variant/50">© 2026 AI饮食管理系统. 保留所有权利.</span>
+    </div>
+  </footer>
+
+  <!-- 弹窗结构 -->
+  <div id="modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="bg-surface-container-lowest rounded-xl w-full max-w-2xl max-h-[80vh] overflow-hidden shadow-2xl transform transition-transform duration-300 scale-95">
+      <div class="flex justify-between items-center p-6 border-b border-outline-variant/10">
+        <h3 id="modal-title" class="font-headline text-xl font-bold text-on-surface"></h3>
+        <button id="close-btn" class="text-on-surface-variant hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 overflow-y-auto max-h-[60vh] text-on-surface-variant leading-relaxed">
+        <!-- 弹窗内容将通过JavaScript动态填充 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 导航栏下拉菜单功能 - 鼠标悬停
+        const navItems = document.querySelectorAll('.nav-item');
+        navItems.forEach(item => {
+            // 鼠标悬停显示菜单
+            item.addEventListener('mouseenter', function() {
+                const menu = this.querySelector('.dropdown-menu');
+                if (menu) {
+                    // 关闭所有其他菜单
+                    document.querySelectorAll('.dropdown-menu').forEach(otherMenu => {
+                        if (otherMenu !== menu) {
+                            otherMenu.classList.remove('menu-visible');
+                            otherMenu.classList.add('menu-hidden');
+                        }
+                    });
+                    // 显示当前菜单
+                    menu.classList.remove('menu-hidden');
+                    menu.classList.add('menu-visible');
+                }
+            });
+            
+            // 鼠标离开隐藏菜单
+            item.addEventListener('mouseleave', function() {
+                const menu = this.querySelector('.dropdown-menu');
+                if (menu) {
+                    // 添加延迟，让用户有时间移动到下拉菜单
+                    setTimeout(() => {
+                        // 检查鼠标是否还在菜单项或下拉菜单上
+                        const isHovering = this.matches(':hover') || menu.matches(':hover');
+                        if (!isHovering) {
+                            menu.classList.remove('menu-visible');
+                            menu.classList.add('menu-hidden');
+                        }
+                    }, 200);
+                }
+            });
+            
+            // 下拉菜单鼠标悬停时保持显示
+            const menu = item.querySelector('.dropdown-menu');
+            if (menu) {
+                menu.addEventListener('mouseenter', function() {
+                    this.classList.remove('menu-hidden');
+                    this.classList.add('menu-visible');
+                });
+                
+                menu.addEventListener('mouseleave', function() {
+                    this.classList.remove('menu-visible');
+                    this.classList.add('menu-hidden');
+                });
+            }
+        });
+        
+        // 点击其他地方关闭菜单
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.nav-item')) {
+                document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                    menu.classList.remove('menu-visible');
+                    menu.classList.add('menu-hidden');
+                });
+            }
+        });
+
+    });
+
+    // 弹窗功能
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const closeBtn = document.getElementById('close-btn');
+
+    // 模块详情数据
+    const moduleDetails = {
+      nutrition: {
+        title: '基础营养知识',
+        items: {
+          '蛋白质': {
+            title: '蛋白质',
+            content: `
+              <p class="mb-4">蛋白质是身体的重要组成部分，占人体重量的16%-20%。它是肌肉、骨骼、皮肤、血液等组织的主要成分，也是酶、激素、抗体等生物活性物质的重要组成部分。</p>
+              <p class="mb-4">蛋白质由氨基酸组成，人体需要20种氨基酸来合成各种蛋白质。其中9种是必需氨基酸，必须从食物中获取。</p>
+              <p class="mb-6">优质蛋白质来源包括：瘦肉、鱼类、蛋类、豆类、坚果等。成人每天的蛋白质摄入量应为体重（kg）×0.8-1.2g，健身人群可适当增加到1.5-2.0g/kg。</p>
+            `
+          },
+          '碳水化合物': {
+            title: '碳水化合物',
+            content: `
+              <p class="mb-4">碳水化合物是身体的主要能量来源，提供了人体所需能量的50%-60%。它们分为简单碳水化合物（如糖）和复合碳水化合物（如淀粉、膳食纤维）。</p>
+              <p class="mb-4">简单碳水化合物消化吸收快，容易导致血糖波动；复合碳水化合物消化吸收慢，能提供持续的能量。</p>
+              <p class="mb-6">建议选择复合碳水化合物，如全谷物、蔬菜、水果等，它们富含膳食纤维，有助于维持血糖稳定，促进肠道健康。成人每天的碳水化合物摄入量应占总热量的50%-65%。</p>
+            `
+          },
+          '脂肪': {
+            title: '脂肪',
+            content: `
+              <p class="mb-4">脂肪是高能量的营养素，每克脂肪提供9千卡能量。健康的脂肪对身体至关重要，它们是细胞膜的组成部分，有助于吸收脂溶性维生素（A、D、E、K），提供必需脂肪酸。</p>
+              <p class="mb-4">脂肪分为饱和脂肪、不饱和脂肪（单不饱和和多不饱和）和反式脂肪。不饱和脂肪对健康有益，而饱和脂肪和反式脂肪应限制摄入。</p>
+              <p class="mb-6">优质脂肪来源包括：橄榄油、坚果、牛油果、 fatty fish等。成人每天的脂肪摄入量应占总热量的20%-35%，其中饱和脂肪应少于10%。</p>
+            `
+          },
+          '维生素': {
+            title: '维生素',
+            content: `
+              <p class="mb-4">维生素是维持身体正常功能所必需的微量营养素。它们分为水溶性维生素（如维生素C、B族维生素）和脂溶性维生素（如维生素A、D、E、K）。</p>
+              <p class="mb-4">水溶性维生素容易流失，需要每天从食物中补充；脂溶性维生素可以在体内储存，过量摄入可能有毒性。</p>
+              <p class="mb-6">维生素的主要来源是新鲜蔬菜、水果、全谷物、坚果等。均衡饮食是获取足够维生素的最佳途径，一般不需要额外补充。</p>
+            `
+          },
+          '矿物质': {
+            title: '矿物质',
+            content: `
+              <p class="mb-4">矿物质如钙、铁、锌、镁等对身体的正常功能至关重要。它们参与骨骼形成、血液凝固、神经传导等多种生理过程。</p>
+              <p class="mb-4">不同矿物质的食物来源不同：</p>
+              <ul class="list-disc pl-5 space-y-2 mb-4">
+                <li>钙：乳制品、豆制品、深绿色蔬菜</li>
+                <li>铁：瘦肉、豆类、深绿色蔬菜、动物肝脏</li>
+                <li>锌：贝类、瘦肉、豆类、全谷物</li>
+                <li>镁：坚果、深绿色蔬菜、全谷物、豆类</li>
+              </ul>
+              <p>矿物质的摄入量应保持在适宜范围内，过多或过少都会影响健康。</p>
+            `
+          }
+        }
+      },
+      misconceptions: {
+        title: '常见饮食误区',
+        items: {
+          '不吃主食能减肥': {
+            title: '误区一：不吃主食能减肥',
+            content: `
+              <p class="mb-4">长期不吃主食可能导致营养失衡，因为主食是碳水化合物的主要来源，而碳水化合物是大脑和身体的主要能量来源。不吃主食可能导致低血糖、头晕、乏力等症状。</p>
+              <p class="mb-4">此外，不吃主食还可能导致肌肉流失，基础代谢率下降，反而不利于长期减肥。</p>
+              <p class="mb-6">正确的做法是选择健康的碳水化合物，如全谷物、燕麦、红薯等，控制摄入量（占总热量的50%-65%），而不是完全不吃。</p>
+            `
+          },
+          '水果可以随便吃': {
+            title: '误区二：水果可以随便吃',
+            content: `
+              <p class="mb-4">水果含有天然糖分，过量食用也会导致热量摄入过多，特别是对于需要控制血糖的人群。此外，水果中的果糖在过量摄入时也会对健康造成影响。</p>
+              <p class="mb-4">例如，一个中等大小的苹果约含15克糖，一个大西瓜可能含几十克糖。</p>
+              <p class="mb-6">建议每天摄入200-350克水果，选择多种类的水果，避免只吃高糖水果（如荔枝、龙眼、芒果等）。</p>
+            `
+          },
+          '植物油吃多少都没关系': {
+            title: '误区三：植物油吃多少都没关系',
+            content: `
+              <p class="mb-4">植物油虽然相对动物油更健康，但它们仍然是高热量的食物，每克脂肪提供9千卡能量。过量摄入植物油也会导致热量摄入过多，增加肥胖风险。</p>
+              <p class="mb-4">此外，某些植物油（如椰子油）的饱和脂肪含量也较高，过量摄入同样不利于健康。</p>
+              <p class="mb-6">建议每天植物油摄入量控制在25-30克（约2-3汤匙），选择橄榄油、亚麻籽油、菜籽油等健康的植物油。</p>
+            `
+          },
+          '吃肉会变胖': {
+            title: '误区四：吃肉会变胖',
+            content: `
+              <p class="mb-4">适量的肉类摄入不会直接导致肥胖。肉类是优质蛋白质的重要来源，对于维持肌肉质量和身体功能至关重要。</p>
+              <p class="mb-4">蛋白质的热效应较高，摄入蛋白质可以增加能量消耗；同时，蛋白质还能增加饱腹感，减少其他食物的摄入。</p>
+              <p class="mb-6">选择瘦肉（如鸡胸肉、鱼肉、瘦牛肉），控制摄入量（每天50-75克），搭配蔬菜食用，是健康的饮食方式。</p>
+            `
+          },
+          '晚上吃东西会发胖': {
+            title: '误区五：晚上吃东西会发胖',
+            content: `
+              <p class="mb-4">发胖的根本原因是总热量摄入超过总热量消耗，而不是进食时间。如果晚上摄入的热量在全天总热量范围内，就不会导致发胖。</p>
+              <p class="mb-4">然而，晚上活动量通常较少，消化能力也会减弱，因此建议晚上选择清淡、易消化的食物，避免高热量、高脂肪的食物。</p>
+              <p class="mb-6">适合晚上吃的食物包括：蔬菜沙拉、清蒸鱼、豆腐、粥等，避免油炸食品、烧烤、甜点等。</p>
+            `
+          }
+        }
+      },
+      'special-groups': {
+        title: '特殊人群饮食建议',
+        items: {
+          '减脂人群': {
+            title: '减脂人群',
+            content: `
+              <p class="mb-4">控制总热量摄入，增加蛋白质比例（占总热量的20%-30%），选择低GI食物，增加膳食纤维摄入，适量运动。</p>
+              <p>推荐食物：瘦肉、鱼类、蛋类、豆类、蔬菜、水果、全谷物。</p>
+            `
+          },
+          '上班族': {
+            title: '上班族',
+            content: `
+              <p class="mb-4">合理安排三餐，避免外卖，准备健康零食，多喝水，避免久坐，定时起身活动。</p>
+              <p>推荐食物：全麦面包、燕麦、酸奶、坚果、水果、蔬菜沙拉。</p>
+            `
+          },
+          '学生': {
+            title: '学生',
+            content: `
+              <p class="mb-4">保证营养均衡，增加钙质和蛋白质摄入，适量摄入健脑食物，规律作息。</p>
+              <p>推荐食物：牛奶、鸡蛋、鱼类、坚果、新鲜蔬菜、水果。</p>
+            `
+          },
+          '中老年人': {
+            title: '中老年人',
+            content: `
+              <p class="mb-4">减少盐分摄入，增加膳食纤维，补充钙质，适量摄入优质蛋白质，多喝水。</p>
+              <p>推荐食物：低脂牛奶、豆制品、鱼类、蔬菜、水果、全谷物。</p>
+            `
+          },
+          '肠胃敏感人群': {
+            title: '肠胃敏感人群',
+            content: `
+              <p class="mb-4">避免刺激性食物，选择易消化的食物，规律饮食，避免过度饮酒和咖啡。</p>
+              <p>推荐食物：粥、面条、蒸蛋、软米饭、煮熟的蔬菜、香蕉。</p>
+            `
+          }
+        }
+      },
+      seasonal: {
+        title: '季节饮食养生小提示',
+        items: {
+          '春季': {
+            title: '春季',
+            content: `
+              <p class="mb-4">春季是肝气旺盛的季节，饮食宜清淡，多吃时令蔬菜，如春笋、菠菜、荠菜等，有助于肝气疏泄。</p>
+              <p>推荐食物：春笋、菠菜、荠菜、枸杞、菊花、薄荷。</p>
+            `
+          },
+          '夏季': {
+            title: '夏季',
+            content: `
+              <p class="mb-4">夏季天气炎热，饮食宜清热解暑，多吃清淡、易消化的食物，如西瓜、绿豆汤、苦瓜等。</p>
+              <p>推荐食物：西瓜、绿豆、苦瓜、黄瓜、丝瓜、冬瓜。</p>
+            `
+          },
+          '秋季': {
+            title: '秋季',
+            content: `
+              <p class="mb-4">秋季气候干燥，饮食宜润燥养肺，多吃梨、银耳、百合、蜂蜜等滋润食物。</p>
+              <p>推荐食物：梨、银耳、百合、蜂蜜、藕、芝麻。</p>
+            `
+          },
+          '冬季': {
+            title: '冬季',
+            content: `
+              <p class="mb-4">冬季天气寒冷，饮食宜温热，多吃羊肉、生姜、桂圆等温热食物，增强身体抵抗力。</p>
+              <p>推荐食物：羊肉、生姜、桂圆、红枣、核桃、栗子。</p>
+            `
+          }
+        }
+      },
+      'food-guide': {
+        title: '食物红绿灯图鉴',
+        items: {
+          '红灯食物': {
+            title: '红灯食物',
+            content: `
+              <p class="mb-4">高糖、高盐、高脂肪的食物，应尽量少吃或避免食用。</p>
+              <ul class="list-disc pl-5 space-y-2">
+                <li>油炸食品：如炸鸡、薯条、油条等</li>
+                <li>糖果：如巧克力、糖果、甜饮料等</li>
+                <li>腌制食品：如咸菜、咸鱼、火腿等</li>
+                <li>加工肉类：如香肠、培根、午餐肉等</li>
+                <li>奶油制品：如奶油蛋糕、冰淇淋等</li>
+              </ul>
+            `
+          },
+          '黄灯食物': {
+            title: '黄灯食物',
+            content: `
+              <p class="mb-4">适量食用，不宜过多，注意控制摄入量。</p>
+              <ul class="list-disc pl-5 space-y-2">
+                <li>肉类：如猪肉、牛肉、羊肉等，每天不超过75克</li>
+                <li>米饭、面条：控制在合理量，避免过量</li>
+                <li>土豆：可作为主食，注意控制量</li>
+                <li>蛋类：每天1-2个为宜</li>
+                <li>坚果：每天一小把（约20-30克）</li>
+              </ul>
+            `
+          },
+          '绿灯食物': {
+            title: '绿灯食物',
+            content: `
+              <p class="mb-4">可以多吃的健康食物，是饮食的主要组成部分。</p>
+              <ul class="list-disc pl-5 space-y-2">
+                <li>新鲜蔬菜：每天300-500克，种类多样</li>
+                <li>水果：每天200-350克，选择多种类</li>
+                <li>全谷物：如燕麦、糙米、全麦面包等</li>
+                <li>豆类：如黄豆、绿豆、红豆等</li>
+                <li>低脂乳制品：如牛奶、酸奶等</li>
+              </ul>
+            `
+          }
+        }
+      },
+      'emotional-eating': {
+        title: '饮食情绪小课堂',
+        items: {
+          '压力大吃什么': {
+            title: '压力大吃什么',
+            content: `
+              <p class="mb-4">当我们感到压力时，身体会释放皮质醇等压力激素，这些激素会增加我们对高糖、高脂肪食物的渴望。然而，选择健康的食物可以更好地帮助我们应对压力：</p>
+              <ul class="list-disc pl-5 space-y-2 mb-4">
+                <li>富含镁的食物：如菠菜、杏仁、黑豆、南瓜籽等，镁有助于缓解压力和焦虑</li>
+                <li>富含B族维生素的食物：如全谷物、瘦肉、绿叶蔬菜、鸡蛋等，B族维生素有助于支持神经系统</li>
+                <li>富含Omega-3脂肪酸的食物：如三文鱼、亚麻籽、核桃等，Omega-3有助于减轻压力反应</li>
+                <li>富含色氨酸的食物：如鸡肉、鸡蛋、香蕉、燕麦等，色氨酸是血清素的前体，有助于改善情绪</li>
+              </ul>
+            `
+          },
+          '怎么熬夜不伤身': {
+            title: '怎么熬夜不伤身',
+            content: `
+              <p class="mb-4">偶尔熬夜时，选择健康的食物可以减轻对身体的伤害：</p>
+              <ul class="list-disc pl-5 space-y-2 mb-4">
+                <li>避免高糖、高脂肪食物：这些食物会增加身体负担，影响第二天的精神状态</li>
+                <li>选择富含维生素B的食物：如全麦面包、坚果、鸡蛋等，有助于维持神经系统功能</li>
+                <li>适量摄入咖啡因：咖啡、茶等含咖啡因的饮料可以提神，但不宜过量</li>
+                <li>多喝水：熬夜时身体容易缺水，应及时补充水分</li>
+              </ul>
+              <p class="mb-4">熬夜后应注意：</p>
+              <ul class="list-disc pl-5 space-y-2">
+                <li>第二天补充睡眠：尽量在白天补觉，恢复体力</li>
+                <li>饮食清淡：避免油腻、刺激性食物</li>
+                <li>多吃水果和蔬菜：补充维生素和矿物质</li>
+              </ul>
+            `
+          },
+          '情绪性进食': {
+            title: '情绪性进食',
+            content: `
+              <p class="mb-4">情绪性进食是指为了缓解情绪而进食，而不是因为饥饿。以下是一些应对情绪性进食的方法：</p>
+              <ul class="list-disc pl-5 space-y-2">
+                <li>识别触发因素：了解哪些情绪会导致你进食，如压力、焦虑、孤独、无聊等</li>
+                <li>寻找替代活动：当你想通过进食来缓解情绪时，尝试其他活动，如散步、听音乐、打电话给朋友等</li>
+                <li>正念饮食：专注于食物的味道和口感，避免边吃边做其他事情</li>
+                <li>保持规律饮食：避免过度饥饿，这会增加情绪性进食的可能性</li>
+                <li>选择健康的食物：如果确实需要进食，选择水果、坚果等健康食物</li>
+              </ul>
+            `
+          }
+        }
+      }
+    };
+
+    // 打开弹窗
+    function openModal(module, itemName) {
+      if (!modal || !modalTitle || !modalBody) return;
+      
+      // 设置弹窗内容
+      if (moduleDetails[module]) {
+        if (moduleDetails[module].items && moduleDetails[module].items[itemName]) {
+          modalTitle.textContent = moduleDetails[module].items[itemName].title;
+          modalBody.innerHTML = moduleDetails[module].items[itemName].content;
+        } else {
+          modalTitle.textContent = moduleDetails[module].title;
+          modalBody.innerHTML = moduleDetails[module].content;
+        }
+      }
+      
+      // 显示弹窗
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      modal.querySelector('div').classList.remove('scale-95');
+      modal.querySelector('div').classList.add('scale-100');
+      document.body.style.overflow = 'hidden';
+    }
+
+    // 关闭弹窗
+    function closeModal() {
+      if (!modal) return;
+      
+      // 隐藏弹窗
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      modal.querySelector('div').classList.remove('scale-100');
+      modal.querySelector('div').classList.add('scale-95');
+      document.body.style.overflow = '';
+    }
+
+    // 为模块添加点击事件
+    document.querySelectorAll('[data-module]').forEach(item => {
+      item.addEventListener('click', (e) => {
+        e.preventDefault();
+        const module = item.dataset.module;
+        const itemName = item.dataset.item;
+        openModal(module, itemName);
+      });
+    });
+
+    // 关闭按钮事件
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeModal);
+    }
+
+    // 点击弹窗外部关闭
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          closeModal();
+        }
+      });
+    }
+  </script>
+<script>
+// 动态加载系统指标
+(async function loadStats() {
+  try {
+    const res = await fetch('/api/nutrition/db/stats');
+    const data = await res.json();
+    const el = document.getElementById('nutritionCoverage');
+    if (el && data.total) el.textContent = data.total;
+  } catch(e) {
+    const el = document.getElementById('nutritionCoverage');
+    if (el) el.textContent = '121+';
+  }
+})();
+</script>
+<script src="../static/js/nav.js"></script>
+</body>
+</html>
